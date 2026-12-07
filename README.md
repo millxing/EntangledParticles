@@ -1,8 +1,54 @@
 # Entangled Particles
 
-VCV Rack 2 plugin by Spunoza. MIT license.
+Eleven modules for VCV Rack 2: a melody generator with two expanders, a curve instrument, an envelope, a bouncing-ball modulator, two scale tools, and two oscillators.
+
+![All Entangled Particles modules](docs/screenshots/EntangledParticles.png)
+
+Author: Spunoza · License: MIT · For VCV Rack 2
+
+## Contents
+
+- [The modules](#the-modules)
+- [Common features](#common-features)
+- [Install](#install)
+- Melody: [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi)
+- Modulation: [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view)
+- Pitch: [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert)
+- Sound: [Fourier](#fourier) · [Ripple](#ripple)
+- [Build](#build)
+
+## The modules
+
+| Module | Width | Type | Function | Polyphony |
+|---|---|---|---|---|
+| [Hosking](#hosking) | 16 HP | Sequencer | Four-track melody generator. A statistical process (ARFIMA) makes the pitches. The tracks can be variations of one theme. | Mono, or up to 8 channels for each track |
+| [Hosking CV](#hosking-cv) | 6 HP | Expander | Voltage control of the ten values of one Hosking track. | – |
+| [Hosking MIDI](#hosking-midi) | 20 HP | Expander | Piano roll of the notes of all four Hosking tracks. | – |
+| [SplineLab](#splinelab) | 16 HP | LFO, VCO, envelope, sequencer | You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
+| [Impulse](#impulse) | 8 HP | Envelope and VCA | Attack-decay envelope with a VCA. | Up to 16 voices |
+| [Bounce](#bounce) | 6 HP | Modulation | A ball bounces in a bowl. Its position is a voltage. | Up to 16 balls |
+| [Bounce View](#bounce-view) | 6 HP | Expander | Shows the ball. Gives its height and a trigger at each bounce. | Same as Bounce |
+| [Quantizz](#quantizz) | 8 HP | Quantizer | 35 scales. Transposes in scale degrees. | Up to 16 channels |
+| [Quantizz Convert](#quantizz-convert) | 8 HP | Expander | Converts notes from one scale to a different scale. | Same as Quantizz |
+| [Fourier](#fourier) | 24 HP | Oscillator | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
+| [Ripple](#ripple) | 26 HP | Oscillator | Formant oscillator with two decaying elements. | Up to 16 voices |
+
+## Common features
+
+- **Jacks:** the ring of a jack lights when a cable is connected. The ring is red on an input and green on an output. Bounce and Bounce View use a small light beside each jack.
+- **Outputs:** on most modules, the outputs are on a darker grey plate.
+- **Modulation marks:** on Hosking, Impulse, Fourier, and Ripple, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move.
+- **Expanders:** put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz.
+- **Knobs:** these are the standard Rack actions. Right-click a knob to type a value. Double-click a knob to reset it. Hold Cmd (Ctrl on Windows and Linux) while you turn a knob for fine adjustment.
+- **Patches:** each module saves its right-click menu settings with the patch.
+
+## Install
+
+Entangled Particles is not in the VCV Library. To use it, build it from the source code (see [Build](#build)). `make install` copies the plugin into the Rack plugins folder. Then restart Rack.
 
 ## Hosking
+
+<p align="center"><img src="docs/screenshots/Hosking.png" alt="Hosking panel" height="400"></p>
 
 Hosking is a four-track melody sequencer (16 HP). A statistical process, ARFIMA(1, d, 0), generates the pitches. All four tracks start from the same theme, so each track can be a variation of the others.
 
@@ -22,7 +68,7 @@ The display shows the values of all four tracks. Click a track column (the numbe
 - A dot beside a track number shows that the gate of that track is high.
 - **Click the `M` beside a track number to mute the track.** The `M` gets a red box, and the track is grey and gives no gates. The track continues to count steps, so it is in the correct place when you click the `M` again. You can map a mute to MIDI, and Rack saves it with the patch.
 - **Click the word `TRACK` to change all four tracks at the same time** (see "ALL mode" below).
-- The values of a track with density 0 are dim, because that track is silent.
+- The values of a track with density 0 are dim, because that track is silent. The selected track keeps bright values.
 - A white value is a value that a Hosking CV expander changes (see below).
 
 Tracks 2 to 4 start with density 0. Increase `DENS` to hear them.
@@ -103,7 +149,81 @@ A change of `TEMPO` or `STEPS` moves the track to the step where it would be if 
 - Because `STEPS` is part of that calculation, a change of `STEPS` can move some notes. This occurs mainly when `DIFF` is more than 0.5.
 - The typical size of the melody is 40% of the dispersion limit. Approximately 1% to 3% of the notes hit the limit.
 
+### Patch ideas
+
+#### Theme and three variations
+
+1. Click the track 1 column on the display. Track 1 has the default values.
+2. Right-click the module. Select **Copy track 1 to**, then **All other tracks**.
+3. Click the track 2 column. Set `VAR` to 0.25.
+4. Set `VAR` to 0.50 on track 3. Set `VAR` to 0.75 on track 4.
+5. Connect `V1` to `V4` and `G1` to `G4` to four voices.
+6. Or select **Outputs**, then **All tracks on V1 and G1**. Connect the two cables to one polyphonic voice.
+
+All four tracks start on the same note and play the same rhythm. Only the pitches change. Track 4 is the most different from the theme.
+
+#### Bass and lead
+
+1. Click the track 1 column. Right-click the module and select **Copy track 1 to**, then **Track 2**.
+2. Click the track 2 column. Set `TEMPO` to x1/2.
+3. Set `STEPS` to 8 on track 2. The loop of track 2 is now 16 clocks, the same as track 1.
+4. Set `TRANS` to -7 on track 2. In a scale with seven notes, this is one octave down.
+5. Connect `V1` and `G1` to a lead voice. Connect `V2` and `G2` to a bass voice.
+
+#### Same rhythm, two melody shapes
+
+1. Copy track 1 to track 2, as in the recipe above.
+2. Set `AR` to 0.80 on track 1. Set `AR` to -0.80 on track 2.
+3. Connect `V1` to one oscillator and `V2` to a second oscillator.
+4. Connect `G1` to one envelope. Use this envelope for both voices.
+
+Tracks with the same `SEED` and `DENS` have the same gates. Track 1 moves in smooth lines. Track 2 moves in a zigzag.
+
+#### Long release without a cut
+
+A gate lasts half a step. A long release can overlap the next note. Polyphonic channels prevent this cut.
+
+1. Select **Poly channels**, then **2 channels**.
+2. Connect `V1` to a polyphonic oscillator.
+3. Connect `G1` to a polyphonic envelope. Set a long release.
+4. Send the output of the VCA to a module that sums the channels into one cable.
+
+Each new note goes to the next channel. The tail of one note continues on its own channel.
+
+#### Loops that drift apart
+
+1. Copy track 1 to track 2.
+2. Set `STEPS` to 16 on track 1. Set `STEPS` to 12 on track 2.
+3. Connect `V1` and `V2` to two voices.
+
+Both loops start on the same note. They are out of step in between. They start together again after 48 clocks.
+
+#### Restart each bar
+
+1. Connect a clock to `CLK`.
+2. Connect a clock divider to `RST`. Set it to send one pulse every 16 clocks.
+3. Use tracks with different `STEPS` or `TEMPO`.
+
+Each track plays step 1 on the first clock of each bar. Send the reset pulse at the same time as the clock, or before it. If you send it after the clock, the track restarts one clock later.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| Track 2, 3, or 4 gives no gates. | These tracks start with `DENS` at 0. Increase `DENS`. |
+| A track gives no gates and its values are grey. | The track is muted. The `M` has a red box. Click the `M` again. |
+| Nothing plays. | `CLK` has no clock. A clock pulse must go above 2 V. Hosking also plays nothing until the first clock after a reset. |
+| A turn of a knob changes all four tracks. | ALL mode is on. The display shows `ALL`. Click `ALL`, or turn off **Knobs change all tracks**. |
+| The knobs do not change the track that I hear. | The knobs change the selected track only. Click the column of the track that you want. |
+| A value on the display is white and does not agree with the knob. | A Hosking CV expander changes this value. The display shows the value in use (knob plus voltage). |
+| My mono voice plays only track 1 from `V1`. | **All tracks on V1 and G1** is on. `V1` has four channels, and a mono voice reads channel 1. Use a polyphonic voice, or select **One track for each jack**. |
+| **Poly channels** is grey in the menu. | **All tracks on V1 and G1** is on. Each track is mono in this mode. Select **One track for each jack** to use polyphonic channels. |
+| The notes are too low or too high. | The root note is at octave 3 (-1 V, with C4 at 0 V). Hosking has no octave setting. Use the octave control of the oscillator, or use `TRANS`. |
+| The notes end too early. | A gate lasts half a step, and you cannot change it. Use a slower clock, or set `TEMPO` to x1/2 on the track. |
+
 ## Hosking CV
+
+<p align="center"><img src="docs/screenshots/HoskingCV.png" alt="Hosking CV panel" height="400"></p>
 
 Hosking CV (panel name: `hosking cv`) is an expander for Hosking (6 HP). It changes the ten values of one track with voltages.
 
@@ -134,7 +254,47 @@ To change more than one track at the same time, put more than one Hosking CV in 
 
 Hosking reads up to eight expanders in a row. Hosking CV and Hosking MIDI modules can be in the same row, in any order.
 
+### Patch ideas
+
+#### Pitch range that moves
+
+1. Put Hosking CV to the right of Hosking. Set `TRACK` to the track that you want to change.
+2. Connect a slow LFO (0.05 to 0.2 Hz, -5 V to +5 V) to `DISP`.
+3. Set `DISP` on Hosking to 0.50.
+
+The pitch range moves between 0 and 1 in each LFO cycle. At the lowest point, the track plays one note. At the highest point, the limit is two octaves above and below the first note.
+
+#### Melody that changes slowly
+
+1. Set `TRACK` on the expander to the track that you want to change.
+2. Set `VAR` on Hosking to 0.
+3. Connect an envelope or a slow positive LFO (0 to 10 V) to `VAR`.
+
+At 0 V, the track plays the theme. When the voltage increases, more steps change. A higher level keeps the changes of a lower level and adds more. The melody goes away from the theme and then comes back to it.
+
+#### Rhythm that builds up
+
+1. Set `TRACK` to 2.
+2. Set `DENS` to 0 on track 2 (the default).
+3. Connect a ramp or a slow envelope (0 to 10 V) to `DENS`.
+4. Connect `V2` and `G2` to a voice.
+
+Track 2 is silent at 0 V. More gates come in when the voltage increases. Each higher density keeps the gates of a lower density.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The display shows `NO HOSKING`. | Hosking is not to the left. Only Hosking CV and Hosking MIDI modules can be between them. Hosking reads up to eight modules in a row. |
+| An input has no effect. | `TRACK` selects a different track from the one that you hear. Or the value is at the end of its range already. Select the correct track. |
+| I do not see the blue arc on a knob. | The marks show only for the track that is selected on Hosking. Click that track on Hosking. |
+| A polyphonic cable changes only one thing. | Hosking CV reads channel 1 only. Use a cable with one channel. |
+| The melody changes at random. | A noisy or moving voltage is on an input. Each change of a value makes a new sequence. A small voltage on `SEED` makes a large change, because 10 V is 10000. |
+| Fast modulation sounds stepped. | Hosking reads the inputs 1500 times each second at 48 kHz. Use slow signals, not audio-rate signals. |
+
 ## Hosking MIDI
+
+<p align="center"><img src="docs/screenshots/HoskingMidi.png" alt="Hosking MIDI panel" height="400"></p>
 
 Hosking MIDI (panel name: `hosking midi`) is an expander for Hosking (20 HP). It shows the notes of all four tracks on a piano roll. It has no jacks and no knobs, and it does not send MIDI data. There are two views: steps and time.
 
@@ -176,9 +336,20 @@ The horizontal axis is time in clocks. This view shows which notes sound at the 
 
 ### Right-click menu
 
-- **View**: Steps or Time.
+- **View**: **Steps (a playhead for each track)** or **Time (one playhead)**.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The display shows `NO HOSKING`. | Hosking is not to the left of this module. Only Hosking CV and Hosking MIDI modules can be between them. Hosking reads up to eight modules in a row. |
+| A track is not on the roll. | The track has density 0, or you hid it. A hidden track has a grey number. Click the number to show the track. |
+| There is no playhead or white line. | The clock has not started, or a reset pulse stopped it. The playhead shows on the next clock. |
+| The notes of one track are dim. | The track is muted on Hosking. Click the `M` of that track on Hosking. |
 
 ## SplineLab
+
+<p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab panel" height="400"></p>
 
 SplineLab is a curve instrument (16 HP). You draw one cycle of a curve with 2 to 16 nodes. The module plays the curve as a loop. It can be an LFO, an oscillator, an envelope, or a step sequencer.
 
@@ -211,7 +382,7 @@ Node colours: a green node gives a trigger, an amber node gives a gate, and a ho
 | `TENS` | -1 to 1 | Tension. At +1 the curve is flat at each node and steep between the nodes. At -1 the bends are large and can go above a node. |
 | `CONT` | -1 to 1 | Continuity. At 0 the curve is smooth through each node. At -1 there is a sharp corner at each node (straight lines). At +1 the corner points the opposite way. |
 | `BIAS` | -1 to 1 | Bias. Leans each bend to before the node (negative) or to after the node (positive). |
-| `LEVEL` | 0 % to 200 % | Output level of `OUT`. Above 100 %, the curve can go above 5 V, and the clip mode then changes the shape. |
+| `LEVEL` | 0 % to 200 % | Output level of `OUT`. Above 100 %, the curve goes past ±5 V. The clip mode (right-click menu) then changes the shape, so `OUT` always stays in -5 V to +5 V. |
 
 `TENS`, `CONT`, and `BIAS` have an effect only when `CURVE` is `SPLINE`.
 
@@ -235,7 +406,7 @@ Click a switch to go to the next setting.
 |---|---|
 | `SYNC` | A pulse starts the cycle from the beginning. |
 | `CLK` | Clock input, for the `LFO` range only. With a cable here and `RANGE` at `LFO`, `FREQ` sets the speed as a ratio of the clock: /32, /16, /8, /4, /3, /2, x1, x2, x3, x4, x8, x16, x32. At x1, one clock pulse is one cycle. At /4, four clock pulses are one cycle. `V/OCT` has no effect, and the display shows `CLK` and the ratio. With `RANGE` at `VCO`, the clock has no effect: `FREQ` and `V/OCT` set the pitch. The cycle stays in step with the clock pulses. If the clock stops, the playhead stops. |
-| `GATE` | +10 V gate or trigger, from the gate setting of each node. **Trigger**: a 1 ms pulse when the playhead gets to the node. **Gate**: high from this node until the next node. **Off**: nothing. New nodes start as Trigger. |
+| `GATE` | +10 V gate or trigger, from the gate setting of each node. **Trigger**: a 1 ms pulse when the playhead gets to the node. **Gate**: high from this node until the next node. **Off**: nothing. A node that you add with a double-click starts as Trigger. A node that you add with `+` or **Number of nodes** gets the gate setting of the node before it. |
 | `STEP` | The voltage of the last node that the playhead passed. Use it as a pitch sequence (see below). |
 | `EOC` | A 1 ms pulse (+10 V) at the end of each cycle. |
 | `OUT` | The curve, -5 V to +5 V. |
@@ -272,7 +443,7 @@ The right-click menu has the settings of the `STEP` output:
 
 ### Right-click menu
 
-- **Load shape**: Sine, Triangle, Saw, Square, Envelope, 8-step sequence, or Random. A shape replaces the nodes and sets the `CURVE` switch.
+- **Load shape**: Sine, Triangle, Saw, Square, Envelope, 8-step sequence, or Random. A shape replaces the nodes. The six fixed shapes also set the `CURVE` switch. **Random** makes 4 to 10 nodes with Trigger gates and does not change `CURVE`.
 - **Number of nodes**: 2 to 16. This does the same as the `+` and `-` buttons, in one step.
 - **Space nodes evenly in time**: puts the nodes at equal distances. The voltages and the gates stay the same. Use this for a step sequence.
 - **Clipping (above 5 V)**: what happens when the curve goes outside -5 V to +5 V. **Hard** makes it flat. **Soft** makes it round. **Fold** sends it back in the opposite direction. **Wrap** brings it in at the opposite limit.
@@ -286,7 +457,80 @@ Rack's Randomize makes random nodes. It does not change `RANGE`, `PLAY`, or `LEV
 - The spline is a Kochanek-Bartels spline. Tension, continuity, and bias are the three parameters of that spline.
 - The idea of a curve of up to 16 nodes with tension, continuity, and bias comes from the Splines Eurorack module by Thorn Audio. SplineLab is not a copy of that module: the panel, the mouse editor, and the code are new, and many functions are different.
 
+### Patch ideas
+
+#### Envelope for a VCA
+
+1. Right-click the panel. Select **Load shape > Envelope**.
+2. Set `PLAY` to `ONCE`.
+3. Connect a gate or a trigger to `SYNC`.
+4. Connect `OUT` to the CV input of a VCA.
+5. Use `FREQ` to set the length. At the centre, the cycle takes 1 s.
+6. Drag the nodes to change the attack, the decay, and the sustain level.
+
+The peak of this envelope is 5 V. For a polyphonic synth, connect a polyphonic gate to `SYNC`. Connect the velocity cable to the `CV` input of `LEVEL`. Each voice then gets its own envelope and its own level.
+
+#### Wave folder oscillator
+
+1. Set `RANGE` to `VCO`.
+2. Select **Load shape > Sine**.
+3. Select **Clipping (above 5 V) > Fold**.
+4. Connect a pitch cable to `V/OCT`. Connect `OUT` to your mixer.
+5. Turn `LEVEL` above 100 %. The curve goes above 5 V and folds back. More level gives more folds.
+
+For a fold depth that moves, set `LEVEL` to 200 %. Connect an envelope (0 V to 10 V) to the `CV` input of `LEVEL`. The envelope also works as a VCA.
+
+#### Oscillator with a changing wave
+
+1. Set `RANGE` to `VCO`. Select **Load shape > Sine**.
+2. Connect a pitch cable to `V/OCT`.
+3. Connect a slow LFO to the `CV` input of `CONT`.
+
+The wave changes between a smooth wave and a wave with straight lines. At -1 on `CONT`, the curve is straight lines between the nodes. Drag a node up or down to change the sound more. Try this with `TENS` and `BIAS` also.
+
+#### Filter sweep that follows the clock
+
+1. Select **Load shape > Sine**. Keep `RANGE` at `LFO`.
+2. Connect a clock to `CLK`.
+3. Set `FREQ` to `/16`. The display shows `CLK /16`. If the clock pulses are 16th notes, one cycle is one bar.
+4. Connect `OUT` to the cutoff CV of a filter. Use `LEVEL` to set the depth.
+5. Connect a reset pulse to `SYNC`. The sweep then starts again at each reset.
+
+#### Random melody
+
+1. Set `CURVE` to `STEP`.
+2. Select **Load shape > Random**. Select **Number of nodes > 8**.
+3. Select **Space nodes evenly in time**.
+4. Set **STEP quantizer scale** to **Minor pentatonic**. Set **STEP quantizer root note** to your key.
+5. Connect a clock to `CLK`. Set `FREQ` to `/8`. Each step is one clock pulse.
+6. Connect `STEP` to the V/oct input of a voice. Connect `GATE` to its envelope.
+
+Select **Load shape > Random** again for a new melody. Every node gives a trigger.
+
+#### Vibrato that starts again on each note
+
+1. Keep `RANGE` at `LFO` and `PLAY` at `LOOP`. Select **Load shape > Sine**.
+2. Set `FREQ` to about 5 Hz. The display shows the value.
+3. Connect the gate of your keyboard to `SYNC`. The wave starts from the first node on each key press.
+4. Connect `OUT` to an attenuator. Connect the attenuator to the V/oct input of the oscillator.
+5. Set the attenuator to a very low level. Full level gives a large pitch change.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| `OUT` stays at one voltage. | `PLAY` is `ONCE` and no pulse comes to `SYNC`. Connect a pulse, or set `PLAY` to `LOOP`. Also make sure that `LEVEL` is not at 0 %. A cable with 0 V at the `CV` input of `LEVEL` also gives silence. |
+| `FREQ` shows a ratio, and `V/OCT` has no effect. | A cable is connected to `CLK` and `RANGE` is `LFO`. The clock sets the speed. Remove the cable, or set `RANGE` to `VCO`. |
+| The cycle does not follow the clock. | The module needs two clock pulses to measure the speed. If the clock stops, the playhead stops. In `VCO` range, the module ignores `CLK`. |
+| `TENS`, `CONT`, and `BIAS` have no effect. | They work only when `CURVE` is `SPLINE`. Set `CURVE` to `SPLINE`. |
+| The peaks of the curve are flat, or the shape is not what I drew. | `LEVEL` is above 100 %, so the curve goes outside -5 V to +5 V. The clip mode changes the shape. Select a different mode in **Clipping (above 5 V)**, or turn `LEVEL` down. |
+| `GATE` gives no pulse, or the pulse is too short. | A hollow node gives no gate. Right-click the node and select **Trigger** or **Gate**. A trigger is 1 ms long. Select **Gate** for a module that needs a longer signal. |
+| The notes from `STEP` are out of tune. | **STEP quantizer scale** is **Off**. Select a scale and a root note. Also check **STEP output range**: a node at the top gives 1 V, 2 V, or 5 V. |
+| I cannot add a node, or move a node past another node. | The maximum is 16 nodes. A node cannot go past the nodes beside it. Delete the node and add a new node where you want it. |
+
 ## Impulse
+
+<p align="center"><img src="docs/screenshots/Impulse.png" alt="Impulse panel" height="400"></p>
 
 Impulse is a polyphonic attack-decay envelope with a VCA (8 HP). A trigger starts a cycle: the level goes up to its peak, then down to zero. `ENV` gives the envelope. `OUT` gives the signal at `IN`, multiplied by the envelope.
 
@@ -353,7 +597,287 @@ When you bypass the module, `IN` goes directly to `OUT`.
 
 Rack's Randomize does not change the options of the right-click menu.
 
+### Patch ideas
+
+#### Plucked sound
+
+1. Connect a clock or a sequencer gate to `TRIG`.
+2. Connect an oscillator to `IN`. Connect `OUT` to your mixer.
+3. Keep `ATTACK` at 2 ms. Set `DECAY` to about 20 % (108 ms) for a short pluck.
+4. Turn `SHAPE` up to about 0.8. The decay falls fast and has a long tail.
+5. Connect `ENV` to the cutoff CV of a filter. The sound is then bright at the start.
+
+#### Hi-hat
+
+1. Connect a noise source to `IN`. Connect `OUT` to a high-pass filter.
+2. Connect a clock to `TRIG`.
+3. Set `DECAY` near the minimum (35 ms to 60 ms) for a closed hi-hat. Set it to about 40 % (about 340 ms) for an open hi-hat.
+4. Set `SHAPE` to 1 for a sharp decay.
+5. Connect a sequence of 0 V to 10 V to `VEL`. Steps with a higher voltage are louder.
+
+#### Slow swell
+
+1. Set `ATTACK` to about 80 % (1.6 s). Set `DECAY` to about 80 % (about 3 s).
+2. Set `SHAPE` to 0. Both stages are almost straight lines.
+3. Connect a pad sound to `IN`. Send a trigger to `TRIG`.
+
+The length of the trigger has no effect. The envelope always plays the full cycle.
+
+#### Envelope as an LFO
+
+1. Right-click the panel. Select **Loop**.
+2. Set `ATTACK` and `DECAY`. The display shows the real time of each stage.
+3. Set `SHAPE` to 0 for a shape that is almost a triangle.
+4. Connect `ENV` to the CV input of a filter or a different module.
+
+The fastest cycle is about 36 ms. A trigger at `TRIG` starts the attack again. `EOC` gives a clock at the same rate.
+
+#### Second envelope after the first
+
+1. Connect a trigger to `TRIG` of the first Impulse.
+2. Connect `EOC` of the first Impulse to `TRIG` of a second Impulse.
+
+The second envelope starts when the first envelope ends. Use it for a delayed second sound.
+
+#### Keyboard voice with velocity
+
+1. Connect the polyphonic gate of a MIDI-CV module to `TRIG`.
+2. Connect the velocity output to `VEL`.
+3. Connect a polyphonic oscillator to `IN`.
+4. Select **Sum OUT to mono**. `OUT` then has one channel with all the voices.
+5. Connect `OUT` to your mixer.
+
+To use separate channels for effects, keep **Sum OUT to mono** off.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| There is no sound. | No cable is connected to `TRIG`, or `IN` has no signal. Connect a trigger to `TRIG`. With **Loop** on, no trigger is necessary. A `VEL` cable at 0 V also gives silence. |
+| `OUT` is quieter than `IN`. | A `VEL` cable is connected and its voltage is below 10 V. 5 V gives half level. A source with a range of 0 V to 1 V gives 10 % or less. Without a cable, the level is full. |
+| A gate does not start the envelope. | The trigger must go above 1 V, and then below 0.1 V before the next trigger. A gate that is high when the patch loads does not count. |
+| The stage is shorter than the knob time. | `SHAPE` is high. A steep curve gets to its target early. The display shows the real time of each stage. |
+| I hear clicks. | A stepped voltage on the `SHAPE` `CV` input changed during a cycle. Change it at the same time as the trigger. A very short `ATTACK` on a loud sound can also click. |
+| `IN` is polyphonic, but `OUT` has one channel. | The number of voices is the number of channels on `TRIG`. A mono `TRIG` cable gives one voice. **Monophonic** also gives one voice. Use a polyphonic cable on `TRIG` and turn off **Monophonic**. |
+| The envelope runs without a trigger. | **Loop** is on. Turn off **Loop** in the right-click menu. |
+| `EOC` gives no pulse. | A new trigger came before the end of the decay. The module then starts a new attack and gives no pulse. Use a longer time between triggers, or a shorter `DECAY`. |
+
+## Bounce
+
+<p align="center"><img src="docs/screenshots/Bounce.png" alt="Bounce panel" height="400"></p>
+
+Bounce simulates a ball that bounces in a half-circle bowl (6 HP). The ball has no friction and loses no energy, so it bounces for ever. The module sends the left-to-right position of the ball as a voltage on `X`.
+
+The start position sets the whole path. The same start position always gives the same path.
+
+### Basic use
+
+1. Connect `X` to a pitch or CV input, for example the `IN` of Quantizz.
+2. Turn `SPEED` to set how fast the ball moves.
+3. Connect a clock or a trigger to `S&H` to get a new held value at each pulse. Without a cable, `X` follows the ball all the time.
+4. Connect a voltage (0 V to 10 V) to `INITIAL` to select the start position. Without a cable, the module selects a random start position.
+5. Connect a trigger to `RESET` to drop the ball again from its start position.
+6. Right-click the module to set the output range.
+
+### Display
+
+| Line | Meaning |
+|---|---|
+| `POLY` | The number of channels at `X`. |
+| `OUT` | The output range of `X` (for example `0–10 V`). |
+| `INIT` | The start position of channel 1, from 0 to 10000. |
+
+0 is the left rim of the bowl. 10000 is the right rim. 5000 is the centre.
+
+A ball that starts at 5000 falls straight down and straight up. It stays in the centre, so `X` does not change. Any other start position gives a more complex path.
+
+A small light at the right of each jack comes on when a cable is connected.
+
+### Knob
+
+| Knob | Range | Function |
+|---|---|---|
+| `SPEED` | 0 to 100 | Speed of the ball. 0 stops the ball. Default: 10. |
+
+`SPEED` has no CV input. At 10, the simulation runs at half of its natural speed. At 20, the simulated time is the same as real time. At 100, the simulation runs five times faster. The ball follows the same path at each speed.
+
+The module calculates the ball in steps of 0.5 ms of simulated time. `X` changes 100 times each second for each unit of `SPEED`. At `SPEED` 10, this is 1000 times each second.
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| `INITIAL` | Start position. 0 V gives 0 and 10 V gives 10000. The module clamps other voltages to 0 V to 10 V. A new voltage drops the ball again from the new start position. The number of channels of this cable sets the number of balls. |
+| `S&H` | A pulse (1 V or more) holds the position of the ball at that moment. `X` stays at that value until the next pulse. The ball continues to move. When you connect a cable, the module holds the position at that moment. |
+| `RESET` | A pulse (1 V or more) drops the ball again from its start position. |
+| `X` | The position of the ball as a voltage. The range comes from the right-click menu. |
+
+A mono cable at `S&H` or `RESET` controls all channels. A polyphonic cable controls each channel separately.
+
+If an `S&H` pulse and a `RESET` pulse come at the same time, `X` gets the position of the new drop.
+
+### Right-click menu
+
+- **Output range**: the voltage range of `X`: 0–10 V, 0–5 V, 0–3 V, 0–2 V, 0–1 V, ±10 V, ±5 V, ±3 V, ±2 V, or ±1 V. Default: 0–10 V. The `Y` output of Bounce View uses the same range.
+- **Polyphony (when Initial unpatched)**: 1 to 16 channels. The module uses this setting only when `INITIAL` has no cable.
+
+The patch saves the range and the polyphony. It does not save the position of the ball. When you load a patch, the ball starts again.
+
+### Polyphony
+
+- With a cable at `INITIAL`, the module has as many channels as the cable. Each channel is a separate ball with its own start position.
+- Without a cable at `INITIAL`, the **Polyphony** setting gives the number of channels. Each channel gets a random start position.
+
+### Repeat a path that you like
+
+1. Read the number at `INIT` on the display.
+2. Divide it by 1000. For example, 4821 gives 4.821 V.
+3. Send this voltage to `INITIAL`.
+4. Send a pulse to `RESET` at the start of each phrase.
+
+The ball then follows the same path each time. `INIT` shows only channel 1.
+
+A voltage that changes fast at `INITIAL` (for example an audio-rate signal) drops the ball again and again. Then the path cannot develop.
+
+### Patch ideas
+
+#### Random melody in a key
+
+1. Connect a clock module to `S&H`.
+2. Connect `X` to the `IN` of Quantizz.
+3. Set the output range to 0–2 V. This gives two octaves.
+4. Set `ROOT` and `SCALE` on Quantizz, for example Minor Pentatonic.
+5. Connect `OUT` of Quantizz to the 1 V/oct input of a VCO.
+
+Each clock pulse gives a new note of the scale.
+
+#### Melody that repeats
+
+1. Make the patch above.
+2. Connect a constant voltage to `INITIAL` (for example 4.821 V).
+3. Connect a clock with one pulse for each bar to `RESET`.
+4. Use the same clock source for `S&H`.
+
+The ball starts again at each bar, so the notes repeat. Change the voltage at `INITIAL` to get a different melody.
+
+#### Slow movement of two parameters
+
+1. Put Bounce View directly to the right of Bounce.
+2. Set `SPEED` to about 5.
+3. Do not connect `S&H`.
+4. Connect `X` to the cutoff CV of a filter.
+5. Connect `Y` of Bounce View to the level CV of a VCA, or to the pan CV of a mixer.
+
+The two CVs move in a related way, because both come from one ball.
+
+#### Chord from four balls
+
+1. Right-click Bounce. Set **Polyphony (when Initial unpatched)** to 4.
+2. Set the output range to 0–2 V.
+3. Connect a mono clock to `S&H`.
+4. Connect `X` to the `IN` of Quantizz.
+5. Connect `OUT` of Quantizz to a polyphonic VCO.
+
+The mono clock holds all four channels at the same time. Each pulse gives a four-note chord of the scale.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| `X` does not change. | `SPEED` is 0, or the start position is near 5000. Turn up `SPEED`. Use a different start position. |
+| The module has only one channel. | A mono cable is at `INITIAL`. The cable sets the number of channels, and the **Polyphony** menu has no effect. Use a polyphonic cable, or remove the cable. |
+| The path is different each time that I load the patch. | Without a cable at `INITIAL`, the start position is random. Read `INIT` and send that number divided by 1000 (in volts) to `INITIAL`. |
+| The ball starts again and again. | The voltage at `INITIAL` is not steady. Each change of 1 mV or more drops the ball. Use a steady voltage, or a sample-and-hold module. |
+| `S&H` does not give new values. | The pulse must go above 1 V, and then below 0.1 V before the next pulse. Check the level of the clock. |
+| The melody is not the same at each bar. | The pulses for `RESET` and `S&H` come from different sources, or `SPEED` changed. Use one clock source for both. Keep `SPEED` constant. |
+| `X` sounds stepped when I use it as audio. | `X` changes 100 times each second for each unit of `SPEED`. Use `X` as a CV, not as an audio signal. |
+
+## Bounce View
+
+<p align="center"><img src="docs/screenshots/BounceView.png" alt="Bounce View panel" height="400"></p>
+
+Bounce View is an expander for Bounce (6 HP). It shows the ball and its path in the bowl. It also has two outputs: `Y` gives the height of the ball, and `HIT` gives a pulse at each bounce.
+
+Put Bounce View directly to the right of Bounce. The two modules must touch. Bounce View has no inputs. It gets all its data from Bounce.
+
+### Basic use
+
+1. Put Bounce View directly to the right of Bounce. The display shows the ball and its path.
+2. When Bounce has more than one channel, turn `CH` to see a different ball.
+3. Connect `Y` or `HIT` to other modules.
+4. To change the colour, right-click the module and select **Animation color**.
+
+### Display
+
+The display shows the bowl as a half circle. The picture is turned by 90 degrees to fit the narrow panel. The bottom of the bowl is on the left, so the ball falls to the left. Only the picture is turned. The motion of the ball is the same.
+
+The ball is a bright dot with a glow. The trail behind the ball fades over the last four bounces. The trail starts again when you change `CH`, or when the ball drops again (a `RESET` pulse, or a new voltage at `INITIAL`).
+
+`CH` and a number at the top left of the display show the channel that you see.
+
+When no Bounce is at the left, the display shows the empty bowl without the ball.
+
+### Knob
+
+| Knob | Range | Function |
+|---|---|---|
+| `CH` | 1 to 16 | The channel that the display shows. Default: 1. |
+
+If `CH` is higher than the number of channels of Bounce, the display shows the last channel. `CH` does not change the outputs.
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| `Y` | Height of the ball. The rim of the bowl is the top of the range, and the bottom of the bowl is the bottom of the range. The range is the same as the range of `X` on Bounce. It has the same number of channels as Bounce. |
+| `HIT` | A 10 V pulse of 1 ms each time that the ball hits the wall of the bowl. It has the same number of channels as Bounce. |
+
+A hit counts only when the ball hits the wall with a speed of 0.1 or more (in the units of the simulation). A ball near the rim makes many very small hops. These hops give no pulses.
+
+Without Bounce at the left, both outputs have one channel at 0 V.
+
+### Right-click menu
+
+- **Animation color**: the colour of the display: **Green** (default), **Amber**, **Cyan**, **Magenta**, **White**, or **Red**.
+
+### Patch ideas
+
+#### Drum triggers from the bounces
+
+1. Put Bounce View to the right of Bounce.
+2. Set `SPEED` on Bounce to about 40.
+3. Connect `HIT` to the trigger input of a drum module.
+
+Each bounce makes one hit. The rhythm is not regular. Increase `SPEED` to make the hits faster.
+
+#### Accent from the height
+
+1. Connect `HIT` to an envelope generator.
+2. Connect `Y` to the level CV of a VCA after the envelope.
+3. Set the output range on Bounce to 0–10 V.
+
+A bounce near the rim gives a louder hit than a bounce near the bottom.
+
+#### One ball for each drum
+
+1. Set **Polyphony (when Initial unpatched)** on Bounce to 4.
+2. Connect `HIT` to a polyphonic envelope, or split it into four cables for four drums.
+3. Turn `CH` to see each ball on the display.
+
+Each ball has its own `HIT` channel.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The display has no ball. `Y` and `HIT` are 0 V. | Bounce is not directly at the left. Move Bounce View so that the two modules touch. No other module can be between them. |
+| `HIT` gives fewer pulses than I expect. | Very small hops near the rim do not count. Also, `SPEED` on Bounce can be 0. |
+| `CH` does not change the picture. | Bounce has one channel. Increase the number of channels on Bounce with a polyphonic cable at `INITIAL`, or with the **Polyphony** menu. |
+| The trail is short, or it disappears. | The trail shows only the last four bounces. It starts again when you change `CH` or when the ball drops again. |
+
 ## Quantizz
+
+<p align="center"><img src="docs/screenshots/Quantizz.png" alt="Quantizz panel" height="400"></p>
 
 Quantizz is a 1 V/oct quantizer (8 HP) with 35 scales and transposition in scale degrees. It has up to 16 channels and needs no clock.
 
@@ -392,7 +916,57 @@ Right-click the module for menus with the names of the roots and the scales.
 
 When you bypass the module, `IN` goes directly to `OUT`. A voltage that is not a number gives 0 V.
 
+### Patch ideas
+
+#### Random notes in a key
+
+1. Connect a noise or random source to the input of a sample-and-hold module. Connect a clock to its trigger.
+2. Attenuate the output to a range of about 3 V.
+3. Connect it to `IN` of Quantizz.
+4. Set `ROOT` and `SCALE`, for example Minor Pentatonic.
+5. Connect `OUT` to the 1 V/oct input of a VCO.
+
+Each clock pulse gives a new note of the scale.
+
+#### A third above
+
+1. Connect a sequencer to two Quantizz modules.
+2. Set the same `ROOT` and `SCALE` on both. Use a scale with 7 notes, for example Major.
+3. Set `TRANS` on the second module to +2.
+4. Connect the two outputs to two VCOs.
+
+In a scale with 7 notes, +2 degrees is a third. The second voice stays in the key.
+
+#### Chord from one note
+
+1. Send one pitch to three inputs of a merge module. Connect the three-channel cable to `IN`.
+2. Connect 0 V, 2 V, and 4 V to three inputs of a second merge module. Connect its output to `CV`.
+3. Connect `OUT` to a polyphonic VCO.
+
+Channel N of `CV` changes voice N. The three voices play degrees 1, 3, and 5 of the scale, from the input note.
+
+#### Walk up and down the scale
+
+1. Connect a steady pitch (for example from a MIDI-CV module) to `IN`.
+2. Connect a slow triangle LFO with a range of about ±3 V to `CV`.
+3. Connect `OUT` to a VCO.
+
+The module rounds `CV` to whole degrees. The output moves in steps up and down the scale, up to 3 degrees on each side of the note.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The module does not quantize. The display shows `ORIGINAL`. | A Quantizz Convert is at the right, and it is not bypassed. The module converts and does not quantize. Bypass Quantizz Convert or move it away. |
+| `CV` has no effect. | The module rounds `CV` to whole degrees. A voltage of less than 0.5 V gives no step. Use 1 V for each degree. |
+| The display shows `TR +0`, but the pitch moves. | `TR` shows only the `TRANS` knob. The `CV` input adds to it. |
+| The output is a different note from the one that I expect. | The module uses the nearest note of the scale. If two notes are at the same distance, it uses the lower note. Check `ROOT` and `SCALE`. |
+| Only some voices of a polyphonic cable change with `CV`. | A polyphonic `CV` cable with fewer channels than `IN` gives no transposition to the other voices. Use a cable with the same number of channels, or a mono cable. |
+
 ## Quantizz Convert
+
+<p align="center"><img src="docs/screenshots/QuantizzConvert.png" alt="Quantizz with Quantizz Convert" height="400"></p>
+<p align="center"><em>Quantizz (left) with Quantizz Convert (right)</em></p>
 
 Quantizz Convert (panel name: `convert`) is an expander for Quantizz (8 HP). Put it directly to the right of Quantizz.
 
@@ -417,7 +991,7 @@ To make Quantizz quantize again, bypass Quantizz Convert or move it away. The kn
 
 The `SCALE` knob of Quantizz Convert goes only to scales with the same number of notes as the original scale. In the right-click menu, the other scales are not available. For example, F Major Pentatonic can become A Minor Pentatonic (five notes each), but not D Dorian (seven notes).
 
-If you change the original scale to a scale with a different number of notes, the target scale becomes the original scale. Then select a new target scale. The knob keeps its old scale, and that scale is in use again when the number of notes agrees.
+If you change the original scale to a scale with a different number of notes, the target scale becomes the original scale. Then select a new target scale. The module keeps the old target scale in memory. While the number of notes is different, the knob shows the original scale. The old target scale comes back when the number of notes agrees again.
 
 When Quantizz Convert is not connected to a Quantizz, its `SCALE` knob has no limits.
 
@@ -426,6 +1000,25 @@ When Quantizz Convert is not connected to a Quantizz, its `SCALE` knob has no li
 The top display shows the root, the scale, and the keyboard of the target scale, the same as on Quantizz.
 
 The `MAP` display has one line for each degree: the number of the degree, the note of the original scale, the note of the target scale, and the change in semitones. If no Quantizz is connected, it shows `NO QUANTIZZ`.
+
+### Patch idea: a major tune becomes a minor tune
+
+1. Put Quantizz Convert directly to the right of Quantizz.
+2. Set `ROOT` to C and `SCALE` to Major on Quantizz.
+3. Set `ROOT` to C and `SCALE` to Minor on Quantizz Convert.
+4. Connect a sequencer that plays only notes of C Major to `IN` of Quantizz.
+
+Each degree of C Major becomes the same degree of C Minor.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The pitch does not change. | A note changes only if it is in the original scale and in tune within 0.1 cent. A note outside the scale, a note with glide or pitch bend, or a wrong `ROOT` on Quantizz goes through with no change. Quantize the input first. |
+| The `MAP` display shows `NO QUANTIZZ`. | Quantizz is not directly at the left, or Quantizz Convert is bypassed. Put the modules side by side and remove the bypass. |
+| `SCALE` does not go to the scale that I want. | Only scales with the same number of notes as the original scale are available. Change the original scale on Quantizz, or select a different target scale. |
+| The target scale changed when I changed the scale on Quantizz. | The new original scale has a different number of notes. The target becomes the original scale. Select a new target scale. |
+| Quantizz still quantizes. | Quantizz Convert is not directly to the right of Quantizz, or it is bypassed. Put it directly to the right of Quantizz. |
 
 ### Scales of Quantizz and Quantizz Convert
 
@@ -471,13 +1064,15 @@ Offsets are semitones above the root in 12-tone equal temperament, verified agai
 
 ## Fourier
 
+<p align="center"><img src="docs/screenshots/Fourier.png" alt="Fourier panel" height="400"></p>
+
 Fourier is an additive oscillator (24 HP). It adds up to 512 sine waves (partials) in each voice, and it has 1 to 5 voices. Knobs change the number of partials, their levels, their frequencies, and a comb that removes some of them.
 
 **Credit:** Fourier is inspired by the XAOC Devices [Odessa](https://xaocdevices.com/main/odessa/), a hardware harmonic-cluster oscillator. The design follows the published Odessa manual. Fourier is not a copy: the code and the control curves are new, so the sound is similar but not the same. Fourier is not connected with or endorsed by XAOC Devices.
 
 **A similar VCV Rack module:** [Bogaudio Additator](https://library.vcvrack.com/Bogaudio/Bogaudio-Additator) by Matt Demanett (a free module in the Bogaudio plugin). It is an additive oscillator, but it is not inspired by Odessa. Fourier is a separate design and does not use its code.
 
-The full manual is in [docs/FOURIER_MANUAL.md](docs/FOURIER_MANUAL.md).
+The full manual is in [docs/FOURIER_MANUAL.md](docs/FOURIER_MANUAL.md). It also has an introduction to additive synthesis, patch ideas, problems and solutions, specifications, and the formulas.
 
 ### Basic use
 
@@ -562,6 +1157,8 @@ With 5 voices and 512 partials at a low pitch, Fourier uses about 9 % of one CPU
 
 ## Ripple
 
+<p align="center"><img src="docs/screenshots/Ripple.png" alt="Ripple panel" height="400"></p>
+
 Ripple is a 26 HP polyphonic formant oscillator.
 
 **Credit:** Ripple is inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/), a hardware formant oscillator. The design follows the published Sofia manual. Ripple is not a copy: the code and the control curves are new, so the sound is similar but not the same. Ripple is not connected with or endorsed by XAOC Devices.
@@ -570,9 +1167,7 @@ Ripple is a 26 HP polyphonic formant oscillator.
 
 The `V/OCT` input sets the number of voices (1 to 16). All six outputs carry one channel per voice. Mono modulation controls every voice. Polyphonic modulation controls each voice separately. The displays show voice 1.
 
-The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md).
-
-![Ripple panel](docs/Ripple.png)
+The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also has patch ideas and problems and solutions.
 
 ### First patch
 
@@ -593,7 +1188,7 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md).
 
 ## Build
 
-The Makefile uses the Rack SDK at `~/VCV/Rack-SDK`. To use an SDK in a different folder, give its path: `make RACK_DIR=/path/to/Rack-SDK`.
+You need the [VCV Rack 2 SDK](https://vcvrack.com/manual/Building#Building-Rack-plugins) and a C++ compiler (on a Mac: the Xcode command line tools). The Makefile uses the Rack SDK at `~/VCV/Rack-SDK`. To use an SDK in a different folder, give its path: `make RACK_DIR=/path/to/Rack-SDK`.
 
 ```
 make            # build
