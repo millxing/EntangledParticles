@@ -41,7 +41,9 @@ Fourier has two main outputs, `ODD` and `EVEN`. You can send different partials 
 
 Fourier does not have a filter. To make the sound darker, you remove partials or make them quieter. The result is similar to a filter, but the sound stays clean at all settings.
 
-The design follows the published manual of the XAOC Devices Odessa, a hardware harmonic-cluster oscillator. Fourier is not a copy of Odessa. The formulas and the code are new, so the sound is similar but not the same. Fourier is not connected with XAOC Devices.
+**Credit:** Fourier is inspired by the XAOC Devices [Odessa](https://xaocdevices.com/main/odessa/), a hardware harmonic-cluster oscillator. The design follows the published Odessa manual. Fourier is not a copy: the code and the control curves are new, so the sound is similar but not the same. Fourier is not connected with or endorsed by XAOC Devices.
+
+**A similar VCV Rack module:** [Bogaudio Additator](https://library.vcvrack.com/Bogaudio/Bogaudio-Additator) by Matt Demanett (a free module in the Bogaudio plugin). It is an additive oscillator, but it is not inspired by Odessa. Fourier is a separate design and does not use its code.
 
 ---
 

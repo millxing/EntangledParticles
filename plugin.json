@@ -106,7 +106,7 @@
     {
       "slug": "Fourier",
       "name": "Fourier",
-      "description": "Additive oscillator with up to 512 sine partials in 1 to 5 voices. Tilt, tension, and a warped comb shape the spectrum; banks split the partials between two outputs.",
+      "description": "Additive oscillator with up to 512 sine partials in 1 to 5 voices. Tilt, tension, and a warped comb shape the spectrum; banks split the partials between two outputs. Inspired by the XAOC Devices Odessa.",
       "tags": [
         "VCO",
         "Digital"
@@ -115,7 +115,7 @@
     {
       "slug": "Ripple",
       "name": "Ripple",
-      "description": "16-voice polyphonic formant oscillator inspired by Xaoc Devices Sofia. Independent pitch tracking, decay, warp and shape for each element.",
+      "description": "16-voice polyphonic formant oscillator. Independent pitch tracking, decay, warp and shape for each element. Inspired by the XAOC Devices Sofia.",
       "tags": [
         "VCO",
         "Digital",

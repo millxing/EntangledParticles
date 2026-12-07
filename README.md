@@ -473,7 +473,9 @@ Offsets are semitones above the root in 12-tone equal temperament, verified agai
 
 Fourier is an additive oscillator (24 HP). It adds up to 512 sine waves (partials) in each voice, and it has 1 to 5 voices. Knobs change the number of partials, their levels, their frequencies, and a comb that removes some of them.
 
-The design follows the published manual of the XAOC Devices Odessa (a hardware harmonic-cluster oscillator). Fourier is not a copy: the formulas and the code are new, so the sound is similar but not the same. Fourier is not connected with XAOC Devices.
+**Credit:** Fourier is inspired by the XAOC Devices [Odessa](https://xaocdevices.com/main/odessa/), a hardware harmonic-cluster oscillator. The design follows the published Odessa manual. Fourier is not a copy: the code and the control curves are new, so the sound is similar but not the same. Fourier is not connected with or endorsed by XAOC Devices.
+
+**A similar VCV Rack module:** [Bogaudio Additator](https://library.vcvrack.com/Bogaudio/Bogaudio-Additator) by Matt Demanett (a free module in the Bogaudio plugin). It is an additive oscillator, but it is not inspired by Odessa. Fourier is a separate design and does not use its code.
 
 The full manual is in [docs/FOURIER_MANUAL.md](docs/FOURIER_MANUAL.md).
 
@@ -560,7 +562,11 @@ With 5 voices and 512 partials at a low pitch, Fourier uses about 9 % of one CPU
 
 ## Ripple
 
-Ripple is a 26 HP polyphonic formant oscillator based on the signal path in the [Xaoc Devices Sofia manual](https://xaocdevices.com/manuals/xaoc_sofia_manual_A4.pdf). The Rack model uses digital oscillators and estimated control curves.
+Ripple is a 26 HP polyphonic formant oscillator.
+
+**Credit:** Ripple is inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/), a hardware formant oscillator. The design follows the published Sofia manual. Ripple is not a copy: the code and the control curves are new, so the sound is similar but not the same. Ripple is not connected with or endorsed by XAOC Devices.
+
+**Another VCV Rack module inspired by Sofia:** [Venom Sofia's Daughter](https://library.vcvrack.com/VenomOscillations/SofiasDaughter) by David Benham (a commercial module in the Venom Oscillations plugin). Ripple is a separate design and does not use its code.
 
 The `V/OCT` input sets the number of voices (1 to 16). All six outputs carry one channel per voice. Mono modulation controls every voice. Polyphonic modulation controls each voice separately. The displays show voice 1.
 
@@ -587,7 +593,7 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md).
 
 ## Build
 
-The Makefile uses the Rack SDK at `/Users/robschoen/VCV/Rack-SDK`.
+The Makefile uses the Rack SDK at `~/VCV/Rack-SDK`. To use an SDK in a different folder, give its path: `make RACK_DIR=/path/to/Rack-SDK`.
 
 ```
 make            # build

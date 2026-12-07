@@ -29,7 +29,9 @@ Ripple makes a base tone and adds two short bursts of sound to each cycle. These
 
 Use `MAIN` to play the complete sound. Five other outputs give you the pure base tone, the two raw element waves and the two decay envelopes. You can patch any of them back into Ripple.
 
-The design follows the published signal path of the Xaoc Devices Sofia. Ripple uses digital oscillators and estimated control curves. Earlier Entangled Particles patches list this module as Sofia. They open as Ripple. [Hardware manual](https://xaocdevices.com/manuals/xaoc_sofia_manual_A4.pdf)
+**Credit:** Ripple is inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/), a hardware formant oscillator. The design follows the published Sofia manual. Ripple is not a copy: the code and the control curves are new, so the sound is similar but not the same. Ripple is not connected with or endorsed by XAOC Devices.
+
+**Another VCV Rack module inspired by Sofia:** [Venom Sofia's Daughter](https://library.vcvrack.com/VenomOscillations/SofiasDaughter) by David Benham (a commercial module in the Venom Oscillations plugin). Ripple is a separate design and does not use its code.
 
 ---
 

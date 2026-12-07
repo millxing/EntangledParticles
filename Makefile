@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := all
-RACK_DIR ?= /Users/robschoen/VCV/Rack-SDK
+RACK_DIR ?= $(HOME)/VCV/Rack-SDK
 SOURCES += $(wildcard src/*.cpp)
 DISTRIBUTABLES += res
 DISTRIBUTABLES += $(wildcard LICENSE*)
