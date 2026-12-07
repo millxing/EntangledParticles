@@ -1,0 +1,573 @@
+#include "plugin.hpp"
+#include "EpUi.hpp"
+#include "FourierCore.hpp"
+
+#include <atomic>
+
+// Fourier: additive oscillator. Up to 512 sine partials in each of 1 to 5 voices.
+// PARTIALS, TILT, and TENSION set the spectrum, DENSITY, WARP, and PEAKING put a comb on it,
+// and BANK LENGTH and HARMONIC FACTOR split the partials between the ODD and EVEN outputs.
+// The engine is in FourierCore.hpp.
+
+struct Fourier : Module {
+	enum ParamId {
+		COARSE_PARAM,
+		FINE_PARAM,
+		SPREAD_PARAM,
+		PARTIALS_PARAM,
+		TILT_PARAM,
+		TENSION_PARAM,
+		DENSITY_PARAM,
+		WARP_PARAM,
+		PEAKING_PARAM,
+		BANK_PARAM,
+		FACTOR_PARAM,
+		EXP_FM_PARAM,
+		LIN_FM_PARAM,
+		DENSITY_CV_PARAM,
+		WARP_CV_PARAM,
+		VOICES_PARAM,
+		PARAMS_LEN
+	};
+	enum InputId {
+		PITCH_INPUT,
+		EXP_FM_INPUT,
+		LIN_FM_INPUT,
+		CHORD_INPUT,
+		SYNC_INPUT,
+		SPREAD_INPUT,
+		PARTIALS_INPUT,
+		TILT_INPUT,
+		TENSION_INPUT,
+		BANK_INPUT,
+		FACTOR_INPUT,
+		DENSITY_INPUT,
+		WARP_INPUT,
+		PEAKING_INPUT,
+		INPUTS_LEN
+	};
+	enum OutputId {
+		ODD_OUTPUT,
+		EVEN_OUTPUT,
+		FUND_OUTPUT,
+		OUTPUTS_LEN
+	};
+	enum LightId {
+		ENUMS(VOICES_LIGHT, 3),
+		LIGHTS_LEN
+	};
+
+	// Settings of the right-click menu (and of the VOICES button).
+	std::atomic<int> voiceMode{0};          // 0, 1, 2 = 1, 3, 5 voices (when CHORD has no cable)
+	std::atomic<bool> fundSquare{false};    // FUND output: square wave (true) or sine (false)
+	std::atomic<bool> resyncRequest{false}; // set by the menu, done by the audio thread
+
+	fourier::Engine engine;
+	fourier::HighPass linHighPass;
+	dsp::SchmittTrigger syncTrigger;
+	dsp::BooleanTrigger buttonTrigger;
+	int counter = 0;
+
+	// Values of the block in use.
+	int voices = 1;
+	float voiceRatio[fourier::MAX_VOICES] = {1.f, 1.f, 1.f, 1.f, 1.f};
+	float basePitch = 0.f;  // COARSE + FINE, in octaves from C4
+	float expDepth = 0.f;
+	float linDepth = 0.f;
+
+	// For the display and the marks around the knobs (written by the audio thread, read by the panel).
+	float shownHz = fourier::C4;
+	float shownPartials = 512.f;
+	int shownVoices = 1;
+	int shownBank = 0;
+	int shownFactor = 0;
+	float shownTension = 0.f;
+	float used[PARAMS_LEN] = {};             // knob + CV, as a fraction of the knob travel
+	std::atomic<bool> modulated[PARAMS_LEN];
+
+	// HARMONIC FACTOR as 1:8 .. 1:2, x1, x2 .. x8.
+	struct FactorQuantity : ParamQuantity {
+		std::string getDisplayValueString() override {
+			int step = module ? (int) std::round(module->params[paramId].getValue()) : 0;
+			if (step < 0)
+				return string::f("1:%d", 1 - step);
+			return string::f("x%d", step + 1);
+		}
+	};
+	// BANK LENGTH with a sign: -3, 0, +3.
+	struct BankQuantity : ParamQuantity {
+		std::string getDisplayValueString() override {
+			int length = module ? (int) std::round(module->params[paramId].getValue()) : 0;
+			return length > 0 ? string::f("+%d", length) : string::f("%d", length);
+		}
+	};
+	// Number of partials (shown with one decimal below 10, so the fade of the last partial can be seen).
+	struct PartialsQuantity : ParamQuantity {
+		std::string getDisplayValueString() override {
+			float n = fourier::partialsFromKnob(module ? module->params[paramId].getValue() : 1.f);
+			return n < 10.f ? string::f("%.1f", n) : string::f("%.0f", n);
+		}
+	};
+
+	Fourier() {
+		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		for (int i = 0; i < PARAMS_LEN; ++i)
+			modulated[i] = false;
+
+		configParam(COARSE_PARAM, -5.f, 5.f, 0.f, "Coarse frequency", " Hz", 2.f, fourier::C4);
+		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine frequency", " cents", 0.f, 100.f);
+		configParam(SPREAD_PARAM, 0.f, 1.f, 0.f, "Spread (detune of the unison voices)", "%", 0.f, 100.f);
+		configParam<PartialsQuantity>(PARTIALS_PARAM, 0.f, 1.f, 1.f, "Partials");
+		configParam(TILT_PARAM, 0.f, 1.f, 0.5f, "Spectral tilt", "%", 0.f, 200.f, -100.f);
+		configParam(TENSION_PARAM, -1.f, 1.f, 0.f, "Tension", "%", 0.f, 100.f);
+		configParam(DENSITY_PARAM, 0.f, 1.f, 0.f, "Comb density", " notches", 0.f, 256.f);
+		configParam(WARP_PARAM, 0.f, 1.f, 0.f, "Comb warp", "%", 0.f, 100.f);
+		configParam(PEAKING_PARAM, 0.f, 1.f, 0.5f, "Comb peaking", "%", 0.f, 100.f);
+		configParam<BankQuantity>(BANK_PARAM, -8.f, 8.f, 0.f, "Bank length");
+		configParam<FactorQuantity>(FACTOR_PARAM, -7.f, 7.f, 0.f, "Harmonic factor");
+		configParam(EXP_FM_PARAM, 0.f, 1.f, 0.f, "Exponential FM depth", "%", 0.f, 100.f);
+		configParam(LIN_FM_PARAM, 0.f, 1.f, 0.f, "Linear (through-zero) FM depth", "%", 0.f, 100.f);
+		configParam(DENSITY_CV_PARAM, 0.f, 1.f, 1.f, "Density CV depth", "%", 0.f, 100.f);
+		configParam(WARP_CV_PARAM, 0.f, 1.f, 1.f, "Warp CV depth", "%", 0.f, 100.f);
+		configButton(VOICES_PARAM, "Voices (1, 3, 5) and phase resync");
+		getParamQuantity(BANK_PARAM)->snapEnabled = true;
+		getParamQuantity(FACTOR_PARAM)->snapEnabled = true;
+		getParamQuantity(TILT_PARAM)->description = "-100% = dull (nearly a sine), 0% = sawtooth, +100% = flat spectrum.";
+		getParamQuantity(TENSION_PARAM)->description = "0% = harmonic. Above: partials spread apart (metallic). Below: partials crowd together (noisy cluster).";
+		getParamQuantity(BANK_PARAM)->description = "0 = both outputs have all partials. Else: groups of this many partials go to EVEN and ODD in turn. The sign selects the bank that HARMONIC FACTOR changes (+ = EVEN, - = ODD).";
+		getParamQuantity(FACTOR_PARAM)->description = "Multiplies the frequencies of the partials (not the fundamental) of one bank.";
+
+		configInput(PITCH_INPUT, "Pitch (1 V/oct)");
+		configInput(EXP_FM_INPUT, "Exponential FM");
+		configInput(LIN_FM_INPUT, "Linear through-zero FM (AC-coupled)");
+		configInput(CHORD_INPUT, "Chord (polyphonic, 1 to 5 channels: semitone offset of each voice, 1 V/oct)");
+		configInput(SYNC_INPUT, "Phase resync trigger");
+		configInput(SPREAD_INPUT, "Spread CV");
+		configInput(PARTIALS_INPUT, "Partials CV");
+		configInput(TILT_INPUT, "Tilt CV");
+		configInput(TENSION_INPUT, "Tension CV");
+		configInput(BANK_INPUT, "Bank length CV");
+		configInput(FACTOR_INPUT, "Harmonic factor CV");
+		configInput(DENSITY_INPUT, "Density CV");
+		configInput(WARP_INPUT, "Warp CV");
+		configInput(PEAKING_INPUT, "Peaking CV");
+		configOutput(ODD_OUTPUT, "Odd partials");
+		configOutput(EVEN_OUTPUT, "Even partials");
+		configOutput(FUND_OUTPUT, "Fundamental");
+		configLight(VOICES_LIGHT, "Voices (green 1, orange 3, red 5)");
+	}
+
+	void onReset() override {
+		voiceMode = 0;
+		fundSquare = false;
+		engine.reset();
+		counter = 0;
+	}
+
+	// Knob plus CV. The CV is in volts; `perVolt` is the change of the knob value for 1 V.
+	// Also keeps the value for the marks around the knob.
+	float knobPlusCv(int param, int input, float perVolt, float lo, float hi) {
+		float knob = params[param].getValue();
+		bool patched = inputs[input].isConnected();
+		float value = knob;
+		if (patched) {
+			float volts = inputs[input].getVoltage();
+			if (std::isfinite(volts))
+				value += volts * perVolt;
+		}
+		value = math::clamp(value, lo, hi);
+		modulated[param] = patched;
+		used[param] = (value - lo) / (hi - lo);
+		return value;
+	}
+
+	// Called every BLOCK samples: reads the knobs and the CVs, and gives the spectrum to the engine.
+	void updateBlock(float sampleRate) {
+		fourier::Controls c;
+		c.partials = fourier::partialsFromKnob(knobPlusCv(PARTIALS_PARAM, PARTIALS_INPUT, 0.1f, 0.f, 1.f));
+		c.tilt = fourier::tiltFromKnob(knobPlusCv(TILT_PARAM, TILT_INPUT, 0.1f, 0.f, 1.f));
+		c.tension = fourier::tensionFromKnob(knobPlusCv(TENSION_PARAM, TENSION_INPUT, 0.2f, -1.f, 1.f));
+		c.density = 256.f * knobPlusCv(DENSITY_PARAM, DENSITY_INPUT, 0.1f * params[DENSITY_CV_PARAM].getValue(), 0.f, 1.f);
+		c.warp = knobPlusCv(WARP_PARAM, WARP_INPUT, 0.1f * params[WARP_CV_PARAM].getValue(), 0.f, 1.f);
+		c.peaking = knobPlusCv(PEAKING_PARAM, PEAKING_INPUT, 0.1f, 0.f, 1.f);
+		c.bankLength = (int) std::round(knobPlusCv(BANK_PARAM, BANK_INPUT, 1.6f, -8.f, 8.f));
+		c.factor = (int) std::round(knobPlusCv(FACTOR_PARAM, FACTOR_INPUT, 1.4f, -7.f, 7.f));
+		float detune = fourier::detuneFromSpread(knobPlusCv(SPREAD_PARAM, SPREAD_INPUT, 0.1f, 0.f, 1.f));
+
+		// Voices: the channels of CHORD, else the VOICES button. Each CHORD channel sets one voice,
+		// in semitones (1 V/oct, rounded to the nearest semitone).
+		Input& chord = inputs[CHORD_INPUT];
+		static const int MODE_VOICES[3] = {1, 3, 5};
+		voices = chord.isConnected() ? math::clamp(chord.getChannels(), 1, fourier::MAX_VOICES)
+		                             : MODE_VOICES[math::clamp(voiceMode.load(), 0, 2)];
+		bool chordDifferent = false;
+		float rootSemis = 0.f;
+		for (int v = 0; v < voices; ++v) {
+			float semis = 0.f;
+			if (chord.isConnected()) {
+				float volts = chord.getVoltage(v);
+				semis = std::round(12.f * math::clamp(std::isfinite(volts) ? volts : 0.f, -5.f, 10.f));
+				if (v == 0)
+					rootSemis = semis;
+				else if (semis != rootSemis)
+					chordDifferent = true;
+			}
+			voiceRatio[v] = std::exp2((semis + fourier::voiceDetune(v, voices, detune)) / 12.f);
+		}
+		// Voices with the same frequency add in phase; detuned voices add as noise does (sqrt).
+		float spreadWeight = chordDifferent ? 1.f : math::clamp(detune / 0.05f, 0.f, 1.f);
+		float voiceNorm = std::pow((float) voices, -(1.f - 0.5f * spreadWeight));
+
+		basePitch = params[COARSE_PARAM].getValue() + params[FINE_PARAM].getValue() / 12.f;
+		expDepth = inputs[EXP_FM_INPUT].isConnected() ? params[EXP_FM_PARAM].getValue() : 0.f;
+		linDepth = inputs[LIN_FM_INPUT].isConnected() ? params[LIN_FM_PARAM].getValue() : 0.f;
+
+		float hz = rootHz();
+		float rootInc = hz * voiceRatio[0] / sampleRate;
+		// Partials above 21 kHz are not calculated. With FM, the frequency can change much in a block,
+		// so then all partials are calculated (the engine removes the ones that are too high each sample).
+		float lowInc = 0.f;
+		if (expDepth <= 0.f && linDepth <= 0.f) {
+			float lowest = voiceRatio[0];
+			for (int v = 1; v < voices; ++v)
+				lowest = std::min(lowest, voiceRatio[v]);
+			lowInc = 0.5f * hz * lowest / sampleRate;
+		}
+		engine.beginBlock(c, sampleRate, rootInc, lowInc, voiceNorm);
+
+		shownHz = hz * voiceRatio[0];
+		shownPartials = c.partials;
+		shownVoices = voices;
+		shownBank = c.bankLength;
+		shownFactor = c.factor;
+		shownTension = c.tension;
+
+		// VOICES light: green 1, orange 3, red 5 (yellow 2 and dark orange 4 with a chord).
+		static const float COLORS[6][3] = {{0, 0, 0}, {0, 1, 0}, {0.7f, 1, 0}, {1, 0.45f, 0}, {1, 0.2f, 0}, {1, 0, 0}};
+		for (int i = 0; i < 3; ++i)
+			lights[VOICES_LIGHT + i].setBrightness(COLORS[voices][i]);
+	}
+
+	// Frequency of the root voice, without the chord offset (V/OCT, COARSE, FINE, and EXP FM).
+	float rootHz() {
+		float pitch = basePitch;
+		if (inputs[PITCH_INPUT].isConnected()) {
+			float volts = inputs[PITCH_INPUT].getVoltage();
+			if (std::isfinite(volts))
+				pitch += math::clamp(volts, -5.f, 10.f);
+		}
+		if (expDepth > 0.f) {
+			float volts = inputs[EXP_FM_INPUT].getVoltage();
+			if (std::isfinite(volts))
+				pitch += expDepth * math::clamp(volts, -10.f, 10.f);
+		}
+		return math::clamp(fourier::C4 * std::exp2(pitch), fourier::MIN_HZ, fourier::MAX_HZ);
+	}
+
+	void process(const ProcessArgs& args) override {
+		if (buttonTrigger.process(params[VOICES_PARAM].getValue() > 0.f)) {
+			voiceMode = (voiceMode.load() + 1) % 3;
+			engine.resync();
+			counter = 0;  // the new voices start now
+		}
+		if (syncTrigger.process(inputs[SYNC_INPUT].getVoltage(), 0.1f, 1.f) || resyncRequest.exchange(false))
+			engine.resync();
+		if (counter <= 0) {
+			updateBlock(args.sampleRate);
+			counter = fourier::BLOCK;
+		}
+		--counter;
+
+		float hz = rootHz();
+		// Through-zero FM: 1 V at full depth changes the frequency by 100% of the fundamental.
+		float lin = 1.f;
+		if (linDepth > 0.f) {
+			float volts = inputs[LIN_FM_INPUT].getVoltage();
+			if (!std::isfinite(volts))
+				volts = 0.f;
+			lin = 1.f + linDepth * linHighPass.process(math::clamp(volts, -12.f, 12.f), 20.f, args.sampleRate);
+		}
+		float inc[fourier::MAX_VOICES];
+		for (int v = 0; v < voices; ++v)
+			inc[v] = math::clamp(hz * voiceRatio[v], fourier::MIN_HZ, fourier::MAX_HZ) * lin * args.sampleTime;
+
+		float odd, even;
+		engine.step(inc, voices, odd, even);
+		outputs[ODD_OUTPUT].setVoltage(fourier::softLimit(odd));
+		outputs[EVEN_OUTPUT].setVoltage(fourier::softLimit(even));
+		if (outputs[FUND_OUTPUT].isConnected()) {
+			float p = engine.rootPhase();
+			float wave = fundSquare ? fourier::squareWave(p, inc[0]) : fourier::sin2pi(p);
+			outputs[FUND_OUTPUT].setVoltage(3.f * wave);
+		}
+	}
+
+	json_t* dataToJson() override {
+		json_t* rootJ = json_object();
+		json_object_set_new(rootJ, "voiceMode", json_integer(voiceMode.load()));
+		json_object_set_new(rootJ, "fundSquare", json_boolean(fundSquare.load()));
+		return rootJ;
+	}
+
+	void dataFromJson(json_t* rootJ) override {
+		json_t* modeJ = json_object_get(rootJ, "voiceMode");
+		if (json_is_integer(modeJ))
+			voiceMode = math::clamp((int) json_integer_value(modeJ), 0, 2);
+		json_t* squareJ = json_object_get(rootJ, "fundSquare");
+		fundSquare = squareJ && json_is_true(squareJ);
+		counter = 0;
+	}
+};
+
+// ---------------------------------------------------------------------------
+// Panel
+// ---------------------------------------------------------------------------
+
+static const float FOURIER_WIDTH = 360.f;
+// Knob rows: label y, control y.
+static const float FOURIER_ROW_LABEL[3] = {118.f, 184.f, 236.f};
+static const float FOURIER_ROW_Y[3] = {140.f, 205.f, 257.f};
+// Jack rows: 9 columns, 40 px apart.
+static const float FOURIER_JACK_LABEL[2] = {288.f, 335.f};
+static const float FOURIER_JACK_Y[2] = {307.f, 354.f};
+static inline float fourierJackX(int column) {
+	return 20.f + 40.f * column;
+}
+static const Vec FOURIER_PARTIALS_POS = Vec(180.f, 140.f);
+
+struct FourierLabels : TransparentWidget {
+	void draw(const DrawArgs& args) override {
+		std::shared_ptr<window::Font> font = epFont();
+		if (!font)
+			return;
+		NVGcontext* vg = args.vg;
+
+		// Plate behind the three outputs.
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, fourierJackX(6) - 18.f, FOURIER_JACK_LABEL[0] - 9.f, 3 * 40.f - 4.f, 45.f, 4.f);
+		nvgFillColor(vg, nvgRGB(196, 196, 196));
+		nvgFill(vg);
+
+		// Lines between the three groups of knobs: pitch, spectrum, comb.
+		for (float x : {120.f, 240.f}) {
+			nvgBeginPath(vg);
+			nvgMoveTo(vg, x, 106.f);
+			nvgLineTo(vg, x, 270.f);
+			nvgStrokeColor(vg, nvgRGB(185, 185, 185));
+			nvgStrokeWidth(vg, 1.f);
+			nvgStroke(vg);
+		}
+
+		nvgFontFaceId(vg, font->handle);
+		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFontSize(vg, 13);
+		nvgText(vg, FOURIER_WIDTH / 2.f, 13.f, "fourier", nullptr);
+
+		nvgFontSize(vg, 10);
+		struct Label { float x; int row; const char* text; };
+		static const Label knobLabels[] = {
+			{30, 0, "COARSE"}, {90, 0, "FINE"}, {270, 0, "DENSITY"}, {330, 0, "WARP"},
+			{30, 1, "SPREAD"}, {90, 1, "VOICES"}, {150, 1, "TILT"}, {210, 1, "TENSION"}, {300, 1, "PEAKING"},
+			{30, 2, "EXP FM"}, {90, 2, "LIN FM"}, {150, 2, "BANK"}, {210, 2, "FACTOR"}, {270, 2, "DENS CV"}, {330, 2, "WARP CV"},
+		};
+		for (const Label& l : knobLabels)
+			nvgText(vg, l.x, FOURIER_ROW_LABEL[l.row], l.text, nullptr);
+		nvgText(vg, FOURIER_PARTIALS_POS.x, 105.f, "PARTIALS", nullptr);
+
+		static const char* const jackLabels[2][9] = {
+			{"V/OCT", "EXP", "LIN", "CHORD", "SYNC", "SPRD", "ODD", "EVEN", "FUND"},
+			{"PART", "TILT", "TENS", "BANK", "FACT", "DENS", "WARP", "PEAK", ""},
+		};
+		for (int row = 0; row < 2; ++row)
+			for (int column = 0; column < 9; ++column)
+				nvgText(vg, fourierJackX(column), FOURIER_JACK_LABEL[row], jackLabels[row][column], nullptr);
+	}
+};
+
+// Knob that shows the value in use (knob + CV) with a blue arc while a cable is at its CV input.
+template <class TBase>
+struct FourierKnob : TBase {
+	float ringGap = 2.f;
+	void draw(const typename TBase::DrawArgs& args) override {
+		TBase::draw(args);
+		Fourier* m = dynamic_cast<Fourier*>(this->module);
+		ParamQuantity* q = this->getParamQuantity();
+		if (m && q && m->modulated[this->paramId]) {
+			float setting = math::rescale(q->getValue(), q->getMinValue(), q->getMaxValue(), 0.f, 1.f);
+			epDrawKnobModulation(args.vg, this, math::clamp(setting, 0.f, 1.f), math::clamp(m->used[this->paramId], 0.f, 1.f), ringGap);
+		}
+	}
+};
+struct FourierBigKnob : FourierKnob<RoundHugeBlackKnob> {
+	FourierBigKnob() {
+		ringGap = 3.f;
+	}
+};
+
+// LCD: frequency and settings, and the spectrum in 12 bands (about 0.8 octave each), as LED bars.
+struct FourierDisplay : TransparentWidget {
+	Fourier* module = nullptr;
+
+	void draw(const DrawArgs& args) override {
+		nvgBeginPath(args.vg);
+		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
+		nvgFillColor(args.vg, EP_LCD_BACK);
+		nvgFill(args.vg);
+		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
+		nvgStrokeWidth(args.vg, 0.8f);
+		nvgStroke(args.vg);
+	}
+
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1)
+			drawContents(args.vg);
+		Widget::drawLayer(args, layer);
+	}
+
+	// Colour of a band: blue (quiet) to green, yellow, orange, red (loud).
+	static NVGcolor bandColor(float db) {
+		if (db > -4.f)
+			return nvgRGB(255, 70, 50);
+		if (db > -10.f)
+			return nvgRGB(255, 150, 40);
+		if (db > -18.f)
+			return nvgRGB(235, 225, 70);
+		if (db > -28.f)
+			return EP_LCD_GREEN;
+		return nvgRGB(70, 140, 235);
+	}
+
+	static std::string hzText(float hz) {
+		if (hz < 10.f)
+			return string::f("%.2f HZ", hz);
+		if (hz < 1000.f)
+			return string::f("%.1f HZ", hz);
+		return string::f("%.2f KHZ", hz / 1000.f);
+	}
+
+	// Text with a dim name and a bright value. Returns the x after the text.
+	static float field(NVGcontext* vg, float x, float y, const char* name, const std::string& value) {
+		nvgFillColor(vg, EP_LCD_DIM);
+		x = nvgText(vg, x, y, name, nullptr);
+		nvgFillColor(vg, EP_LCD_GREEN);
+		return nvgText(vg, x, y, value.c_str(), nullptr);
+	}
+
+	void drawContents(NVGcontext* vg) {
+		std::shared_ptr<window::Font> font = epFont();
+		if (!font)
+			return;
+		float hz = module ? module->shownHz : fourier::C4;
+		float partials = module ? module->shownPartials : 512.f;
+		int voices = module ? module->shownVoices : 1;
+		int bank = module ? module->shownBank : 0;
+		int factor = module ? module->shownFactor : 0;
+		float tension = module ? module->shownTension : 0.f;
+
+		nvgFontFaceId(vg, font->handle);
+		nvgFontSize(vg, 10);
+		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+		float y = 10.f;
+		float x = 8.f;
+		x = field(vg, x, y, "", hzText(hz)) + 14.f;
+		x = field(vg, x, y, "P ", partials < 10.f ? string::f("%.1f", partials) : string::f("%.0f", partials)) + 14.f;
+		x = field(vg, x, y, "V ", string::f("%d", voices)) + 14.f;
+		x = field(vg, x, y, "T ", string::f("%+.0f%%", 100.f * tension)) + 14.f;
+		x = field(vg, x, y, "BANK ", bank > 0 ? string::f("+%d", bank) : string::f("%d", bank)) + 14.f;
+		field(vg, x, y, "F ", factor < 0 ? string::f("1:%d", 1 - factor) : string::f("x%d", factor + 1));
+
+		// Spectrum bars.
+		static const char* const bandNames[fourier::BANDS] = {"25", "47", "84", "150", "270", "490", "890", "1.6K", "2.9K", "5.2K", "9.3K", "17K"};
+		const float left = 8.f, right = box.size.x - 8.f;
+		const float top = 22.f, bottom = box.size.y - 13.f;
+		const float slot = (right - left) / fourier::BANDS;
+		const float barWidth = slot - 6.f;
+		const int SEGMENTS = 8;
+		const float segment = (bottom - top) / SEGMENTS;
+		nvgFontSize(vg, 8);
+		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+		for (int b = 0; b < fourier::BANDS; ++b) {
+			float db = module ? module->engine.bandDb[b] : (b < 9 ? -6.f - 4.5f * b : -120.f);
+			// 8 segments of 6 dB: the top segment is 0 dB (a 5 V sine), nothing below -48 dB.
+			int lit = (int) std::floor((db + 48.f) / 6.f + 0.5f);
+			lit = math::clamp(lit, 0, SEGMENTS);
+			float bx = left + slot * b + 3.f;
+			for (int s = 0; s < SEGMENTS; ++s) {
+				float sy = bottom - (s + 1) * segment + 0.8f;
+				nvgBeginPath(vg);
+				nvgRect(vg, bx, sy, barWidth, segment - 1.6f);
+				nvgFillColor(vg, s < lit ? bandColor(db) : nvgRGB(30, 38, 34));
+				nvgFill(vg);
+			}
+			nvgFillColor(vg, EP_LCD_DIM);
+			nvgText(vg, bx + barWidth / 2.f, box.size.y - 6.f, bandNames[b], nullptr);
+		}
+	}
+};
+
+struct FourierWidget : ModuleWidget {
+	FourierWidget(Fourier* module) {
+		setModule(module);
+		setPanel(createPanel(asset::plugin(pluginInstance, "res/Fourier.svg")));
+
+		FourierLabels* labels = new FourierLabels;
+		labels->box.size = box.size;
+		addChild(labels);
+
+		FourierDisplay* display = new FourierDisplay;
+		display->module = module;
+		display->box.pos = Vec(10, 24);
+		display->box.size = Vec(FOURIER_WIDTH - 20.f, 72);
+		addChild(display);
+
+		typedef FourierKnob<RoundBlackKnob> Knob;
+		const float* y = FOURIER_ROW_Y;
+		addParam(createParamCentered<Knob>(Vec(30, y[0]), module, Fourier::COARSE_PARAM));
+		addParam(createParamCentered<Knob>(Vec(90, y[0]), module, Fourier::FINE_PARAM));
+		addParam(createParamCentered<FourierBigKnob>(FOURIER_PARTIALS_POS, module, Fourier::PARTIALS_PARAM));
+		addParam(createParamCentered<Knob>(Vec(270, y[0]), module, Fourier::DENSITY_PARAM));
+		addParam(createParamCentered<Knob>(Vec(330, y[0]), module, Fourier::WARP_PARAM));
+
+		addParam(createParamCentered<Knob>(Vec(30, y[1]), module, Fourier::SPREAD_PARAM));
+		addParam(createLightParamCentered<VCVLightBezel<RedGreenBlueLight>>(Vec(90, y[1]), module, Fourier::VOICES_PARAM, Fourier::VOICES_LIGHT));
+		addParam(createParamCentered<Knob>(Vec(150, y[1]), module, Fourier::TILT_PARAM));
+		addParam(createParamCentered<Knob>(Vec(210, y[1]), module, Fourier::TENSION_PARAM));
+		addParam(createParamCentered<Knob>(Vec(300, y[1]), module, Fourier::PEAKING_PARAM));
+
+		addParam(createParamCentered<Trimpot>(Vec(30, y[2]), module, Fourier::EXP_FM_PARAM));
+		addParam(createParamCentered<Trimpot>(Vec(90, y[2]), module, Fourier::LIN_FM_PARAM));
+		addParam(createParamCentered<Knob>(Vec(150, y[2]), module, Fourier::BANK_PARAM));
+		addParam(createParamCentered<Knob>(Vec(210, y[2]), module, Fourier::FACTOR_PARAM));
+		addParam(createParamCentered<Trimpot>(Vec(270, y[2]), module, Fourier::DENSITY_CV_PARAM));
+		addParam(createParamCentered<Trimpot>(Vec(330, y[2]), module, Fourier::WARP_CV_PARAM));
+
+		static const int row0[6] = {Fourier::PITCH_INPUT, Fourier::EXP_FM_INPUT, Fourier::LIN_FM_INPUT,
+		                            Fourier::CHORD_INPUT, Fourier::SYNC_INPUT, Fourier::SPREAD_INPUT};
+		for (int i = 0; i < 6; ++i)
+			addInput(createInputCentered<EpInputJack>(Vec(fourierJackX(i), FOURIER_JACK_Y[0]), module, row0[i]));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(fourierJackX(6), FOURIER_JACK_Y[0]), module, Fourier::ODD_OUTPUT));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(fourierJackX(7), FOURIER_JACK_Y[0]), module, Fourier::EVEN_OUTPUT));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(fourierJackX(8), FOURIER_JACK_Y[0]), module, Fourier::FUND_OUTPUT));
+		static const int row1[8] = {Fourier::PARTIALS_INPUT, Fourier::TILT_INPUT, Fourier::TENSION_INPUT, Fourier::BANK_INPUT,
+		                            Fourier::FACTOR_INPUT, Fourier::DENSITY_INPUT, Fourier::WARP_INPUT, Fourier::PEAKING_INPUT};
+		for (int i = 0; i < 8; ++i)
+			addInput(createInputCentered<EpInputJack>(Vec(fourierJackX(i), FOURIER_JACK_Y[1]), module, row1[i]));
+	}
+
+	void appendContextMenu(Menu* menu) override {
+		Fourier* m = dynamic_cast<Fourier*>(module);
+		if (!m)
+			return;
+		menu->addChild(new MenuSeparator);
+		menu->addChild(createIndexSubmenuItem("Voices (when CHORD has no cable)", {"1", "3", "5"},
+			[=]() { return m->voiceMode.load(); },
+			[=](int mode) { m->voiceMode = mode; }));
+		menu->addChild(createIndexSubmenuItem("FUND output", {"Sine", "Square"},
+			[=]() { return m->fundSquare.load() ? 1 : 0; },
+			[=](int shape) { m->fundSquare = shape == 1; }));
+		menu->addChild(createMenuItem("Resync phases", "", [=]() { m->resyncRequest = true; }));
+	}
+};
+
+Model* modelFourier = createModel<Fourier, FourierWidget>("Fourier");

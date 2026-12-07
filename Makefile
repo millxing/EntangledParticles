@@ -1,0 +1,46 @@
+.DEFAULT_GOAL := all
+RACK_DIR ?= /Users/robschoen/VCV/Rack-SDK
+SOURCES += $(wildcard src/*.cpp)
+DISTRIBUTABLES += res
+DISTRIBUTABLES += $(wildcard LICENSE*)
+
+# Tests of the engines only (Hosking generator, SplineLab curve, Impulse envelope, Bounce, Quantizz scales, Fourier). No Rack code is necessary.
+.PHONY: test
+test:
+	mkdir -p build
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_hosking_core.cpp -o build/test_hosking_core
+	./build/test_hosking_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_spline_core.cpp -o build/test_spline_core
+	./build/test_spline_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_impulse_core.cpp -o build/test_impulse_core
+	./build/test_impulse_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_bounce_core.cpp -o build/test_bounce_core
+	./build/test_bounce_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_quantizz_core.cpp -o build/test_quantizz_core
+	./build/test_quantizz_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O3 -funsafe-math-optimizations -I src tests/test_fourier_core.cpp -o build/test_fourier_core
+	./build/test_fourier_core
+
+# Tests of the Rack modules (knobs, clock, outputs, patch save and load).
+.PHONY: test-rack
+test-rack:
+	mkdir -p build
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_rack.cpp -L $(RACK_DIR) -lRack -o build/test_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_splinelab_rack.cpp -L $(RACK_DIR) -lRack -o build/test_splinelab_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_splinelab_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_impulse_rack.cpp -L $(RACK_DIR) -lRack -o build/test_impulse_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_impulse_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_bounce_rack.cpp -L $(RACK_DIR) -lRack -o build/test_bounce_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_bounce_rack
+	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_quantizz_rack.cpp -L $(RACK_DIR) -lRack -o build/test_quantizz_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_quantizz_rack
+	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_fourier_rack.cpp -L $(RACK_DIR) -lRack -o build/test_fourier_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_fourier_rack
+
+	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_ripple_rack.cpp -L $(RACK_DIR) -lRack -o build/test_ripple_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_ripple_rack
+
+ifeq ($(filter test test-rack,$(MAKECMDGOALS)),)
+include $(RACK_DIR)/plugin.mk
+endif

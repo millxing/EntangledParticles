@@ -1,0 +1,126 @@
+{
+  "slug": "EntangledParticles",
+  "name": "EntangledParticles",
+  "version": "2.0.0",
+  "license": "MIT",
+  "brand": "Entangled Particles",
+  "author": "Spunoza",
+  "authorEmail": "",
+  "authorUrl": "",
+  "pluginUrl": "",
+  "manualUrl": "",
+  "sourceUrl": "",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "Hosking",
+      "name": "Hosking",
+      "description": "Four-track melody sequencer. An ARFIMA statistical process generates the pitches, and each track can be a variation of the same theme.",
+      "tags": [
+        "Sequencer",
+        "Random",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "HoskingCV",
+      "name": "Hosking CV",
+      "description": "Expander for Hosking: ten CV inputs that add to the ten controls of one track. Put it directly to the right of Hosking.",
+      "tags": [
+        "Expander",
+        "Sequencer"
+      ]
+    },
+    {
+      "slug": "HoskingMidi",
+      "name": "Hosking MIDI",
+      "description": "Expander for Hosking: a piano roll that shows the notes of all four tracks, with a colour for each track. Put it to the right of Hosking.",
+      "tags": [
+        "Expander",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "SplineLab",
+      "name": "SplineLab",
+      "description": "Curve instrument. Draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
+      "tags": [
+        "LFO",
+        "Oscillator",
+        "Envelope generator",
+        "Sequencer",
+        "Function generator",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Impulse",
+      "name": "Impulse",
+      "description": "Polyphonic attack-decay envelope with a VCA. A SHAPE knob goes from almost linear to exponential, and a velocity input sets the peak of each voice.",
+      "tags": [
+        "Envelope generator",
+        "VCA",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Bounce",
+      "name": "Bounce",
+      "description": "Frictionless semicircular gravity billiard with polyphonic X voltage and sample and hold",
+      "tags": [
+        "Random",
+        "Sample and hold",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "BounceView",
+      "name": "Bounce View",
+      "description": "Expander for Bounce: animated bowl with fading trail, plus Y position and HIT trigger outputs",
+      "tags": [
+        "Expander",
+        "Visual",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Quantizz",
+      "name": "Quantizz",
+      "description": "1 V/oct quantizer with 35 scales and polyphonic transposition in scale degrees. With the Quantizz Convert expander, it converts notes from one scale to a different scale.",
+      "tags": [
+        "Quantizer",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "QuantizzConvert",
+      "name": "Quantizz Convert",
+      "description": "Expander for Quantizz: sets a target root and scale, so Quantizz converts each degree of its scale to the same degree of the target scale. Put it directly to the right of Quantizz.",
+      "tags": [
+        "Expander",
+        "Quantizer",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Fourier",
+      "name": "Fourier",
+      "description": "Additive oscillator with up to 512 sine partials in 1 to 5 voices. Tilt, tension, and a warped comb shape the spectrum; banks split the partials between two outputs.",
+      "tags": [
+        "VCO",
+        "Digital"
+      ]
+    },
+    {
+      "slug": "Ripple",
+      "name": "Ripple",
+      "description": "16-voice polyphonic formant oscillator inspired by Xaoc Devices Sofia. Independent pitch tracking, decay, warp and shape for each element.",
+      "tags": [
+        "VCO",
+        "Digital",
+        "Polyphonic"
+      ]
+    }
+  ]
+}

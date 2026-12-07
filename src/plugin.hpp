@@ -1,0 +1,15 @@
+#pragma once
+#include <rack.hpp>
+using namespace rack;
+extern Plugin* pluginInstance;
+extern Model* modelHosking;
+extern Model* modelHoskingCV;
+extern Model* modelHoskingMidi;
+extern Model* modelSplineLab;
+extern Model* modelImpulse;
+extern Model* modelBounce;
+extern Model* modelBounceView;
+extern Model* modelQuantizz;
+extern Model* modelQuantizzConvert;
+extern Model* modelFourier;
+extern Model* modelRipple;

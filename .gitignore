@@ -1,0 +1,11 @@
+# Build output (make, make dist, make test)
+build/
+dist/
+dep/
+plugin.dylib
+plugin.so
+plugin.dll
+*.vcvplugin
+
+# macOS
+.DS_Store
