@@ -2,7 +2,9 @@
 
 Fourier is an additive oscillator for VCV Rack 2. It is part of the Entangled Particles plugin.
 
-![Fourier panel](Fourier.png)
+<p align="center"><img src="screenshots/Fourier.png" alt="Fourier panel" height="420"></p>
+
+[← Back to the manual of all modules](../README.md)
 
 **Contents**
 

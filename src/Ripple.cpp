@@ -312,7 +312,8 @@ constexpr float elementX[2] = {27.f, 275.f};   // first column of A, first colum
 constexpr float centreX = 173.f;               // first column of the centre
 constexpr float groupX[3] = {5.f, 145.f, 253.f};
 constexpr float groupWidth[3] = {132.f, 100.f, 132.f};
-constexpr float lcdTop = 22.f, lcdHeight = 52.f;
+// The displays start 4 px lower and are 2 px shorter than in the first version, to give space to the title.
+constexpr float lcdTop = 26.f, lcdHeight = 50.f;
 constexpr float groupTop = 80.f, groupBottom = 247.f;
 constexpr float headerY = 89.f, knobLabelY = 100.f, knobY = 127.f;
 constexpr float switchLabelY = 154.f, switchY = 161.f;
@@ -358,8 +359,8 @@ struct RipplePanel : TransparentWidget {
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, nvgRGB(25,25,25));
-		nvgFontSize(vg, 12);
-		nvgText(vg, box.size.x / 2.f, 12, "ripple", nullptr);
+		nvgFontSize(vg, 15);  // the same title size as Hosking
+		nvgText(vg, box.size.x / 2.f, 14, "ripple", nullptr);
 		for (const auto& l : labels) {
 			nvgFontSize(vg, l.size);
 			nvgTextAlign(vg, l.align | NVG_ALIGN_MIDDLE);
@@ -492,7 +493,7 @@ struct RipplePanel : TransparentWidget {
 		nvgText(vg, centre, lcdTop + 25, text, nullptr);
 		formatNote(text, sizeof(text), hz[0]);
 		nvgFontSize(vg, 10);
-		nvgText(vg, centre, lcdTop + 41, text, nullptr);
+		nvgText(vg, centre, lcdTop + 40, text, nullptr);
 	}
 };
 
@@ -530,9 +531,10 @@ struct RippleWidget : ModuleWidget {
 			button->browserIndex = shown;
 			addParam(button);
 		};
-		// A trimmer and the CV jack that it scales, together in one dark shape.
+		// A trimmer and the CV jack that it scales, together in one light shape.
+		// It is light, not dark: the dark shade is only for the plates of the outputs (plugin rule).
 		auto cvStrip = [&](float x, int depth, int input) {
-			shade(x - 16, trimY - 14, 32, cvJackY - trimY + 31, 16, 196);
+			shade(x - 16, trimY - 14, 32, cvJackY - trimY + 31, 16, 228);
 			addParam(createParamCentered<Trimpot>(Vec(x, trimY), m, depth));
 			addInput(createInputCentered<EpInputJack>(Vec(x, cvJackY), m, input));
 		};

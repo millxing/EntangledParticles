@@ -144,10 +144,7 @@ struct QuantizzLabels : TransparentWidget {
 		const float* x = QUANTIZZ_COLUMN_X;
 
 		// Plate behind the output.
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, x[1] - 26.f, QUANTIZZ_JACK_LABEL_Y - 9.f, 52.f, 47.f, 4.f);
-		nvgFillColor(vg, nvgRGB(196, 196, 196));
-		nvgFill(vg);
+		epDrawOutputPlate(vg, x[1], x[1], QUANTIZZ_JACK_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);

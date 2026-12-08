@@ -398,14 +398,38 @@ static void hoskingControlChanged(engine::Module* module, int paramId, float bef
 }
 
 // ---------------------------------------------------------------------------
-// Panel layout (pixels; the panel is 240 x 380, which is 16 HP)
+// Panel layout (pixels; the panel is 420 x 380, which is 28 HP)
+// The display is at the left. The ten knobs are in two columns at the right of the display,
+// in the order of the display rows. All the jacks are in one row at the bottom.
 // ---------------------------------------------------------------------------
 
-static const float HOSKING_COLUMN_X[5] = {32.f, 76.f, 120.f, 164.f, 208.f};
-static const float HOSKING_KNOB_Y[2] = {194.f, 244.f};
-static const float HOSKING_KNOB_LABEL_Y[2] = {170.f, 220.f};
-static const float HOSKING_JACK_Y[2] = {298.f, 347.f};
-static const float HOSKING_JACK_LABEL_Y[2] = {277.f, 326.f};
+static const float HOSKING_KNOB_X[2] = {343.f, 391.f};
+static const float HOSKING_KNOB_Y = 71.f;           // top row of knobs
+static const float HOSKING_KNOB_STEP = 52.f;        // from one row of knobs to the next
+static const float HOSKING_KNOB_LABEL_RISE = 24.f;  // from the centre of a knob up to its label
+static const float HOSKING_JACK_X = 30.f;           // first jack of the row
+static const float HOSKING_JACK_STEP = 40.f;
+static const float HOSKING_JACK_Y = 345.f;
+static const float HOSKING_JACK_LABEL_Y = 324.f;
+
+// Places in the row of jacks: CLK, RST, then V and G of track 1, V and G of track 2, and so on.
+static const int HOSKING_CLOCK_SLOT = 0;
+static const int HOSKING_RESET_SLOT = 1;
+static inline int hoskingVoctSlot(int track) {
+	return 2 + 2 * track;
+}
+static inline int hoskingGateSlot(int track) {
+	return 3 + 2 * track;
+}
+static const int HOSKING_JACK_SLOTS = 2 + 2 * hosking::TRACK_COUNT;
+
+static inline Vec hoskingKnobPos(int which) {
+	return Vec(HOSKING_KNOB_X[which % 2], HOSKING_KNOB_Y + (which / 2) * HOSKING_KNOB_STEP);
+}
+
+static inline Vec hoskingJackPos(int slot) {
+	return Vec(HOSKING_JACK_X + slot * HOSKING_JACK_STEP, HOSKING_JACK_Y);
+}
 
 struct HoskingLabels : TransparentWidget {
 	Hosking* module = nullptr;
@@ -414,21 +438,19 @@ struct HoskingLabels : TransparentWidget {
 		std::shared_ptr<window::Font> font = hoskingFont();
 		if (!font)
 			return;
+
+		// Plate behind the eight outputs (the same as on the other modules of the plugin).
+		epDrawOutputPlate(args.vg, hoskingJackPos(hoskingVoctSlot(0)).x, hoskingJackPos(HOSKING_JACK_SLOTS - 1).x, HOSKING_JACK_LABEL_Y);
+
 		nvgFontFaceId(args.vg, font->handle);
 		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(args.vg, nvgRGB(25, 25, 25));
 		nvgFontSize(args.vg, 15);
 		nvgText(args.vg, box.size.x / 2.f, 20, "hosking", nullptr);
 		nvgFontSize(args.vg, 10);
-		for (int i = 0; i < Hosking::PARAMS_PER_TRACK; ++i)
-			nvgText(args.vg, HOSKING_COLUMN_X[i % 5], HOSKING_KNOB_LABEL_Y[i / 5], HOSKING_PARAM_LABELS[i], nullptr);
-		static const char* const jackLabels[2][5] = {
-			{"CLK", "V1", "V2", "V3", "V4"},
-			{"RST", "G1", "G2", "G3", "G4"}
-		};
-		for (int row = 0; row < 2; ++row) {
-			for (int col = 0; col < 5; ++col)
-				nvgText(args.vg, HOSKING_COLUMN_X[col], HOSKING_JACK_LABEL_Y[row], jackLabels[row][col], nullptr);
+		for (int i = 0; i < Hosking::PARAMS_PER_TRACK; ++i) {
+			Vec pos = hoskingKnobPos(i);
+			nvgText(args.vg, pos.x, pos.y - HOSKING_KNOB_LABEL_RISE, HOSKING_PARAM_LABELS[i], nullptr);
 		}
 		// With all tracks on V1 and G1, the labels of those two jacks show it.
 		bool merged = module && module->mergedOutput;
@@ -436,17 +458,17 @@ struct HoskingLabels : TransparentWidget {
 		// Build with -DHOSKING_PREVIEW_MERGED to see these labels in a Rack screenshot (no module).
 		merged = merged || !module;
 #endif
-		if (merged) {
-			static const char* const mergedLabels[2] = {"V1-4", "G1-4"};
-			for (int row = 0; row < 2; ++row) {
-				// Cover the usual label with the panel colour, then write the new label.
-				nvgBeginPath(args.vg);
-				nvgRect(args.vg, HOSKING_COLUMN_X[1] - 14.f, HOSKING_JACK_LABEL_Y[row] - 7.f, 28.f, 14.f);
-				nvgFillColor(args.vg, nvgRGB(0xdd, 0xdd, 0xdd));
-				nvgFill(args.vg);
-				nvgFillColor(args.vg, nvgRGB(25, 25, 25));
-				nvgText(args.vg, HOSKING_COLUMN_X[1], HOSKING_JACK_LABEL_Y[row], mergedLabels[row], nullptr);
+		nvgText(args.vg, hoskingJackPos(HOSKING_CLOCK_SLOT).x, HOSKING_JACK_LABEL_Y, "CLK", nullptr);
+		nvgText(args.vg, hoskingJackPos(HOSKING_RESET_SLOT).x, HOSKING_JACK_LABEL_Y, "RST", nullptr);
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			std::string voct = string::f("V%d", t + 1);
+			std::string gate = string::f("G%d", t + 1);
+			if (merged && t == 0) {
+				voct = "V1-4";
+				gate = "G1-4";
 			}
+			nvgText(args.vg, hoskingJackPos(hoskingVoctSlot(t)).x, HOSKING_JACK_LABEL_Y, voct.c_str(), nullptr);
+			nvgText(args.vg, hoskingJackPos(hoskingGateSlot(t)).x, HOSKING_JACK_LABEL_Y, gate.c_str(), nullptr);
 		}
 	}
 };
@@ -457,12 +479,43 @@ struct HoskingLabels : TransparentWidget {
 struct HoskingKnob : EpColorKnob {
 	int track = 0;
 	int which = 0;
+#ifdef HOSKING_PREVIEW_VALUES
+	bool previewTurned = false;
+#endif
 
 	NVGcolor pointerColor() override {
 		return hoskingShade(hoskingTrackColor(track), 1.f);
 	}
 
 	void draw(const DrawArgs& args) override {
+#ifdef HOSKING_PREVIEW_VALUES
+		// Build with -DHOSKING_PREVIEW_VALUES to see sample values in a Rack screenshot (no module).
+		// The knobs then point to the sample values of track 3 (see HoskingDisplay::value()).
+		if (!module) {
+			static const float travel[Hosking::PARAMS_PER_TRACK] = {0.5f, 0.11f, 0.7f, 0.78f, 0.5f, 0.5f, 0.25f, 0.79f, 0.5f, 0.f};
+			float angle = math::rescale(travel[which], 0.f, 1.f, minAngle, maxAngle);
+			if (!previewTurned) {
+				Vec centre = sw->box.getCenter();
+				tw->identity();
+				tw->translate(centre);
+				tw->rotate(angle);
+				tw->translate(centre.neg());
+				fb->setDirty();
+				previewTurned = true;
+			}
+			RoundBlackKnob::draw(args);
+			Vec c = box.size.div(2);
+			nvgSave(args.vg);
+			nvgTranslate(args.vg, c.x, c.y);
+			nvgRotate(args.vg, angle);
+			nvgBeginPath(args.vg);
+			nvgRoundedRect(args.vg, -0.9f, -c.y, 1.8f, c.y, 0.5f);
+			nvgFillColor(args.vg, pointerColor());
+			nvgFill(args.vg);
+			nvgRestore(args.vg);
+			return;
+		}
+#endif
 		EpColorKnob::draw(args);
 		// Knob setting and value in use, as fractions of the travel.
 		float setting = 0.f;
@@ -497,20 +550,39 @@ struct HoskingKnob : EpColorKnob {
 struct HoskingDisplay : Widget {
 	Hosking* module = nullptr;
 
-	static constexpr float LABEL_X = 7.f;
-	static constexpr float COLUMN_START = 62.f;
-	static constexpr float COLUMN_WIDTH = 38.f;
-	static constexpr float HEADER_Y = 10.f;
-	static constexpr float FIRST_ROW_Y = 26.f;
-	static constexpr float ROW_HEIGHT = 10.f;
-	static constexpr float HEADER_HEIGHT = 17.5f;
-	// Width of the mute area (the M) at the left of each track header.
-	static constexpr float MUTE_WIDTH = 15.f;
+	// The display is 304 x 268 pixels.
+	static constexpr float WIDTH = 304.f;
+	static constexpr float HEIGHT = 268.f;
+	static constexpr float FONT_SIZE = 19.f;
+	static constexpr float LABEL_X = 9.f;
+	static constexpr float COLUMN_START = 64.f;
+	static constexpr float COLUMN_WIDTH = 60.f;
+	static constexpr float HEADER_Y = 14.f;
+	static constexpr float FIRST_ROW_Y = 39.f;
+	static constexpr float ROW_HEIGHT = 24.f;
+	static constexpr float HEADER_HEIGHT = 26.f;
+	// In the header of each track, from the left edge of the column: the mute area (the M),
+	// the gate dot, and the track number.
+	static constexpr float MUTE_LEFT = 3.f;
+	static constexpr float MUTE_WIDTH = 24.f;
+	static constexpr float MUTE_X = 17.f;       // centre of the M
+	static constexpr float GATE_X = 32.f;       // centre of the gate dot
+	static constexpr float VALUE_MARGIN = 8.f;  // from the right edge of a value to the right edge of the column
 
 	// Value in use, in knob units. With no module (module browser), show the defaults.
 	float value(int track, int which) const {
 		if (module)
 			return module->inUse[track][which];
+#ifdef HOSKING_PREVIEW_VALUES
+		// Build with -DHOSKING_PREVIEW_VALUES to see sample values in a Rack screenshot (no module).
+		static const float sample[hosking::TRACK_COUNT][Hosking::PARAMS_PER_TRACK] = {
+			{5000, 16, 14, 10, 0, 10, 2, 0, 0, 0},
+			{5000, 24, 11, 13, 0, 10, 2, 0, 0, 0},
+			{5000, 8, 14, 11, 0, 10, 1, 4, 0, 0},
+			{5000, 32, 14, 10, 0, 10, 3, 0, 0, 0}
+		};
+		return sample[track][which];
+#endif
 		static const float defaults[Hosking::PARAMS_PER_TRACK] = {5000, 16, 0, 10, 0, 10, 2, 0, 0, 0};
 		if (which == Hosking::DENSITY && track == 0)
 			return 14.f;
@@ -560,6 +632,13 @@ struct HoskingDisplay : Widget {
 		int selected = module ? module->selectedTrack.load() : 0;
 		bool all = module && module->allTracks;
 		bool previewMute[hosking::TRACK_COUNT] = {};
+		bool previewGate[hosking::TRACK_COUNT] = {};
+#ifdef HOSKING_PREVIEW_VALUES
+		if (!module) {
+			selected = 2;
+			previewGate[0] = previewGate[2] = true;
+		}
+#endif
 #ifdef HOSKING_PREVIEW_ALL
 		// Build with -DHOSKING_PREVIEW_ALL to see ALL mode and a muted track in a Rack screenshot (no module).
 		if (!module) {
@@ -573,7 +652,7 @@ struct HoskingDisplay : Widget {
 			if (t != selected && !all)
 				continue;
 			nvgBeginPath(args.vg);
-			nvgRoundedRect(args.vg, COLUMN_START + t * COLUMN_WIDTH + 1.f, 3.f, COLUMN_WIDTH - 2.f, box.size.y - 6.f, 2.f);
+			nvgRoundedRect(args.vg, COLUMN_START + t * COLUMN_WIDTH + 1.f, 3.f, COLUMN_WIDTH - 2.f, box.size.y - 6.f, 3.f);
 			nvgFillColor(args.vg, hoskingShade(hoskingTrackColor(t), 1.f, t == selected ? 40 : 20));
 			nvgFill(args.vg);
 		}
@@ -583,16 +662,16 @@ struct HoskingDisplay : Widget {
 		nvgMoveTo(args.vg, 5.f, HEADER_HEIGHT);
 		nvgLineTo(args.vg, box.size.x - 5.f, HEADER_HEIGHT);
 		nvgStrokeColor(args.vg, nvgRGBA(128, 136, 131, 130));
-		nvgStrokeWidth(args.vg, 0.6f);
+		nvgStrokeWidth(args.vg, 0.8f);
 		nvgStroke(args.vg);
 
 		nvgFontFaceId(args.vg, font->handle);
-		nvgFontSize(args.vg, 9);
+		nvgFontSize(args.vg, FONT_SIZE);
 		nvgTextAlign(args.vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		if (all) {
 			// ALL mode: a bright box, so that you see that the knobs change all four tracks.
 			nvgBeginPath(args.vg);
-			nvgRoundedRect(args.vg, LABEL_X - 3.f, HEADER_Y - 5.5f, 21.f, 11.f, 1.5f);
+			nvgRoundedRect(args.vg, LABEL_X - 4.f, HEADER_Y - 10.f, 39.f, 20.f, 3.f);
 			nvgFillColor(args.vg, nvgRGB(206, 212, 208));
 			nvgFill(args.vg);
 			nvgFillColor(args.vg, background);
@@ -611,19 +690,20 @@ struct HoskingDisplay : Widget {
 			const NVGcolor bright = hoskingShade(color, 1.f);
 			const NVGcolor dim = hoskingShade(color, 0.5f);
 			float left = COLUMN_START + t * COLUMN_WIDTH;
-			float right = left + COLUMN_WIDTH - 5.f;
-			// A track with density 0 plays no notes, so its values are dim.
-			bool silent = std::round(value(t, Hosking::DENSITY)) <= 0.f;
+			float right = left + COLUMN_WIDTH - VALUE_MARGIN;
+			// The values of the track that the knobs edit are bright. The values of the other
+			// tracks are dim. In ALL mode the knobs edit all four tracks, so all are bright.
+			bool edited = t == selected || all;
 			// A muted track is grey.
 			bool muted = previewMute[t] || (module && module->params[Hosking::MUTE_PARAM + t].getValue() > 0.5f);
 			const NVGcolor grey = nvgRGB(98, 103, 100);
 			// Mute mark. Grey letter = the track plays. Red box = the track is muted.
 			// The M is smaller than the other text, so that the track number stays the main mark.
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFontSize(args.vg, 5.f);
+			nvgFontSize(args.vg, 10.5f);
 			if (muted) {
 				nvgBeginPath(args.vg);
-				nvgRoundedRect(args.vg, left + 5.25f, HEADER_Y - 3.25f, 5.5f, 6.5f, 1.f);
+				nvgRoundedRect(args.vg, left + MUTE_X - 5.75f, HEADER_Y - 6.75f, 11.5f, 13.5f, 2.f);
 				nvgFillColor(args.vg, nvgRGB(232, 84, 70));
 				nvgFill(args.vg);
 				nvgFillColor(args.vg, background);
@@ -631,15 +711,15 @@ struct HoskingDisplay : Widget {
 			else {
 				nvgFillColor(args.vg, grey);
 			}
-			nvgText(args.vg, left + 8.f, HEADER_Y, "M", nullptr);
-			nvgFontSize(args.vg, 9);
+			nvgText(args.vg, left + MUTE_X, HEADER_Y, "M", nullptr);
+			nvgFontSize(args.vg, FONT_SIZE);
 			nvgTextAlign(args.vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 			nvgFillColor(args.vg, muted ? grey : bright);
 			nvgText(args.vg, right, HEADER_Y, string::f("%d", t + 1).c_str(), nullptr);
 			// Dot between the M and the track number while the gate of the track is high.
-			if (module && module->engine.outputs[t].gate) {
+			if (previewGate[t] || (module && module->engine.outputs[t].gate)) {
 				nvgBeginPath(args.vg);
-				nvgCircle(args.vg, left + 20.f, HEADER_Y, 2.2f);
+				nvgCircle(args.vg, left + GATE_X, HEADER_Y, 3.7f);
 				nvgFillColor(args.vg, bright);
 				nvgFill(args.vg);
 			}
@@ -653,7 +733,7 @@ struct HoskingDisplay : Widget {
 				else if (changed)
 					nvgFillColor(args.vg, HOSKING_MOD_ON_DISPLAY);
 				else
-					nvgFillColor(args.vg, silent && t != selected ? dim : bright);
+					nvgFillColor(args.vg, edited ? bright : dim);
 				nvgText(args.vg, right, FIRST_ROW_Y + i * ROW_HEIGHT, valueText(i, value(t, i)).c_str(), nullptr);
 			}
 		}
@@ -679,6 +759,9 @@ struct HoskingDisplay : Widget {
 	}
 };
 
+constexpr float HoskingDisplay::WIDTH;
+constexpr float HoskingDisplay::HEIGHT;
+constexpr float HoskingDisplay::FONT_SIZE;
 constexpr float HoskingDisplay::LABEL_X;
 constexpr float HoskingDisplay::COLUMN_START;
 constexpr float HoskingDisplay::COLUMN_WIDTH;
@@ -686,13 +769,17 @@ constexpr float HoskingDisplay::HEADER_Y;
 constexpr float HoskingDisplay::FIRST_ROW_Y;
 constexpr float HoskingDisplay::ROW_HEIGHT;
 constexpr float HoskingDisplay::HEADER_HEIGHT;
+constexpr float HoskingDisplay::MUTE_LEFT;
 constexpr float HoskingDisplay::MUTE_WIDTH;
+constexpr float HoskingDisplay::MUTE_X;
+constexpr float HoskingDisplay::GATE_X;
+constexpr float HoskingDisplay::VALUE_MARGIN;
 
 // Mute switch of one track. It has no picture of its own: it is the area of the M at the
 // left of the track number in the display header, and the display draws the M.
 struct HoskingMuteSwitch : app::Switch {
 	HoskingMuteSwitch() {
-		box.size = Vec(HoskingDisplay::MUTE_WIDTH, 16.f);
+		box.size = Vec(HoskingDisplay::MUTE_WIDTH, 21.f);
 	}
 };
 
@@ -713,33 +800,41 @@ struct HoskingWidget : ModuleWidget {
 		HoskingDisplay* display = new HoskingDisplay;
 		display->module = module;
 		display->box.pos = Vec(10, 34);
-		display->box.size = Vec(220, 124);
+		display->box.size = Vec(HoskingDisplay::WIDTH, HoskingDisplay::HEIGHT);
 		addChild(display);
 
 		// Mute switches, on the M marks of the display header.
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
-			Vec pos = display->box.pos.plus(Vec(HoskingDisplay::COLUMN_START + t * HoskingDisplay::COLUMN_WIDTH, 1.5f));
+			Vec pos = display->box.pos.plus(Vec(HoskingDisplay::COLUMN_START + t * HoskingDisplay::COLUMN_WIDTH + HoskingDisplay::MUTE_LEFT, 2.5f));
 			addParam(createParam<HoskingMuteSwitch>(pos, module, Hosking::MUTE_PARAM + t));
 		}
 
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 			for (int i = 0; i < Hosking::PARAMS_PER_TRACK; ++i) {
-				Vec pos(HOSKING_COLUMN_X[i % 5], HOSKING_KNOB_Y[i / 5]);
-				knobs[t][i] = createParamCentered<HoskingKnob>(pos, module, Hosking::paramId(t, i));
+				knobs[t][i] = createParamCentered<HoskingKnob>(hoskingKnobPos(i), module, Hosking::paramId(t, i));
 				knobs[t][i]->track = t;
 				knobs[t][i]->which = i;
 				addParam(knobs[t][i]);
 			}
 		}
-		showTrack(0);
+		showTrack(previewTrack());
 
-		addInput(createInputCentered<EpInputJack>(Vec(HOSKING_COLUMN_X[0], HOSKING_JACK_Y[0]), module, Hosking::CLOCK_INPUT));
-		addInput(createInputCentered<EpInputJack>(Vec(HOSKING_COLUMN_X[0], HOSKING_JACK_Y[1]), module, Hosking::RESET_INPUT));
+		addInput(createInputCentered<EpInputJack>(hoskingJackPos(HOSKING_CLOCK_SLOT), module, Hosking::CLOCK_INPUT));
+		addInput(createInputCentered<EpInputJack>(hoskingJackPos(HOSKING_RESET_SLOT), module, Hosking::RESET_INPUT));
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
-			addOutput(createOutputCentered<EpOutputJack>(Vec(HOSKING_COLUMN_X[t + 1], HOSKING_JACK_Y[0]), module, Hosking::VOCT_OUTPUT + t));
-			addOutput(createOutputCentered<EpOutputJack>(Vec(HOSKING_COLUMN_X[t + 1], HOSKING_JACK_Y[1]), module, Hosking::GATE_OUTPUT + t));
+			addOutput(createOutputCentered<EpOutputJack>(hoskingJackPos(hoskingVoctSlot(t)), module, Hosking::VOCT_OUTPUT + t));
+			addOutput(createOutputCentered<EpOutputJack>(hoskingJackPos(hoskingGateSlot(t)), module, Hosking::GATE_OUTPUT + t));
 		}
 		epAddScrews(this);
+	}
+
+	// Track to show when there is no module (module browser, Rack screenshot).
+	static int previewTrack() {
+#ifdef HOSKING_PREVIEW_VALUES
+		return 2;
+#else
+		return 0;
+#endif
 	}
 
 	void showTrack(int track) {
@@ -754,7 +849,7 @@ struct HoskingWidget : ModuleWidget {
 
 	void step() override {
 		Hosking* hoskingModule = dynamic_cast<Hosking*>(module);
-		showTrack(hoskingModule ? hoskingModule->selectedTrack.load() : 0);
+		showTrack(hoskingModule ? hoskingModule->selectedTrack.load() : previewTrack());
 		if (hoskingModule)
 			addAllTracksToUndo(hoskingModule);
 		ModuleWidget::step();

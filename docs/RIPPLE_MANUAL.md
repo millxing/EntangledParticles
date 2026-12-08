@@ -2,7 +2,9 @@
 
 Ripple is a polyphonic formant oscillator for VCV Rack 2. It is part of the Entangled Particles plugin.
 
-![Ripple panel](Ripple.png)
+<p align="center"><img src="screenshots/Ripple.png" alt="Ripple panel" height="420"></p>
+
+[← Back to the manual of all modules](../README.md)
 
 **Contents**
 
@@ -79,7 +81,7 @@ Each group is made of columns. One column is one control. Read a column from top
 3. The small knob sets the depth of the CV input.
 4. The jack is the CV input.
 
-The small knob and its jack are together in one dark strip. The voltage at the jack adds to the large knob at the top of the same column.
+The small knob and its jack are together in one light strip. The voltage at the jack adds to the large knob at the top of the same column.
 
 | Area | Controls | Function |
 |---|---|---|

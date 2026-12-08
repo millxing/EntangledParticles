@@ -109,6 +109,8 @@ struct BounceLabels : TransparentWidget {
     void draw(const DrawArgs& args) override {
         auto font=APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
         if(!font) return;
+        // Plate behind the output (the same as on the other modules of the plugin).
+        epDrawOutputPlate(args.vg,45,45,326);
         nvgFontFaceId(args.vg,font->handle);
         nvgTextAlign(args.vg,NVG_ALIGN_CENTER|NVG_ALIGN_MIDDLE);
         nvgFillColor(args.vg,nvgRGB(25,25,25));
@@ -155,6 +157,8 @@ struct BounceWidget : ModuleWidget {
     BounceWidget(Bounce* module) {
         setModule(module);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/Bounce.svg")));
+        // The labels are first: they draw the plate of the output, and the jack must be on top of it.
+        auto labels=new BounceLabels; labels->box.size=box.size; addChild(labels);
         addParam(createParamCentered<RoundBlackKnob>(Vec(45,132),module,Bounce::SPEED));
         addInput(createInputCentered<BounceInputJack>(Vec(45,192),module,Bounce::INITIAL));
         addInput(createInputCentered<BounceInputJack>(Vec(45,244),module,Bounce::SAMPLE_HOLD));
@@ -171,7 +175,6 @@ struct BounceWidget : ModuleWidget {
         addLed(false,Bounce::SAMPLE_HOLD,244,red);
         addLed(false,Bounce::RESET,296,red);
         addLed(true,Bounce::X,348,green);
-        auto labels=new BounceLabels; labels->box.size=box.size; addChild(labels);
         auto display=new BounceDisplay; display->module=module;
         display->box.pos=Vec(10,48); display->box.size=Vec(70,38); addChild(display);
         epAddScrews(this);

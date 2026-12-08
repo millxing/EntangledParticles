@@ -446,10 +446,7 @@ struct SplineLabLabels : TransparentWidget {
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the four outputs.
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, SPLINELAB_JACK_X[2] - 18.f, SPLINELAB_JACK_LABEL_Y - 9.f, SPLINELAB_JACK_X[5] - SPLINELAB_JACK_X[2] + 36.f, 47.f, 4.f);
-		nvgFillColor(vg, nvgRGB(196, 196, 196));
-		nvgFill(vg);
+		epDrawOutputPlate(vg, SPLINELAB_JACK_X[2], SPLINELAB_JACK_X[5], SPLINELAB_JACK_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);

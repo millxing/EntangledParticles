@@ -268,10 +268,7 @@ struct ImpulseLabels : TransparentWidget {
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the three outputs.
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, 4.f, IMPULSE_OUT_LABEL_Y - 9.f, box.size.x - 8.f, 47.f, 4.f);
-		nvgFillColor(vg, nvgRGB(196, 196, 196));
-		nvgFill(vg);
+		epDrawOutputPlate(vg, IMPULSE_COLUMN_X[0], IMPULSE_COLUMN_X[2], IMPULSE_OUT_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);

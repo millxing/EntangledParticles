@@ -15,3 +15,4 @@ extern Model* modelFourier;
 extern Model* modelRipple;
 extern Model* modelGrowl;
 extern Model* modelLoupe;
+extern Model* modelSpin;

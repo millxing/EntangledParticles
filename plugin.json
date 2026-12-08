@@ -1,17 +1,17 @@
 {
   "slug": "EntangledParticles",
   "name": "EntangledParticles",
-  "version": "2.0.0",
+  "version": "2.0.8",
   "license": "MIT",
   "brand": "Entangled Particles",
   "author": "Spunoza",
   "authorEmail": "",
   "authorUrl": "",
-  "pluginUrl": "",
-  "manualUrl": "",
-  "sourceUrl": "",
+  "pluginUrl": "https://github.com/millxing/EntangledParticles",
+  "manualUrl": "https://github.com/millxing/EntangledParticles#readme",
+  "sourceUrl": "https://github.com/millxing/EntangledParticles",
   "donateUrl": "",
-  "changelogUrl": "",
+  "changelogUrl": "https://github.com/millxing/EntangledParticles/releases",
   "modules": [
     {
       "slug": "Hosking",
@@ -139,6 +139,16 @@
       "tags": [
         "Utility",
         "Visual"
+      ]
+    },
+    {
+      "slug": "Spin",
+      "name": "Spin",
+      "description": "Mirror of the DJ TechTools MIDI Fighter Twister: 16 knobs with LED rings, a CV output and a push-switch gate output for each knob. Sets the ring style, centre detent and colour of each knob on the hardware. One module for each bank.",
+      "tags": [
+        "Controller",
+        "MIDI",
+        "Polyphonic"
       ]
     }
   ]

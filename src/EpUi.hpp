@@ -45,6 +45,27 @@ struct EpInputJack : EpJack {};
 struct EpOutputJack : EpJack {};
 
 
+// Plate behind output jacks. Rule of the plugin: each output jack (with its label) is on a plate of
+// this shade, and no input jack is on this shade. Thus you can find the outputs of a module quickly.
+static const NVGcolor EP_OUT_PLATE = nvgRGB(196, 196, 196);
+static const float EP_PLATE_SIDE = 18.f;    // from the centre of the first or last jack to the edge of the plate
+static const float EP_PLATE_TOP = 9.f;      // from the centre of the label up to the top of the plate
+static const float EP_PLATE_HEIGHT = 47.f;  // one row: a label, and a jack 21 px below the label
+
+static inline void epDrawPlate(NVGcontext* vg, float left, float top, float width, float height) {
+	nvgBeginPath(vg);
+	nvgRoundedRect(vg, left, top, width, height, 4.f);
+	nvgFillColor(vg, EP_OUT_PLATE);
+	nvgFill(vg);
+}
+
+// Plate for one row of output jacks. `firstX` and `lastX` are the centres of the first and last jack,
+// `labelY` is the centre of the labels above the jacks.
+static inline void epDrawOutputPlate(NVGcontext* vg, float firstX, float lastX, float labelY, float height = EP_PLATE_HEIGHT) {
+	epDrawPlate(vg, firstX - EP_PLATE_SIDE, labelY - EP_PLATE_TOP, lastX - firstX + 2.f * EP_PLATE_SIDE, height);
+}
+
+
 // Stock black knob with a pointer in a colour of your choice.
 // The coloured bar covers the white pointer of the stock knob graphic.
 struct EpColorKnob : RoundBlackKnob {

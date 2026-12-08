@@ -344,10 +344,9 @@ struct FourierLabels : TransparentWidget {
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the three outputs.
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, fourierJackX(6) - 18.f, FOURIER_JACK_LABEL[0] - 9.f, 3 * 40.f - 4.f, 45.f, 4.f);
-		nvgFillColor(vg, nvgRGB(196, 196, 196));
-		nvgFill(vg);
+		// The jacks of this module are 19 px below their labels (21 px on the other modules), so the
+		// plate is 2 px lower in height. The space below the jacks is the same.
+		epDrawOutputPlate(vg, fourierJackX(6), fourierJackX(8), FOURIER_JACK_LABEL[0], EP_PLATE_HEIGHT - 2.f);
 
 		// Lines between the three groups of knobs: pitch, spectrum, comb.
 		for (float x : {120.f, 240.f}) {
@@ -362,7 +361,7 @@ struct FourierLabels : TransparentWidget {
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, nvgRGB(25, 25, 25));
-		nvgFontSize(vg, 13);
+		nvgFontSize(vg, 15);  // the same title size as Hosking
 		nvgText(vg, FOURIER_WIDTH / 2.f, 13.f, "fourier", nullptr);
 
 		nvgFontSize(vg, 10);

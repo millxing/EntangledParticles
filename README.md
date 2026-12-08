@@ -1,59 +1,110 @@
-# Entangled Particles
+<h1 align="center">Entangled Particles</h1>
 
-Thirteen modules for VCV Rack 2: a melody generator with two expanders, a curve instrument, an envelope, a bouncing-ball modulator, two scale tools, two oscillators, a distortion, and a magnifying glass for modules.
+<p align="center">
+  <b>Fourteen modules for VCV Rack 2</b><br>
+  A melody generator, a curve instrument, an envelope, a bouncing ball, two scale tools,<br>
+  two oscillators, a distortion, a magnifying glass, and a mirror of the MIDI Fighter Twister.
+</p>
 
-![All Entangled Particles modules](docs/screenshots/EntangledParticles.png)
+<p align="center">
+  <a href="https://github.com/millxing/EntangledParticles/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/millxing/EntangledParticles?label=release&color=3fa46a"></a>
+  <img alt="For VCV Rack 2" src="https://img.shields.io/badge/VCV%20Rack-2-2b2b2b">
+  <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-2b2b2b">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2b2b2b"></a>
+</p>
 
-Author: Spunoza · License: MIT · For VCV Rack 2
+<p align="center">
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#the-modules"><b>Modules</b></a> ·
+  <a href="#common-features"><b>Common features</b></a> ·
+  <a href="#build"><b>Build</b></a> ·
+  <a href="#versions"><b>Versions</b></a>
+</p>
+
+<p align="center"><img src="docs/screenshots/EntangledParticles.png" alt="All Entangled Particles modules" width="100%"></p>
+
+<p align="center"><sub>All fourteen modules with their default settings. Author: Spunoza · License: MIT</sub></p>
 
 ## Contents
 
-- [The modules](#the-modules)
-- [Common features](#common-features)
-- [Install](#install)
-- Melody: [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi)
-- Modulation: [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view)
-- Pitch: [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert)
-- Sound: [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl)
-- Tools: [Loupe](#loupe)
-- [Build](#build)
-
-## The modules
-
-| Module | Width | Type | Function | Polyphony |
-|---|---|---|---|---|
-| [Hosking](#hosking) | 16 HP | Sequencer | Four-track melody generator. A statistical process (ARFIMA) makes the pitches. The tracks can be variations of one theme. | Mono, or up to 8 channels for each track |
-| [Hosking CV](#hosking-cv) | 6 HP | Expander | Voltage control of the ten values of one Hosking track. | – |
-| [Hosking MIDI](#hosking-midi) | 20 HP | Expander | Piano roll of the notes of all four Hosking tracks. | – |
-| [SplineLab](#splinelab) | 16 HP | LFO, VCO, envelope, sequencer | You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
-| [Impulse](#impulse) | 8 HP | Envelope and VCA | Attack-decay envelope with a VCA. | Up to 16 voices |
-| [Bounce](#bounce) | 6 HP | Modulation | A ball bounces in a bowl. Its position is a voltage. | Up to 16 balls |
-| [Bounce View](#bounce-view) | 6 HP | Expander | Shows the ball. Gives its height and a trigger at each bounce. | Same as Bounce |
-| [Quantizz](#quantizz) | 8 HP | Quantizer | 35 scales and a custom scale. Transposes in scale degrees. | Up to 16 channels |
-| [Quantizz Convert](#quantizz-convert) | 8 HP | Expander | Converts notes from one scale to a different scale. | Same as Quantizz |
-| [Fourier](#fourier) | 24 HP | Oscillator | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
-| [Ripple](#ripple) | 26 HP | Oscillator | Formant oscillator with two decaying elements. | Up to 16 voices |
-| [Growl](#growl) | 8 HP | Distortion | One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
-| [Loupe](#loupe) | 3 HP | Utility | Shows the module below the mouse pointer at a larger size. | – |
-
-## Common features
-
-- **Jacks:** on Bounce and Bounce View, a small light beside each jack comes on when a cable is connected. The light is red on an input and green on an output.
-- **Outputs:** on most modules, the outputs are on a darker grey plate.
-- **Modulation marks:** on Hosking, SplineLab, Impulse, Fourier, Ripple, and Growl, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move.
-- **Expanders:** put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz.
-- **Knobs:** these are the standard Rack actions. Right-click a knob to type a value. Double-click a knob to reset it. Hold Cmd (Ctrl on Windows and Linux) while you turn a knob for fine adjustment.
-- **Patches:** each module saves its right-click menu settings with the patch.
+| Section | Go to |
+|---|---|
+| **Start** | [Install](#install) · [The modules](#the-modules) · [Common features](#common-features) |
+| **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) |
+| **Modulation** | [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
+| **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
+| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) |
+| **Tools** | [Loupe](#loupe) |
+| **Control** | [Spin](#spin) |
+| **Project** | [Build](#build) · [Versions](#versions) |
 
 ## Install
 
-Entangled Particles is not in the VCV Library. To use it, build it from the source code (see [Build](#build)). `make install` copies the plugin into the Rack plugins folder. Then restart Rack.
+### Mac with Apple Silicon
+
+1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.8-mac-arm64.vcvplugin`.
+2. In Rack, select `Help` → `Open user folder`. Open the folder `plugins-mac-arm64`.
+   The full path is `~/Library/Application Support/Rack2/plugins-mac-arm64`.
+3. Put the downloaded file in that folder.
+4. Restart Rack. Rack unpacks the file, and the modules are in the module browser with the brand **Entangled Particles**.
+
+To update, do the same steps with the new file.
+
+### Other computers
+
+There is no ready-made file for Intel Macs, Windows, or Linux. Build the plugin from the source code (see [Build](#build)).
+
+Entangled Particles is not in the VCV Library.
+
+## The modules
+
+| Module | Width | Function | Polyphony |
+|---|---|---|---|
+| **Melody** | | | |
+| [Hosking](#hosking) | 28&nbsp;HP | Four-track melody generator. A statistical process (ARFIMA) makes the pitches. The tracks can be variations of one theme. | Mono, or up to 8 channels for each track |
+| [Hosking CV](#hosking-cv) | 6&nbsp;HP | Expander. Voltage control of the ten values of one Hosking track. | – |
+| [Hosking MIDI](#hosking-midi) | 20&nbsp;HP | Expander. Piano roll of the notes of all four Hosking tracks. | – |
+| **Modulation** | | | |
+| [SplineLab](#splinelab) | 16&nbsp;HP | LFO, oscillator, envelope, and sequencer. You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
+| [Impulse](#impulse) | 8&nbsp;HP | Attack-decay envelope with a VCA. | Up to 16 voices |
+| [Bounce](#bounce) | 6&nbsp;HP | A ball bounces in a bowl. Its position is a voltage. | Up to 16 balls |
+| [Bounce View](#bounce-view) | 6&nbsp;HP | Expander. Shows the ball. Gives its height and a trigger at each bounce. | Same as Bounce |
+| **Pitch** | | | |
+| [Quantizz](#quantizz) | 8&nbsp;HP | Quantizer with 35 scales and a custom scale. Transposes in scale degrees. | Up to 16 channels |
+| [Quantizz Convert](#quantizz-convert) | 8&nbsp;HP | Expander. Converts notes from one scale to a different scale. | Same as Quantizz |
+| **Sound** | | | |
+| [Fourier](#fourier) | 24&nbsp;HP | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
+| [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator with two decaying elements. | Up to 16 voices |
+| [Growl](#growl) | 8&nbsp;HP | Distortion. One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
+| **Tools** | | | |
+| [Loupe](#loupe) | 3&nbsp;HP | Shows the module below the mouse pointer at a larger size. | – |
+| **Control** | | | |
+| [Spin](#spin) | 28&nbsp;HP | Mirror of the MIDI Fighter Twister: 16 knobs with LED rings. A CV output and a gate output for each knob. | 16-channel CV and gate outputs |
+
+## Common features
+
+All modules have the same panel style: a light grey panel, labels in one font, and green displays.
+
+| Feature | Description |
+|---|---|
+| **Output plates** | Each output jack is on a darker grey plate. An input jack is not on a plate. Thus you can find the outputs of a module quickly. |
+| **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Ripple, and Growl, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
+| **Text switches** | A small green display with a word is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
+| **Expanders** | Put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz. |
+| **Cable lights** | On Bounce and Bounce View, a small light beside each jack comes on when a cable is connected. The light is red on an input and green on an output. |
+| **Screws** | The mark on each screw is a "spin pair". The two screws on a diagonal always point in opposite directions: they are entangled. Each time a panel is made, the pairs get a new random angle. |
+| **Knobs** | These are the standard Rack actions. Right-click a knob to type a value. Double-click a knob to reset it. Hold Cmd (Ctrl on Windows and Linux) while you turn a knob for fine adjustment. |
+| **Patches** | Each module saves its right-click menu settings with the patch. |
+
+---
 
 ## Hosking
 
-<p align="center"><img src="docs/screenshots/Hosking.png" alt="Hosking panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Hosking.png" alt="Hosking panel" height="420"></p>
 
-Hosking is a four-track melody sequencer (16 HP). A statistical process, ARFIMA(1, d, 0), generates the pitches. All four tracks start from the same theme, so each track can be a variation of the others.
+<p align="center"><b>Four-track melody sequencer</b><br><sub>28 HP · Sequencer · Mono, or up to 8 channels for each track</sub></p>
+
+Hosking is a four-track melody sequencer (28 HP). A statistical process, ARFIMA(1, d, 0), generates the pitches. All four tracks start from the same theme, so each track can be a variation of the others.
 
 The same settings always give the same melody.
 
@@ -65,13 +116,13 @@ The same settings always give the same melody.
 
 ### Display and knobs
 
-The display shows the values of all four tracks. Click a track column (the number or the values) to select that track. The ten knobs then show and change the values of the selected track.
+The display shows the values of all four tracks. Click a track column (the number or the values) to select that track. The ten knobs then show and change the values of the selected track. The knobs are in the same order as the rows of the display, from top to bottom.
 
 - Each track has its own colour: track 1 is green, track 2 is amber, track 3 is cyan, and track 4 is magenta. The pointers of the knobs have the colour of the selected track.
 - A dot beside a track number shows that the gate of that track is high.
 - **Click the `M` beside a track number to mute the track.** The `M` gets a red box, and the track is grey and gives no gates. The track continues to count steps, so it is in the correct place when you click the `M` again. You can map a mute to MIDI, and Rack saves it with the patch.
 - **Click the word `TRACK` to change all four tracks at the same time** (see "ALL mode" below).
-- The values of a track with density 0 are dim, because that track is silent. The selected track keeps bright values.
+- The values of the selected track are bright. The values of the other tracks are dim. In ALL mode, the values of all four tracks are bright.
 - A white value is a value that a Hosking CV expander changes (see below).
 
 Tracks 2 to 4 start with density 0. Increase `DENS` to hear them.
@@ -224,9 +275,15 @@ Each track plays step 1 on the first clock of each bar. Send the reset pulse at 
 | The notes are too low or too high. | The root note is at octave 3 (-1 V, with C4 at 0 V). Hosking has no octave setting. Use the octave control of the oscillator, or use `TRANS`. |
 | The notes end too early. | A gate lasts half a step, and you cannot change it. Use a slower clock, or set `TEMPO` to x1/2 on the track. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Hosking CV
 
-<p align="center"><img src="docs/screenshots/HoskingCV.png" alt="Hosking CV panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/HoskingCV.png" alt="Hosking CV panel" height="420"></p>
+
+<p align="center"><b>Voltage control for one Hosking track</b><br><sub>6 HP · Expander for Hosking</sub></p>
 
 Hosking CV (panel name: `hosking cv`) is an expander for Hosking (6 HP). It changes the ten values of one track with voltages.
 
@@ -295,9 +352,15 @@ Track 2 is silent at 0 V. More gates come in when the voltage increases. Each hi
 | The melody changes at random. | A noisy or moving voltage is on an input. Each change of a value makes a new sequence. A small voltage on `SEED` makes a large change, because 10 V is 10000. |
 | Fast modulation sounds stepped. | Hosking reads the inputs 1500 times each second at 48 kHz. Use slow signals, not audio-rate signals. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Hosking MIDI
 
-<p align="center"><img src="docs/screenshots/HoskingMidi.png" alt="Hosking MIDI panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/HoskingMidi.png" alt="Hosking MIDI panel" height="420"></p>
+
+<p align="center"><b>Piano roll for Hosking</b><br><sub>20 HP · Expander for Hosking</sub></p>
 
 Hosking MIDI (panel name: `hosking midi`) is an expander for Hosking (20 HP). It shows the notes of all four tracks on a piano roll. It has no jacks and no knobs, and it does not send MIDI data. There are two views: steps and time.
 
@@ -350,9 +413,15 @@ The horizontal axis is time in clocks. This view shows which notes sound at the 
 | There is no playhead or white line. | The clock has not started, or a reset pulse stopped it. The playhead shows on the next clock. |
 | The notes of one track are dim. | The track is muted on Hosking. Click the `M` of that track on Hosking. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## SplineLab
 
-<p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab panel" height="420"></p>
+
+<p align="center"><b>Curve instrument: LFO, oscillator, envelope, and sequencer</b><br><sub>16 HP · Up to 16 voices</sub></p>
 
 SplineLab is a curve instrument (16 HP). You draw one cycle of a curve with 2 to 16 nodes. The module plays the curve as a loop. It can be an LFO, an oscillator, an envelope, or a step sequencer.
 
@@ -534,9 +603,15 @@ Select **Load shape > Random** again for a new melody. Every node gives a trigge
 | The notes from `STEP` are out of tune. | **STEP quantizer scale** is **Off**. Select a scale and a root note. Also check **STEP output range**: a node at the top gives 1 V, 2 V, or 5 V. |
 | I cannot add a node, or move a node past another node. | The maximum is 16 nodes. A node cannot go past the nodes beside it. Delete the node and add a new node where you want it. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Impulse
 
-<p align="center"><img src="docs/screenshots/Impulse.png" alt="Impulse panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Impulse.png" alt="Impulse panel" height="420"></p>
+
+<p align="center"><b>Attack-decay envelope with a VCA</b><br><sub>8 HP · Up to 16 voices</sub></p>
 
 Impulse is a polyphonic attack-decay envelope with a VCA (8 HP). A trigger starts a cycle: the level goes up to its peak, then down to zero. `ENV` gives the envelope. `OUT` gives the signal at `IN`, multiplied by the envelope.
 
@@ -668,9 +743,15 @@ To use separate channels for effects, keep **Sum OUT to mono** off.
 | The envelope runs without a trigger. | **Loop** is on. Turn off **Loop** in the right-click menu. |
 | `EOC` gives no pulse. | A new trigger came before the end of the decay. The module then starts a new attack and gives no pulse. Use a longer time between triggers, or a shorter `DECAY`. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Bounce
 
-<p align="center"><img src="docs/screenshots/Bounce.png" alt="Bounce panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Bounce.png" alt="Bounce panel" height="420"></p>
+
+<p align="center"><b>A ball in a bowl, as a voltage</b><br><sub>6 HP · Modulation · Up to 16 balls</sub></p>
 
 Bounce simulates a ball that bounces in a half-circle bowl (6 HP). The ball has no friction and loses no energy, so it bounces for ever. The module sends the left-to-right position of the ball as a voltage on `X`.
 
@@ -798,9 +879,15 @@ The mono clock holds all four channels at the same time. Each pulse gives a four
 | The melody is not the same at each bar. | The pulses for `RESET` and `S&H` come from different sources, or `SPEED` changed. Use one clock source for both. Keep `SPEED` constant. |
 | `X` sounds stepped when I use it as audio. | `X` changes 100 times each second for each unit of `SPEED`. Use `X` as a CV, not as an audio signal. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Bounce View
 
-<p align="center"><img src="docs/screenshots/BounceView.png" alt="Bounce View panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/BounceView.png" alt="Bounce View panel" height="420"></p>
+
+<p align="center"><b>Display, height output, and hit output for Bounce</b><br><sub>6 HP · Expander for Bounce</sub></p>
 
 Bounce View is an expander for Bounce (6 HP). It shows the ball and its path in the bowl. It also has two outputs: `Y` gives the height of the ball, and `HIT` gives a pulse at each bounce.
 
@@ -881,9 +968,15 @@ Each ball has its own `HIT` channel.
 | `CH` does not change the picture. | Bounce has one channel. Increase the number of channels on Bounce with a polyphonic cable at `INITIAL`, or with the **Polyphony** menu. |
 | The trail is short, or it disappears. | The trail shows only the last four bounces. It starts again when you change `CH` or when the ball drops again. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Quantizz
 
-<p align="center"><img src="docs/screenshots/Quantizz.png" alt="Quantizz panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Quantizz.png" alt="Quantizz panel" height="420"></p>
+
+<p align="center"><b>Quantizer with 35 scales and a custom scale</b><br><sub>8 HP · Up to 16 channels</sub></p>
 
 Quantizz is a 1 V/oct quantizer (8 HP) with 35 scales, a custom scale that you make on the display, and transposition in scale degrees. It has up to 16 channels and needs no clock.
 
@@ -996,10 +1089,16 @@ The module rounds `CV` to whole degrees. The output moves in steps up and down t
 | My custom scale is gone. | A click on a key while a scale of the list was in use replaced it. Use undo. To keep a custom scale, save it as a preset. |
 | Only some voices of a polyphonic cable change with `CV`. | A polyphonic `CV` cable with fewer channels than `IN` gives no transposition to the other voices. Use a cable with the same number of channels, or a mono cable. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Quantizz Convert
 
-<p align="center"><img src="docs/screenshots/QuantizzConvert.png" alt="Quantizz with Quantizz Convert" height="400"></p>
+<p align="center"><img src="docs/screenshots/QuantizzConvert.png" alt="Quantizz with Quantizz Convert" height="420"></p>
 <p align="center"><em>Quantizz (left) with Quantizz Convert (right)</em></p>
+
+<p align="center"><b>Converter from one scale to a different scale</b><br><sub>8 HP · Expander for Quantizz</sub></p>
 
 Quantizz Convert (panel name: `convert`) is an expander for Quantizz (8 HP). Put it directly to the right of Quantizz.
 
@@ -1108,9 +1207,15 @@ Offsets are semitones above the root in 12-tone equal temperament, verified agai
 | Messiaen 6 | 8 | 0, 2, 4, 5, 6, 8, 10, 11 |
 | Messiaen 7 | 10 | 0, 1, 2, 3, 5, 6, 7, 8, 9, 11 |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Fourier
 
-<p align="center"><img src="docs/screenshots/Fourier.png" alt="Fourier panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Fourier.png" alt="Fourier panel" height="420"></p>
+
+<p align="center"><b>Additive oscillator with up to 512 partials</b><br><sub>24 HP · 1 to 5 voices · Mono outputs</sub></p>
 
 Fourier is an additive oscillator (24 HP). It adds up to 512 sine waves (partials) in each voice, and it has 1 to 5 voices. Knobs change the number of partials, their levels, their frequencies, and a comb that removes some of them.
 
@@ -1201,11 +1306,17 @@ When `TENSION` is not at the centre, the partials are not at exact multiples of 
 
 With 5 voices and 512 partials at a low pitch, Fourier uses about 9 % of one CPU core (M4 Max, 48 kHz). It uses less at higher pitches, because it does not make partials above 21 kHz.
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Ripple
 
-<p align="center"><img src="docs/screenshots/Ripple.png" alt="Ripple panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Ripple.png" alt="Ripple panel" height="420"></p>
 
-Ripple is a 26 HP polyphonic formant oscillator.
+<p align="center"><b>Formant oscillator with two decaying elements</b><br><sub>26 HP · Up to 16 voices</sub></p>
+
+Ripple is a polyphonic formant oscillator (26 HP). Two elements (A and B) add decaying ripples to a sine wave, and the frequency of the ripples makes the formants.
 
 **Credit:** Ripple is inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/), a hardware formant oscillator. The design follows the published Sofia manual. Ripple is not a copy: the code and the control curves are new, so the sound is similar but not the same. Ripple is not connected with or endorsed by XAOC Devices.
 
@@ -1215,7 +1326,7 @@ The `V/OCT` input sets the number of voices (1 to 16). All six outputs carry one
 
 The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also has patch ideas and problems and solutions.
 
-### First patch
+### Basic use
 
 1. Connect a pitch sequence to `V/OCT`. Connect `MAIN` to a VCA and monitor its output.
 2. Turn `FUND/ELEM` clockwise to hear the ripples. Turn `A/B MIX` left to isolate A.
@@ -1225,16 +1336,22 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also ha
 
 ### Controls and signals
 
-- Each column is one control: large knob, mode switch, CV depth knob, CV jack. The voltage at the jack adds to the large knob at the top of the same column.
+- Each column is one control: large knob, mode switch, CV depth knob, CV jack. The depth knob and its jack are together in one light strip. The voltage at the jack adds to the large knob at the top of the same column.
 - The `PITCH FM` and `GLOBAL FM` columns each have a mode switch, a depth knob and a jack. New modules default to linear through-zero FM (TZ). At full depth with one FM input in use, −1 V stops the fundamental and −2 V reverses it at the original speed. Select EXP for exponential FM. Older patches load in EXP mode.
 - Each element has separate ratio and decay tracking switches. In `TRACK`, pitch CV and pitch FM scale the selected property with pitch. In `FIXED`, the reference is middle C. Global FM changes the rate at which bursts repeat while keeping the ripple frequency and decay time fixed.
 - The `A FORMANT` and `B FORMANT` displays draw one burst of each element and show its nominal frequency. The `FUNDAMENTAL` display shows the frequency and the nearest note. Warp changes the instantaneous ripple frequency over the cycle. At high settings, the model rolls off ripples near the audio bandwidth limit.
 - `MAIN` mixes a mildly saturated fundamental with the two decaying ripples. `FUND` provides the pure sine. `A OUT` and `B OUT` provide the ripples before decay. These four outputs have a ±5 V range. `IMP A` and `IMP B` provide the decay envelopes from 0 to +8 V.
 - Mix inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. The ratio, damp and warp depth knobs are at full depth by default. A blue arc on a ripple or mix knob shows the value after modulation.
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Growl
 
-<p align="center"><img src="docs/screenshots/Growl.png" alt="Growl panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Growl.png" alt="Growl panel" height="420"></p>
+
+<p align="center"><b>Distortion with twelve waveshaper curves</b><br><sub>8 HP · Up to 16 voices</sub></p>
 
 Growl is a distortion with one waveshaper (8 HP). A waveshaper bends the wave along a curve. You select one of twelve curves. `DRIVE` and `TONE` prepare the signal, `AMOUNT` and `BIAS` control the curve, and `MIX` blends the result with the clean signal.
 
@@ -1319,7 +1436,6 @@ With Noise and Shards, each voice is different. Two voices on a polyphonic cable
 ### Notes
 
 - When you bypass the module with the Rack menu (not with the switch on the panel), `IN` goes directly to `OUT` with no delay. This change is immediate, so it can make a click.
-
 - The module calculates the curve at four times the sample rate of Rack. This decreases aliasing (false tones that distortion makes at high frequencies).
 - The delay from `IN` to `OUT` is 16 samples (0.33 ms at 48 kHz). The clean signal of `MIX` has the same delay, so the mix has no phase error.
 - A filter removes DC (a constant voltage) from the effect signal. Because of this, Growl is for audio and not for slow control voltages.
@@ -1336,9 +1452,15 @@ With Noise and Shards, each voice is different. Two voices on a polyphonic cable
 | Polynomial does not give a clean harmonic. | The input must be a sine wave with a peak of 5 V. Set the level with `DRIVE`. |
 | Full rectify gets thin at a high `AMOUNT`. | With much gain, the rectified wave is almost flat. Decrease `AMOUNT` or `DRIVE`. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Loupe
 
-<p align="center"><img src="docs/screenshots/Loupe.png" alt="Loupe panel" height="400"></p>
+<p align="center"><img src="docs/screenshots/Loupe.png" alt="Loupe panel" height="420"></p>
+
+<p align="center"><b>Magnifying glass for modules</b><br><sub>3 HP · Utility</sub></p>
 
 Loupe is a magnifying glass for modules (3 HP). It has no inputs and no outputs. While a Loupe is in the patch, you can look at each module at a larger size. The zoom of the rack does not change.
 
@@ -1349,7 +1471,8 @@ Loupe is a magnifying glass for modules (3 HP). It has no inputs and no outputs.
 3. Click the circle. Loupe shows the module at two times its size, on top of the rack.
 4. To close the image, click with a mouse button, push Esc, or move the mouse pointer off the image.
 
-<p align="center"><img src="docs/screenshots/LoupeZoom.png" alt="Hosking in the image of Loupe" height="500"></p>
+<p align="center"><img src="docs/screenshots/LoupeZoom.png" alt="Impulse in the image of Loupe" height="500"></p>
+<p align="center"><em>Impulse at two times its size, on top of the rack</em></p>
 
 ### The image
 
@@ -1394,13 +1517,150 @@ Only the selected mouse button opens the image. A click on the circle with the o
 | The image is smaller than the `ZOOM` setting. | The full size does not fit in the Rack window. Make the window larger, or decrease the zoom of the rack. |
 | A module looks incorrect in the image. | Some modules draw their displays in a special way that Loupe cannot copy. Use the zoom of the rack for these modules. |
 
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Spin
+
+<p align="center"><img src="docs/screenshots/Spin.png" alt="Spin panel" height="420"></p>
+
+<p align="center"><b>Mirror of the MIDI Fighter Twister</b><br><sub>28 HP · Controller · 16 CV outputs and 16 gate outputs</sub></p>
+
+Spin is a mirror of the DJ TechTools MIDI Fighter Twister (28 HP). The panel has the same 16 knobs as the hardware, each with a ring of 11 LEDs and a colour bar. Each knob gives a voltage, and the push switch of each knob gives a gate.
+
+The mirror goes in the two directions:
+
+- Turn a knob on the Twister: the knob on the panel moves, and its voltage changes.
+- Move a knob on the panel, or load a patch: the ring on the Twister moves to the same position.
+- Change the ring style, the centre detent, or the colour of a knob in Spin: the Twister changes too.
+
+Without a Twister, Spin is a panel with 16 knobs that give voltages.
+
+### What is necessary
+
+- A MIDI Fighter Twister with new firmware. Spin was tested with the firmware of 20 November 2026. Use the Midi Fighter Utility of DJ TechTools to update the firmware.
+- No setup in the Midi Fighter Utility is necessary. Spin does not change the settings that are stored in the Twister.
+
+Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister, the Twister is in native mode, and other programs get different messages from it. When you remove the last Spin from the patch, or select **Use the Twister** off in the menu, Spin puts the Twister back in its normal mode.
+
+### Basic use
+
+1. Connect the Twister to the computer.
+2. Add Spin to the patch. Spin finds the Twister. The dot beside `TWISTER`, above the `BANK` display, becomes green, and the Twister shows the rings and colours of the panel.
+3. Connect a `CV` jack to an input of a different module.
+4. Turn the knob on the Twister.
+
+### The panel
+
+- **Knobs:** the 16 knobs are in the same positions as on the Twister. The number of each knob is in the middle of the knob. If you gave a knob a name, the name is below the knob.
+- **`CV` jacks:** the voltage of each knob. The 16 jacks are in the same positions as the knobs: the top left jack is knob 1.
+- All jacks of Spin are outputs, so each group of jacks is on a grey plate.
+- **`GATE` jacks:** 10 V while you push the knob on the Twister. The push action of the knob can change this (see below).
+- **`BANK` display:** the bank of this module. It is bright when the Twister controls this module. Click it to make the Twister control this module.
+- **`POLY CV` jack:** the 16 voltages in one polyphonic cable. Channel 1 is knob 1.
+- **`POLY GT` jack:** the 16 gates in one polyphonic cable. Channel 1 is knob 1.
+- **`TWISTER` dot:** green: connected. Grey: no Twister found. Orange: the firmware of the Twister is too old.
+
+### Settings of a knob
+
+Right-click a knob on the panel. The menu has these settings for that knob:
+
+| Setting | Function |
+|---|---|
+| Name | A name of 8 characters or less. It shows below the knob. Push Enter to close the menu. |
+| **Colour** | The colour of the bar below the knob. Click a colour. The last row has white, off, and dim colours. |
+| **Colour while pushed** | The colour while you push the knob, or while a toggle is on. |
+| **Ring style** | **Dot**: one LED. **Bar**: a row of LEDs from the start to the position. **Blended bar**: a bar where the last LED changes its brightness smoothly. **Spread bar**: opens from the top to the two sides. |
+| **Range** | The voltage range: 0 V to 10 V (default), 0 V to 5 V, 0 V to 1 V, -5 V to +5 V, -10 V to +10 V, or -1 V to +1 V. |
+| **Push action** | **Gate**: the gate is high while you push. **Toggle**: each push changes the gate between low and high. **Reset**: a push sets the knob to 0 V. **Fine**: while you push and turn, the steps are 8 times smaller. |
+| **Copy the settings of this knob to** | Copies all settings but the name to the knobs of the same row, or to all knobs of the module. |
+
+A range with a negative part (for example -5 V to +5 V) makes the knob bipolar. The ring then starts at the top, and the knob has a centre detent: a blue LED at the top comes on at 0 V. The other ranges are unipolar: the ring starts at the left.
+
+A double-click on a panel knob sets it to 0 V.
+
+### Banks
+
+One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, to a maximum of four.
+
+- Each Spin gets the first free bank. A new Spin gets the colour of its bank: blue, green, orange, or magenta. Thus the Twister shows which bank it controls.
+- A copy of a Spin (Duplicate) is the same as a new Spin: it gets the next free bank, the colour of that bank, and knobs with the default settings at the start position. It does not get the names, ring styles, ranges, or knob positions of the original. It keeps only the settings of the module menu (for example the face colour and the knob resolution).
+- The Twister controls one bank at a time. On the Twister, the middle side button on the right goes to the next bank, and the middle side button on the left goes to the previous bank. Banks with no module are skipped.
+- The knobs of the other banks keep their positions and their voltages. Their rings are dim on the panel.
+- You can also click the `BANK` display of a module to make the Twister control that module.
+
+### Right-click menu of the module
+
+| Item | Function |
+|---|---|
+| The first line | Shows if the Twister is connected, and its firmware date. |
+| **Use the Twister** | Off: Spin puts the Twister in its normal mode, so you can use it with a different program. This setting is for all Spin modules. It is not saved in the patch. |
+| **Send all settings to the Twister again** | Use this if the LEDs of the Twister do not agree with the panel. |
+| **Bank** | Moves the module to a different bank. A bank that a different Spin uses is not available. |
+| **Knob resolution** | The number of steps for the full travel of a knob: 127, 254 (default), 508, or 1016. More steps give finer control and need more turns. |
+| **Fast turn gives larger steps** | On (default): a fast turn moves the value further than a slow turn of the same angle. |
+| **Smoothing of the CV outputs** | Off, 5 ms (default), 20 ms, or 100 ms. Smoothing removes the small steps in the voltage. |
+| **Knob numbers in the knobs** | On (default): the number of each knob is in the middle of the knob. Off: the number is below the knob, and a name replaces it there. |
+| **Face colour** | The colour of the plate behind the knobs: black (default) and ten other colours. **Image file...** shows a PNG or JPEG picture on the plate. A square picture fits best; the parts of a different shape that do not fit are cut off. **Image brightness** makes the picture dim, so the LEDs stay easy to read (default 50 %). This setting changes only the panel, not the Twister. |
+| **All knobs** | Sets the ring style, the range, or the push action of all 16 knobs. |
+
+### Notes
+
+- If you push the two bottom side buttons of the Twister together, the Twister changes between native mode and normal mode. Spin sets native mode on again after approximately one second. To use the Twister with a different program, select **Use the Twister** off.
+- If Rack stops with an error, the Twister can stay in native mode. Push the two bottom side buttons together, or disconnect and connect the USB cable.
+- The other four side buttons have no function in Spin.
+- Spin uses the first Twister that it finds. A second Twister is not used.
+- A fifth Spin in a patch has no bank. Its display shows `NO BANK`. Its knobs and outputs operate, but the Twister cannot control it.
+- Rack saves the knob positions, the settings of each knob, the bank, and the face colour with the patch.
+- For an image on the face, the patch saves the location of the file, not the picture. If you move or delete the file, the face becomes black.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The `TWISTER` dot is grey. | Rack does not find a MIDI device with the name `Midi Fighter Twister`. Connect the Twister. Make sure that **Use the Twister** is on. |
+| The `TWISTER` dot is orange. | The firmware is too old. Update it with the Midi Fighter Utility. |
+| The knobs of the Twister do nothing, and its LEDs show the factory colours. | The Twister is in its normal mode. Select **Send all settings to the Twister again**, or disconnect and connect the USB cable. |
+| A knob on the Twister changes a different module than you think. | The Twister controls a different bank. Look at the `BANK` displays: the bright one is the bank in use. |
+| A knob needs too many turns, or it is too sensitive. | Change **Knob resolution**. Try **Fast turn gives larger steps** on and off. |
+| The Twister does not operate in a different program while Rack is open. | Spin keeps the Twister in native mode. Select **Use the Twister** off. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Build
 
 You need the [VCV Rack 2 SDK](https://vcvrack.com/manual/Building#Building-Rack-plugins) and a C++ compiler (on a Mac: the Xcode command line tools). The Makefile uses the Rack SDK at `~/VCV/Rack-SDK`. To use an SDK in a different folder, give its path: `make RACK_DIR=/path/to/Rack-SDK`.
 
-```
-make            # build
-make install    # build and install into Rack (restart Rack afterward)
-make test       # tests of the engines (no Rack code)
-make test-rack  # tests of the Rack modules
-```
+| Command | Function |
+|---|---|
+| `make` | Builds the plugin. |
+| `make install` | Builds the plugin and installs it into Rack. Restart Rack afterward. |
+| `make dist` | Makes the `.vcvplugin` file in the folder `dist`. |
+| `make test` | Tests of the engines (no Rack code). |
+| `make test-rack` | Tests of the Rack modules. |
+| `tools/screenshots.sh` | Makes the pictures of this manual again, each module with its default settings. It needs VCV Rack 2 and Python 3 with Pillow. It does not change your Rack folder. |
+
+The panels are drawn in code. The SVG files in `res` are only grey rectangles. The shared panel parts (jacks, output plates, text switches, modulation marks, screws) are in `src/EpUi.hpp`.
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Versions
+
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. Thus release 0.8 is plugin version 2.0.8.
+
+### 0.8 (plugin version 2.0.8)
+
+The first release with a ready-made file (Mac with Apple Silicon).
+
+- New module: **Spin**, a mirror of the MIDI Fighter Twister.
+- **Hosking** has a new panel: 28 HP, a larger display, and all jacks in one row.
+- **Output plates** are now the same on all modules. Bounce, Bounce View, and Spin got plates. On Growl, only `OUT` is on the plate. On Ripple, the strips of the CV inputs are light, so that the dark plates are only for outputs.
+- On Spin, the labels `POLY CV` and `POLY GT` are above their jacks, as on the other modules.
+- All pictures of the manual show the modules with their default settings.
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
