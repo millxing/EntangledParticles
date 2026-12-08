@@ -48,6 +48,10 @@ struct HoskingCV : Module {
 	}
 };
 
+// Jack grid: two columns, five rows.
+static const float HOSKING_CV_JACK_Y = 152.f;  // first row
+static const float HOSKING_CV_ROW = 48.f;
+
 struct HoskingCVLabels : TransparentWidget {
 	void draw(const DrawArgs& args) override {
 		std::shared_ptr<window::Font> font = hoskingFont();
@@ -57,11 +61,13 @@ struct HoskingCVLabels : TransparentWidget {
 		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(args.vg, nvgRGB(25, 25, 25));
 		nvgFontSize(args.vg, 13);
-		nvgText(args.vg, box.size.x / 2.f, 20, "hosking cv", nullptr);
+		nvgText(args.vg, box.size.x / 2.f, 29, "hosking cv", nullptr);  // low: space below the screws
 		nvgFontSize(args.vg, 10);
 		nvgText(args.vg, box.size.x / 2.f, 78, "TRACK", nullptr);
+		// Jack labels: a little smaller, to keep the bottom jacks out of the screw area.
+		nvgFontSize(args.vg, 9);
 		for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i)
-			nvgText(args.vg, i % 2 == 0 ? 24.f : 66.f, 131.f + (i / 2) * 50.f, HOSKING_PARAM_LABELS[i], nullptr);
+			nvgText(args.vg, i % 2 == 0 ? 24.f : 66.f, HOSKING_CV_JACK_Y + (i / 2) * HOSKING_CV_ROW - 20.f, HOSKING_PARAM_LABELS[i], nullptr);
 	}
 };
 
@@ -129,15 +135,17 @@ struct HoskingCVWidget : ModuleWidget {
 
 		HoskingCVDisplay* display = new HoskingCVDisplay;
 		display->module = module;
-		display->box.pos = Vec(10, 34);
-		display->box.size = Vec(70, 22);
+		display->box.pos = Vec(10, 44);
+		display->box.size = Vec(70, 18);
 		addChild(display);
 
 		addParam(createParamCentered<HoskingCVTrackKnob>(Vec(45, 101), module, HoskingCV::TRACK_PARAM));
 		for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i) {
-			Vec pos(i % 2 == 0 ? 24.f : 66.f, 152.f + (i / 2) * 50.f);
+			Vec pos(i % 2 == 0 ? 24.f : 66.f, HOSKING_CV_JACK_Y + (i / 2) * HOSKING_CV_ROW);
 			addInput(createInputCentered<EpInputJack>(pos, module, HoskingCV::MOD_INPUT + i));
 		}
+
+		epAddScrews(this);
 	}
 };
 

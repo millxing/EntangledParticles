@@ -4,7 +4,7 @@ SOURCES += $(wildcard src/*.cpp)
 DISTRIBUTABLES += res
 DISTRIBUTABLES += $(wildcard LICENSE*)
 
-# Tests of the engines only (Hosking generator, SplineLab curve, Impulse envelope, Bounce, Quantizz scales, Fourier). No Rack code is necessary.
+# Tests of the engines only (Hosking generator, SplineLab curve, Impulse envelope, Bounce, Quantizz scales, Fourier, Growl, Loupe geometry). No Rack code is necessary.
 .PHONY: test
 test:
 	mkdir -p build
@@ -20,6 +20,10 @@ test:
 	./build/test_quantizz_core
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O3 -funsafe-math-optimizations -I src tests/test_fourier_core.cpp -o build/test_fourier_core
 	./build/test_fourier_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O2 -I src tests/test_growl_core.cpp -o build/test_growl_core
+	./build/test_growl_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_loupe_core.cpp -o build/test_loupe_core
+	./build/test_loupe_core
 
 # Tests of the Rack modules (knobs, clock, outputs, patch save and load).
 .PHONY: test-rack
@@ -40,6 +44,8 @@ test-rack:
 
 	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_ripple_rack.cpp -L $(RACK_DIR) -lRack -o build/test_ripple_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_ripple_rack
+	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_growl_rack.cpp -L $(RACK_DIR) -lRack -o build/test_growl_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_growl_rack
 
 ifeq ($(filter test test-rack,$(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk

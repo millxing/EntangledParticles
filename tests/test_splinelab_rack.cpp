@@ -130,6 +130,7 @@ static void testFrequency() {
 	h.patch(SplineLab::VOCT_INPUT, -3.f);  // 0.5 Hz
 	h.tick(10);
 	CHECK(closeTo(h.m.shownFrequency, 0.5f, 1e-3f));
+	CHECK(closeTo(h.m.shownPitch, -1.f));  // knob 2 and -3 V: the value for the modulation mark
 
 	// Tooltip of the knob.
 	engine::ParamQuantity* quantity = h.m.paramQuantities[SplineLab::FREQ_PARAM];
@@ -174,18 +175,75 @@ static void testLevelAndClip() {
 	h.tick(1);
 	CHECK(h.out() > 4.f && h.out() < 5.f);
 
-	// Level CV: 0 V is silent, 10 V is the knob level, 5 V is half.
+	// Level CV: the voltage adds to the knob. 5 V is 100 %. The sum stays in 0 % to 200 %.
 	h.m.clipMode = splinelab::CLIP_HARD;
 	h.set(SplineLab::LEVEL_PARAM, 1.f);
 	h.patch(SplineLab::LEVEL_INPUT, 0.f);
 	h.tick(1);
+	CHECK(closeTo(h.out(), 3.75f, 0.01f));
+	CHECK(closeTo(h.m.shownLevel, 1.f));
+	h.patch(SplineLab::LEVEL_INPUT, -2.5f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 3.75f / 2.f, 0.01f));
+	CHECK(closeTo(h.m.shownLevel, 0.5f));
+	h.patch(SplineLab::LEVEL_INPUT, 1.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 3.75f * 1.2f, 0.01f));
+	h.patch(SplineLab::LEVEL_INPUT, -5.f);
+	h.tick(1);
 	CHECK(closeTo(h.out(), 0.f));
+	h.patch(SplineLab::LEVEL_INPUT, -12.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 0.f));
+	CHECK(closeTo(h.m.shownLevel, 0.f));
+	// An envelope as a VCA: knob at 0 %, 5 V gives 100 %.
+	h.set(SplineLab::LEVEL_PARAM, 0.f);
+	h.patch(SplineLab::LEVEL_INPUT, 5.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 3.75f, 0.01f));
+	h.patch(SplineLab::LEVEL_INPUT, 12.f);
+	h.tick(1);
+	CHECK(closeTo(h.m.shownLevel, 2.f));
+	CHECK(closeTo(h.out(), 5.f));  // 7.5 V, then the hard clip
+
+	// Menu setting VCA: the voltage multiplies the knob level. 0 V is silent, 10 V is the knob level.
+	h.m.setLevelCvMode(SplineLab::LEVEL_CV_VCA);
+	CHECK(h.m.inputInfos[SplineLab::LEVEL_INPUT]->name.find("VCA") != std::string::npos);
+	h.set(SplineLab::LEVEL_PARAM, 1.f);
+	h.patch(SplineLab::LEVEL_INPUT, 0.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 0.f));
+	CHECK(closeTo(h.m.shownLevel, 0.f));
 	h.patch(SplineLab::LEVEL_INPUT, 5.f);
 	h.tick(1);
 	CHECK(closeTo(h.out(), 3.75f / 2.f, 0.01f));
+	CHECK(closeTo(h.m.shownLevel, 0.5f));
 	h.patch(SplineLab::LEVEL_INPUT, 12.f);
 	h.tick(1);
 	CHECK(closeTo(h.out(), 3.75f, 0.01f));
+	h.patch(SplineLab::LEVEL_INPUT, -3.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 0.f));
+	h.set(SplineLab::LEVEL_PARAM, 2.f);
+	h.patch(SplineLab::LEVEL_INPUT, 5.f);
+	h.tick(1);
+	CHECK(closeTo(h.m.shownLevel, 1.f));
+	// Each voice has its own level.
+	h.patchPoly(SplineLab::LEVEL_INPUT, {10.f, 2.5f});
+	h.pulse(SplineLab::SYNC_INPUT);  // puts the two voices in step
+	h.tick(9000 - 48);
+	CHECK(closeTo(h.outChannel(SplineLab::SPLINE_OUTPUT, 0), 5.f));
+	CHECK(closeTo(h.outChannel(SplineLab::SPLINE_OUTPUT, 1), 3.75f / 2.f, 0.01f));
+	// With no cable, the knob sets the level in the two modes.
+	h.unpatch(SplineLab::LEVEL_INPUT);
+	h.unpatch(SplineLab::SYNC_INPUT);
+	h.set(SplineLab::LEVEL_PARAM, 1.f);
+	h.tick(1);
+	CHECK(closeTo(h.out(), 3.75f, 0.01f));
+	// Rack's Initialize goes back to the default mode.
+	h.m.onReset();
+	CHECK(h.m.levelCvMode == SplineLab::LEVEL_CV_ADD);
+	CHECK(h.m.inputInfos[SplineLab::LEVEL_INPUT]->name.find("adds") != std::string::npos);
 }
 
 static void testCurveSwitchAndShapeCv() {
@@ -508,7 +566,8 @@ static void testPolySyncAndCv() {
 
 	// Polyphonic LEVEL CV: each voice has its own level. A mono CV sets all voices.
 	Harness g;
-	g.patchPoly(SplineLab::LEVEL_INPUT, {10.f, 5.f, 0.f});
+	g.set(SplineLab::LEVEL_PARAM, 0.f);
+	g.patchPoly(SplineLab::LEVEL_INPUT, {5.f, 2.5f, 0.f});
 	g.tick(12000);  // top of the default curve at 1 Hz
 	CHECK(g.channels() == 3);
 	CHECK(closeTo(g.outChannel(SplineLab::SPLINE_OUTPUT, 0), 5.f, 0.02f));
@@ -517,12 +576,12 @@ static void testPolySyncAndCv() {
 	// The display uses the level of voice 1, with the CV.
 	CHECK(closeTo(g.m.shownLevel, 1.f));
 	g.patchPoly(SplineLab::VOCT_INPUT, {0.f, 0.f});
-	g.patch(SplineLab::LEVEL_INPUT, 5.f);
+	g.patch(SplineLab::LEVEL_INPUT, 2.5f);
 	g.tick(48000);
 	CHECK(g.channels() == 2);
 	CHECK(closeTo(g.outChannel(SplineLab::SPLINE_OUTPUT, 0), 2.5f, 0.02f));
 	CHECK(closeTo(g.m.shownLevel, 0.5f));
-	g.set(SplineLab::LEVEL_PARAM, 2.f);
+	g.set(SplineLab::LEVEL_PARAM, 0.5f);
 	g.tick(10);
 	CHECK(closeTo(g.m.shownLevel, 1.f));
 
@@ -538,7 +597,8 @@ static void testPolySyncAndCv() {
 	// A clock in LFO range with more than one voice: all voices follow the clock.
 	Harness k;
 	k.patch(SplineLab::CLOCK_INPUT, 0.f);
-	k.patchPoly(SplineLab::LEVEL_INPUT, {10.f, 5.f});
+	k.set(SplineLab::LEVEL_PARAM, 0.f);
+	k.patchPoly(SplineLab::LEVEL_INPUT, {5.f, 2.5f});
 	k.tick(100);
 	EdgeCounter clocked;
 	for (int i = 0; i < 9; ++i) {
@@ -605,6 +665,7 @@ static void testSaveAndLoad() {
 	h.m.stepRange = 2;
 	h.m.snap = true;
 	h.m.grid = 24;
+	h.m.setLevelCvMode(SplineLab::LEVEL_CV_VCA);
 	json_t* saved = h.m.dataToJson();
 
 	Harness restored;
@@ -621,6 +682,7 @@ static void testSaveAndLoad() {
 	CHECK(restored.m.stepRange == 2);
 	CHECK(restored.m.snap);
 	CHECK(restored.m.grid == 24);
+	CHECK(restored.m.levelCvMode == SplineLab::LEVEL_CV_VCA);
 	// The audio thread gets the loaded curve.
 	restored.tick(1);
 	CHECK(restored.m.curveDsp.count == 3);
@@ -637,6 +699,7 @@ static void testSaveAndLoad() {
 	CHECK(broken.m.clipMode == splinelab::CLIP_MODES - 1);
 	CHECK(broken.m.scale == 0);
 	CHECK(broken.m.grid == 2);
+	CHECK(broken.m.levelCvMode == SplineLab::LEVEL_CV_ADD);  // a patch from before this setting
 
 	// Reset gives the default curve.
 	restored.m.onReset();

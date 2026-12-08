@@ -1,6 +1,6 @@
 # Entangled Particles
 
-Eleven modules for VCV Rack 2: a melody generator with two expanders, a curve instrument, an envelope, a bouncing-ball modulator, two scale tools, and two oscillators.
+Thirteen modules for VCV Rack 2: a melody generator with two expanders, a curve instrument, an envelope, a bouncing-ball modulator, two scale tools, two oscillators, a distortion, and a magnifying glass for modules.
 
 ![All Entangled Particles modules](docs/screenshots/EntangledParticles.png)
 
@@ -14,7 +14,8 @@ Author: Spunoza · License: MIT · For VCV Rack 2
 - Melody: [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi)
 - Modulation: [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view)
 - Pitch: [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert)
-- Sound: [Fourier](#fourier) · [Ripple](#ripple)
+- Sound: [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl)
+- Tools: [Loupe](#loupe)
 - [Build](#build)
 
 ## The modules
@@ -28,16 +29,18 @@ Author: Spunoza · License: MIT · For VCV Rack 2
 | [Impulse](#impulse) | 8 HP | Envelope and VCA | Attack-decay envelope with a VCA. | Up to 16 voices |
 | [Bounce](#bounce) | 6 HP | Modulation | A ball bounces in a bowl. Its position is a voltage. | Up to 16 balls |
 | [Bounce View](#bounce-view) | 6 HP | Expander | Shows the ball. Gives its height and a trigger at each bounce. | Same as Bounce |
-| [Quantizz](#quantizz) | 8 HP | Quantizer | 35 scales. Transposes in scale degrees. | Up to 16 channels |
+| [Quantizz](#quantizz) | 8 HP | Quantizer | 35 scales and a custom scale. Transposes in scale degrees. | Up to 16 channels |
 | [Quantizz Convert](#quantizz-convert) | 8 HP | Expander | Converts notes from one scale to a different scale. | Same as Quantizz |
 | [Fourier](#fourier) | 24 HP | Oscillator | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
 | [Ripple](#ripple) | 26 HP | Oscillator | Formant oscillator with two decaying elements. | Up to 16 voices |
+| [Growl](#growl) | 8 HP | Distortion | One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
+| [Loupe](#loupe) | 3 HP | Utility | Shows the module below the mouse pointer at a larger size. | – |
 
 ## Common features
 
-- **Jacks:** the ring of a jack lights when a cable is connected. The ring is red on an input and green on an output. Bounce and Bounce View use a small light beside each jack.
+- **Jacks:** on Bounce and Bounce View, a small light beside each jack comes on when a cable is connected. The light is red on an input and green on an output.
 - **Outputs:** on most modules, the outputs are on a darker grey plate.
-- **Modulation marks:** on Hosking, Impulse, Fourier, and Ripple, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move.
+- **Modulation marks:** on Hosking, SplineLab, Impulse, Fourier, Ripple, and Growl, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move.
 - **Expanders:** put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz.
 - **Knobs:** these are the standard Rack actions. Right-click a knob to type a value. Double-click a knob to reset it. Hold Cmd (Ctrl on Windows and Linux) while you turn a knob for fine adjustment.
 - **Patches:** each module saves its right-click menu settings with the patch.
@@ -390,7 +393,9 @@ Each knob has an input below it:
 
 - `V/OCT` adds to `FREQ`, 1 V for each octave.
 - The `CV` inputs of `TENS`, `CONT`, and `BIAS` add to the knob. 5 V is the full range of the knob. The sum can go to -2 or +2, which gives more extreme shapes than the knob alone. The display shows the curve in use.
-- The `CV` input of `LEVEL` multiplies the level: 0 V is silent and 10 V is the level of the knob. Use it with an envelope as a VCA.
+- The `CV` input of `LEVEL` also adds to the knob. 5 V is 100 %, and a negative voltage decreases the level. The sum stays in 0 % to 200 %. To use an envelope as a VCA, set `LEVEL` to 0 %: an envelope of 5 V then gives 100 %. The display shows the level in use.
+- The right-click menu item **LEVEL CV input > VCA** changes this input to a VCA control: the voltage multiplies the level of the knob. 0 V is silent and 10 V is the level of the knob. Use this for an envelope or a velocity of 0 V to 10 V.
+- While a cable is connected to one of these inputs, modulation marks show around its knob: a blue arc goes from the knob setting to the value in use (voice 1). If the value in use goes past the end of the knob, the mark stops at the end. With a clock in `LFO` range, `FREQ` shows no marks, because `V/OCT` has no effect.
 
 ### Switches
 
@@ -447,6 +452,7 @@ The right-click menu has the settings of the `STEP` output:
 - **Number of nodes**: 2 to 16. This does the same as the `+` and `-` buttons, in one step.
 - **Space nodes evenly in time**: puts the nodes at equal distances. The voltages and the gates stay the same. Use this for a step sequence.
 - **Clipping (above 5 V)**: what happens when the curve goes outside -5 V to +5 V. **Hard** makes it flat. **Soft** makes it round. **Fold** sends it back in the opposite direction. **Wrap** brings it in at the opposite limit.
+- **LEVEL CV input**: **Adds to the knob** (default): 5 V is 100 %, and a negative voltage decreases the level. **VCA**: the voltage multiplies the level of the knob. 0 V is silent and 10 V is the level of the knob.
 - **STEP output range**, **STEP quantizer scale**, **STEP quantizer root note**: see above.
 - **Snap nodes to grid** and **Grid divisions**: with the snap on, a node that you drag goes to the nearest grid line in time (4 to 32 divisions of the cycle) and to the nearest 0.5 V. If the quantizer has a scale, the node goes to the nearest note of the scale.
 
@@ -468,7 +474,7 @@ Rack's Randomize makes random nodes. It does not change `RANGE`, `PLAY`, or `LEV
 5. Use `FREQ` to set the length. At the centre, the cycle takes 1 s.
 6. Drag the nodes to change the attack, the decay, and the sustain level.
 
-The peak of this envelope is 5 V. For a polyphonic synth, connect a polyphonic gate to `SYNC`. Connect the velocity cable to the `CV` input of `LEVEL`. Each voice then gets its own envelope and its own level.
+The peak of this envelope is 5 V. For a polyphonic synth, connect a polyphonic gate to `SYNC`. Each voice then gets its own envelope. For a level for each voice, set `LEVEL` to 0 % and connect the velocity cable to the `CV` input of `LEVEL`. A velocity of 5 V gives the full level. A higher velocity goes above 5 V, and the clip mode limits it. For a velocity of 0 V to 10 V, select **LEVEL CV input > VCA** in the right-click menu and set `LEVEL` to 100 %.
 
 #### Wave folder oscillator
 
@@ -478,7 +484,7 @@ The peak of this envelope is 5 V. For a polyphonic synth, connect a polyphonic g
 4. Connect a pitch cable to `V/OCT`. Connect `OUT` to your mixer.
 5. Turn `LEVEL` above 100 %. The curve goes above 5 V and folds back. More level gives more folds.
 
-For a fold depth that moves, set `LEVEL` to 200 %. Connect an envelope (0 V to 10 V) to the `CV` input of `LEVEL`. The envelope also works as a VCA.
+For a fold depth that moves, set `LEVEL` to 0 %. Connect an envelope (0 V to 10 V) to the `CV` input of `LEVEL`. The level then goes from 0 % to 200 %, so the envelope also works as a VCA.
 
 #### Oscillator with a changing wave
 
@@ -519,7 +525,7 @@ Select **Load shape > Random** again for a new melody. Every node gives a trigge
 
 | Problem | Cause and solution |
 |---|---|
-| `OUT` stays at one voltage. | `PLAY` is `ONCE` and no pulse comes to `SYNC`. Connect a pulse, or set `PLAY` to `LOOP`. Also make sure that `LEVEL` is not at 0 %. A cable with 0 V at the `CV` input of `LEVEL` also gives silence. |
+| `OUT` stays at one voltage. | `PLAY` is `ONCE` and no pulse comes to `SYNC`. Connect a pulse, or set `PLAY` to `LOOP`. Also make sure that `LEVEL` is not at 0 %. A negative voltage at the `CV` input of `LEVEL` can also decrease the level to 0 %. |
 | `FREQ` shows a ratio, and `V/OCT` has no effect. | A cable is connected to `CLK` and `RANGE` is `LFO`. The clock sets the speed. Remove the cable, or set `RANGE` to `VCO`. |
 | The cycle does not follow the clock. | The module needs two clock pulses to measure the speed. If the clock stops, the playhead stops. In `VCO` range, the module ignores `CLK`. |
 | `TENS`, `CONT`, and `BIAS` have no effect. | They work only when `CURVE` is `SPLINE`. Set `CURVE` to `SPLINE`. |
@@ -879,7 +885,7 @@ Each ball has its own `HIT` channel.
 
 <p align="center"><img src="docs/screenshots/Quantizz.png" alt="Quantizz panel" height="400"></p>
 
-Quantizz is a 1 V/oct quantizer (8 HP) with 35 scales and transposition in scale degrees. It has up to 16 channels and needs no clock.
+Quantizz is a 1 V/oct quantizer (8 HP) with 35 scales, a custom scale that you make on the display, and transposition in scale degrees. It has up to 16 channels and needs no clock.
 
 With the Quantizz Convert expander, it changes its function: it converts notes from one scale to a different scale (see "Quantizz Convert" below).
 
@@ -893,16 +899,40 @@ With the Quantizz Convert expander, it changes its function: it converts notes f
 
 The display shows the root, the scale, and the number of notes of the scale. `TR` is the setting of the `TRANS` knob.
 
-The small keyboard shows one octave, from C to B. The notes of the scale are green. The root is white.
+The small keyboard shows one octave, from C to B: C#, D#, F#, G#, and A# in the top row, and C, D, E, F, G, A, and B in the bottom row. The notes of the scale are green. The root is white. Click a key to add or remove that note (see "Custom scale" below).
 
 The first line shows `QUANTIZE`. While a Quantizz Convert is connected, it shows `ORIGINAL`, and the name above the knobs changes in the same way.
+
+### Custom scale
+
+Click a key on the display to add a note to the scale or to remove it.
+
+- If the new set of notes is one of the 35 scales (with the root of the `ROOT` knob), the `SCALE` knob goes to that scale and the display shows its name.
+- If not, the `SCALE` knob goes to its last position, `Custom`. The display shows `CUSTOM` and the number of notes. It shows no root and no scale name.
+
+Example: `ROOT` is C and `SCALE` is Major. Click B to remove it, then click A#. The notes are now C Mixolydian, and the display shows `Mixolydian`. Click E to remove it. No scale of the list has these notes, so the display shows `CUSTOM`.
+
+More about the custom scale:
+
+- A custom scale can have 1 to 12 notes. You cannot remove the last note.
+- A custom scale does not need the root. You can remove the note of the `ROOT` knob.
+- `ROOT` moves a custom scale up or down, the same as it moves a scale of the list. To keep your notes where they are, do not turn `ROOT`.
+- The white key is degree 1: the first note at or above the note of the `ROOT` knob. This is important only for Quantizz Convert.
+- The module has one custom scale. It stays in memory while you use a scale of the list. Turn `SCALE` fully clockwise to get it back. A click on a key while a scale of the list is in use starts a new custom scale from that scale.
+- Before the first click, the custom scale has all 12 notes.
+- Undo (Ctrl+Z, or Cmd+Z on a Mac) reverses a click.
+
+To save a custom scale:
+
+- Rack saves it with the patch.
+- To use it in other patches, right-click the module and select `Preset` > `Save as`. The preset contains the knobs and the custom scale.
 
 ### Knobs, inputs, and outputs
 
 | Control | Range | Function |
 |---|---|---|
 | `ROOT` | C to B | The root of the scale. |
-| `SCALE` | 35 scales | The scale. See the table below. |
+| `SCALE` | 35 scales and `Custom` | The scale. See the table below. The last position is the custom scale. |
 | `TRANS` | -7 to 7 | Transpose, in degrees of the scale at the output. The module transposes after it quantizes or converts. |
 | `CV` | | Adds to `TRANS`. 1 V is 1 degree. The module rounds the voltage to a full degree. The sum of the knob and the voltage stays in -7 to +7. |
 | `IN` | | Pitch input (1 V/oct). The number of channels of this cable sets the number of channels of `OUT`. |
@@ -961,6 +991,9 @@ The module rounds `CV` to whole degrees. The output moves in steps up and down t
 | `CV` has no effect. | The module rounds `CV` to whole degrees. A voltage of less than 0.5 V gives no step. Use 1 V for each degree. |
 | The display shows `TR +0`, but the pitch moves. | `TR` shows only the `TRANS` knob. The `CV` input adds to it. |
 | The output is a different note from the one that I expect. | The module uses the nearest note of the scale. If two notes are at the same distance, it uses the lower note. Check `ROOT` and `SCALE`. |
+| The notes of my custom scale moved. | You turned `ROOT`. It moves all the notes of the scale. Turn it back, or use undo. |
+| The display shows `CUSTOM`, but my notes are a scale of the list. | The module compares the notes with the root of the `ROOT` knob only. For example, D E F# G A B C# is D Major, but with `ROOT` at C it is a custom scale. Set `ROOT` to the root of the scale. |
+| My custom scale is gone. | A click on a key while a scale of the list was in use replaced it. Use undo. To keep a custom scale, save it as a preset. |
 | Only some voices of a polyphonic cable change with `CV`. | A polyphonic `CV` cable with fewer channels than `IN` gives no transposition to the other voices. Use a cable with the same number of channels, or a mono cable. |
 
 ## Quantizz Convert
@@ -991,13 +1024,25 @@ To make Quantizz quantize again, bypass Quantizz Convert or move it away. The kn
 
 The `SCALE` knob of Quantizz Convert goes only to scales with the same number of notes as the original scale. In the right-click menu, the other scales are not available. For example, F Major Pentatonic can become A Minor Pentatonic (five notes each), but not D Dorian (seven notes).
 
-If you change the original scale to a scale with a different number of notes, the target scale becomes the original scale. Then select a new target scale. The module keeps the old target scale in memory. While the number of notes is different, the knob shows the original scale. The old target scale comes back when the number of notes agrees again.
+The number of notes can become different in two ways: you change the original scale on Quantizz, or you click keys on the display of Quantizz Convert. While the number is different:
+
+- The display of Quantizz Convert shows `NEED n NOTES` in orange, where n is the number of notes of the original scale.
+- Quantizz uses the original scale as the target scale, with the target root. The `MAP` display shows this.
+- The knob and the display of Quantizz Convert keep the target scale that you set. It is in use again when the number of notes agrees.
 
 When Quantizz Convert is not connected to a Quantizz, its `SCALE` knob has no limits.
 
+### Custom scales
+
+The original scale and the target scale can each be a custom scale. Click the keys on the display of Quantizz for the original scale, and on the display of Quantizz Convert for the target scale. The rules are the same as in "Custom scale" of Quantizz, and each module saves its own custom scale.
+
+To make a custom target scale, add and remove notes until the orange `NEED n NOTES` goes off. For some moments during this work, the number of notes is different and Quantizz uses the original scale. Thus the pitch can change for a short time while you click.
+
+Degree 1 of a custom scale is the first note at or above the note of its `ROOT` knob. The white key shows it. The `MAP` display shows which note goes to which note.
+
 ### Displays
 
-The top display shows the root, the scale, and the keyboard of the target scale, the same as on Quantizz.
+The top display shows the root, the scale, and the keyboard of the target scale, the same as on Quantizz. Click a key to add or remove a note.
 
 The `MAP` display has one line for each degree: the number of the degree, the note of the original scale, the note of the target scale, and the change in semitones. If no Quantizz is connected, it shows `NO QUANTIZZ`.
 
@@ -1017,7 +1062,8 @@ Each degree of C Major becomes the same degree of C Minor.
 | The pitch does not change. | A note changes only if it is in the original scale and in tune within 0.1 cent. A note outside the scale, a note with glide or pitch bend, or a wrong `ROOT` on Quantizz goes through with no change. Quantize the input first. |
 | The `MAP` display shows `NO QUANTIZZ`. | Quantizz is not directly at the left, or Quantizz Convert is bypassed. Put the modules side by side and remove the bypass. |
 | `SCALE` does not go to the scale that I want. | Only scales with the same number of notes as the original scale are available. Change the original scale on Quantizz, or select a different target scale. |
-| The target scale changed when I changed the scale on Quantizz. | The new original scale has a different number of notes. The target becomes the original scale. Select a new target scale. |
+| The display shows `NEED n NOTES`, and the notes do not change as the target scale says. | The target scale does not have the same number of notes as the original scale, so Quantizz does not use it. Add or remove notes on the display, select a different target scale, or change the original scale. |
+| `SCALE` does not go to `Custom`. | The custom target scale does not have the same number of notes as the original scale. Before the first click it has 12 notes. Click keys on the display to make it. |
 | Quantizz still quantizes. | Quantizz Convert is not directly to the right of Quantizz, or it is bypassed. Put it directly to the right of Quantizz. |
 
 ### Scales of Quantizz and Quantizz Convert
@@ -1185,6 +1231,168 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also ha
 - The `A FORMANT` and `B FORMANT` displays draw one burst of each element and show its nominal frequency. The `FUNDAMENTAL` display shows the frequency and the nearest note. Warp changes the instantaneous ripple frequency over the cycle. At high settings, the model rolls off ripples near the audio bandwidth limit.
 - `MAIN` mixes a mildly saturated fundamental with the two decaying ripples. `FUND` provides the pure sine. `A OUT` and `B OUT` provide the ripples before decay. These four outputs have a ±5 V range. `IMP A` and `IMP B` provide the decay envelopes from 0 to +8 V.
 - Mix inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. The ratio, damp and warp depth knobs are at full depth by default. A blue arc on a ripple or mix knob shows the value after modulation.
+
+## Growl
+
+<p align="center"><img src="docs/screenshots/Growl.png" alt="Growl panel" height="400"></p>
+
+Growl is a distortion with one waveshaper (8 HP). A waveshaper bends the wave along a curve. You select one of twelve curves. `DRIVE` and `TONE` prepare the signal, `AMOUNT` and `BIAS` control the curve, and `MIX` blends the result with the clean signal.
+
+**Credit:** Growl is inspired by the [Roar](https://www.ableton.com/en/packs/roar/) effect of Ableton Live 12. It follows the public description of one small part of Roar: Drive and Tone, the Single routing with one stage (Amount and Bias), and Dry/Wet. Ableton does not publish the math of Roar. The curves and the filters of Growl are new. The Fractal, Noise, and Shards curves are made to look like the curves that the display of Roar shows. The type of sound is similar but the sound is not the same. Growl is not connected with or endorsed by Ableton.
+
+### Basic use
+
+1. Connect a sound source to `IN` and connect `OUT` to your mixer.
+2. Click the display and select a curve from the list.
+3. Turn `AMOUNT` up. The display shows how the curve changes.
+4. Use `DRIVE` for more level into the curve, and `MIX` to bring some of the clean signal back.
+
+The signal goes through the module in this sequence: `IN` → `DRIVE` → `TONE` → curve (`AMOUNT`, `BIAS`) → `MIX` → `OUT`.
+
+### Display
+
+The display shows the curve in use. The input level goes from left (−7.5 V) to right (+7.5 V). The output level goes from bottom to top. A straight diagonal line through the center means no change to the signal.
+
+The vertical faint line is the input with no signal. The white dot on it is the point of the curve where the signal rests. `BIAS` moves the curve left or right, so the dot moves along the curve.
+
+With Noise, the line shows the noise for a 5 V signal. With Shards, the curve moves all the time.
+
+The curve is that of voice 1, with the CV voltages included. Click the display to select a curve. The name of the curve is below the plot.
+
+### Knobs
+
+| Knob | Range | Function |
+|---|---|---|
+| `DRIVE` | −24 dB to +24 dB | Level of the signal before `TONE` and the curve. More level gives more distortion. Default: 0 dB. |
+| `TONE` | −100 % to +100 % | Tilt filter before the curve. Above 0 %, the highs get louder and the lows get quieter (9 dB each at 100 %), so the curve distorts the highs more. Below 0 %, the opposite. At 0 %, the filter is off. Default: 0 %. |
+| `HZ` | 80 Hz to 2000 Hz | The frequency where `TONE` divides the lows from the highs. It has no effect while `TONE` is at 0 %, and only a small effect while the `COMP` switch is off (see below). This is not a filter cutoff. Default: 180 Hz. |
+| `AMOUNT` | 0 % to 100 % | How much the curve changes the signal. The function is different for each curve (see the table below). Default: 25 %. |
+| `BIAS` | −100 % to +100 % | Moves the signal up or down on the curve, so the top half and the bottom half of the wave get a different shape. This adds even harmonics. Near the two ends, a 5 V signal is fully on the flat part of some curves, so the sound stops. Default: 0 %. |
+| `MIX` | 0 % to 100 % | Dry/wet. 0 % is the clean signal only. 100 % is the effect only. Default: 100 %. |
+
+Each knob has a CV input below it. The voltage adds to the knob: 10 V moves the value through the full range of the knob, and a negative voltage decreases the value. With a polyphonic cable, each voice gets its own value.
+
+While a cable is connected to a CV input, marks around the knob show the modulation, the same as on Hosking and Impulse. The marks show voice 1.
+
+### Switches
+
+Two small displays are below the knobs. Click one to change its setting.
+
+**`COMP ON` / `COMP OFF`** (tone compensation, on in a new module). This switch sets what `TONE` and `HZ` do:
+
+- `COMP ON`: a second tilt filter comes after the curve. It is the mirror of `TONE`. `TONE` then sets which part of the sound gets more distortion, and `HZ` sets where that part starts. For example, with `TONE` above 0 %, the sound below `HZ` stays cleaner and the sound above it distorts more. `HZ` has a clear effect on the sound.
+- `COMP OFF`: `TONE` is only an equalizer before the curve. It changes the tone and the level that go into the curve. The curve makes the level even again, so `HZ` has only a small effect.
+
+With `COMP ON`, the level of the output also changes when you turn `TONE` or `HZ`.
+
+**`ACTIVE` / `BYPASS`**. In bypass, `OUT` gives the clean signal, the same as `MIX` at 0 %, and the curve in the display is dim. The change takes 10 ms, so the switch makes no click. The setting of the `MIX` knob stays as it is.
+
+### Curves
+
+Most curves start to clip at 5 V. A quiet signal gets less distortion than a loud signal, so use `DRIVE` to set the level.
+
+| Curve | Sound | Function of `AMOUNT` |
+|---|---|---|
+| Soft sine | Smooth clip with the shape of a sine wave. | Gain before the curve, 0 dB to 36 dB. |
+| Hard clip | Flat cut at 5 V. Harsh. | Gain before the curve, 0 dB to 36 dB. |
+| Bit crush | Fewer bits, so the wave has steps. | Number of bits: 12 at 0 % (almost no change), 8 at 25 %, 5 at 50 %, 1 at 100 %. |
+| Diode | Clip that gets flat slowly, with softer highs. | Gain before the curve, 0 dB to 36 dB. |
+| Tube | The top half of the wave clips at a lower level than the bottom half. | Gain before the curve, 0 dB to 36 dB. |
+| Half rectify | Keeps only the top half of the wave. | Gain before the curve, 0 dB to 18 dB. |
+| Full rectify | Turns the bottom half of the wave up. A simple wave goes up one octave. | Gain before the curve, 0 dB to 18 dB. |
+| Polynomial | Changes a 5 V sine wave into one of its harmonics. | The harmonic: 1 at 0 % (no change), 3 at 25 %, 5 at 50 %, 7 at 75 %, 9 at 100 %. Between two of these values, you get a mix of the two harmonics. |
+| Fractal | A hard clip with triangle folds on its slope, in two sizes. Many highs. | Height of the folds. From 0 % to 50 %, the large folds come in. From 50 % to 100 %, the small folds grow to the same height. At 0 %, the curve is a hard clip. |
+| Tri fold | Wavefolder: the wave folds back each time it gets to 5 V. | Number of folds (gain of 0 dB to 26 dB). |
+| Noise | Adds a small quantity of noise to the signal, then a very soft clip. The noise follows the level of the signal, so there is no noise when there is no signal. | Level of the noise, and a gain of 0 dB to 40 dB. At 50 %, the noise is approximately 20 dB below the signal. |
+| Shards | A hard clip with its slope cut into nine pieces. Each piece turns around its center at its own speed (0.5 Hz to 5 Hz). Where two pieces meet, the curve has a jump, so the wave breaks apart and the sound changes all the time. | How far the pieces turn, and a gain of 0 dB to 20 dB. At 0 %, the curve is a hard clip that does not move. |
+
+With Noise and Shards, each voice is different. Two voices on a polyphonic cable give a wide stereo sound if you send them left and right.
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| CV (six, below the knobs) | CV for the knob above. See above. |
+| `IN` | Audio input. Each channel of a polyphonic cable is one voice (1 to 16). |
+| `OUT` | Audio output, with the same number of channels as `IN`. The effect signal stops at ±12 V. |
+
+### Notes
+
+- When you bypass the module with the Rack menu (not with the switch on the panel), `IN` goes directly to `OUT` with no delay. This change is immediate, so it can make a click.
+
+- The module calculates the curve at four times the sample rate of Rack. This decreases aliasing (false tones that distortion makes at high frequencies).
+- The delay from `IN` to `OUT` is 16 samples (0.33 ms at 48 kHz). The clean signal of `MIX` has the same delay, so the mix has no phase error.
+- A filter removes DC (a constant voltage) from the effect signal. Because of this, Growl is for audio and not for slow control voltages.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The effect does nothing. | The switch below the knobs shows `BYPASS`. Click it. |
+| `HZ` does almost nothing. | `TONE` is near 0 %, or the switch shows `COMP OFF`. Turn `TONE` away from the center and set the switch to `COMP ON`. |
+| No sound. | `BIAS` is near one of its ends. Turn `BIAS` nearer to the center, or increase `DRIVE`. |
+| The effect is very small. | The signal is too quiet for the curve. Increase `DRIVE` or `AMOUNT`. |
+| The output is much louder than the input. | The gain of `AMOUNT` brings a quiet signal up to the clip level. Decrease the level after the module, or decrease `MIX`. |
+| Polynomial does not give a clean harmonic. | The input must be a sine wave with a peak of 5 V. Set the level with `DRIVE`. |
+| Full rectify gets thin at a high `AMOUNT`. | With much gain, the rectified wave is almost flat. Decrease `AMOUNT` or `DRIVE`. |
+
+## Loupe
+
+<p align="center"><img src="docs/screenshots/Loupe.png" alt="Loupe panel" height="400"></p>
+
+Loupe is a magnifying glass for modules (3 HP). It has no inputs and no outputs. While a Loupe is in the patch, you can look at each module at a larger size. The zoom of the rack does not change.
+
+### Basic use
+
+1. Put one Loupe in the patch.
+2. Move the mouse pointer to a module. A small green circle with two dark triangles shows in the top right corner of that module.
+3. Click the circle. Loupe shows the module at two times its size, on top of the rack.
+4. To close the image, click with a mouse button, push Esc, or move the mouse pointer off the image.
+
+<p align="center"><img src="docs/screenshots/LoupeZoom.png" alt="Hosking in the image of Loupe" height="500"></p>
+
+### The image
+
+- The image is live. Lights, displays, and knobs show their state at each moment.
+- The image is for your eyes only. You cannot turn a knob or connect a cable in the image.
+- The size is in relation to the module on the screen. At a rack zoom of 50 %, a `2x` image shows the module at 100 %.
+- If the image is too large for the Rack window, Loupe decreases its size until the full module fits.
+- While the image is open, the modules below it get no clicks and no key commands. Thus a click closes the image and changes nothing.
+
+### ICON switch
+
+`ICON` turns the circle on the modules on (default) or off. While it is off, no module shows the circle and Loupe does nothing. The circle on the Loupe panel becomes faint. Click the switch to change it. Rack saves the setting with the patch.
+
+### Zoom selector
+
+`ZOOM` sets the size of the image: `1.5x`, `2x` (default), `3x`, or `4x`. Click a row of the selector to use that size.
+
+### Right-click menu
+
+**Open the image with** sets the mouse button that opens the image: **Left-click** (default) or **Right-click**. The panel shows the setting below the circle. Rack saves the setting with the patch.
+
+Only the selected mouse button opens the image. A click on the circle with the other mouse button goes to the module, as usual.
+
+### Notes
+
+- The circle covers a small area of each module, and it takes the clicks of the selected mouse button there. If a knob, a button, or a jack is below the circle, select **Right-click** in the menu. Then only the right-click menu of that control is not available. To get that menu also, bypass Loupe for a moment (Cmd+E, or Ctrl+E on Windows and Linux).
+- A bypassed Loupe also shows no circles, the same as `ICON` off.
+- The circle does not show while you move a knob, a cable, or a module.
+- If the top right corner of a module is not in the Rack window, the circle moves to the nearest part of the module that is in the window.
+- Use only one Loupe in a patch. A second Loupe adds nothing.
+- To have Loupe in each new patch, add it to your template patch (`File` → `Save template`).
+- Loupe uses no audio processing time. While the image is open, Rack draws that module two times in each frame.
+- The image does not show the glow around lights.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| No circle shows on the modules. | There is no Loupe in the patch, or Loupe is bypassed. Add a Loupe, or switch its bypass off. |
+| A click on the circle does not open the image. | The menu setting is for the other mouse button. Look at the text below the circle on the Loupe panel: `LEFT CLICK` or `RIGHT CLICK`. |
+| You cannot use a control in the top right corner of a module. | The circle is on top of that control. Select **Open the image with > Right-click** in the menu of Loupe, or bypass Loupe. |
+| The image is smaller than the `ZOOM` setting. | The full size does not fit in the Rack window. Make the window larger, or decrease the zoom of the rack. |
+| A module looks incorrect in the image. | Some modules draw their displays in a special way that Loupe cannot copy. Use the zoom of the rack for these modules. |
 
 ## Build
 

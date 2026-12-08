@@ -87,7 +87,7 @@
     {
       "slug": "Quantizz",
       "name": "Quantizz",
-      "description": "1 V/oct quantizer with 35 scales and polyphonic transposition in scale degrees. With the Quantizz Convert expander, it converts notes from one scale to a different scale.",
+      "description": "1 V/oct quantizer with 35 scales, a custom scale that you make with clicks on the display, and polyphonic transposition in scale degrees. With the Quantizz Convert expander, it converts notes from one scale to a different scale.",
       "tags": [
         "Quantizer",
         "Polyphonic"
@@ -120,6 +120,25 @@
         "VCO",
         "Digital",
         "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Growl",
+      "name": "Growl",
+      "description": "Distortion with twelve waveshaper curves. Drive, a tone tilt before the shaper, amount, bias, and dry/wet, each with a CV input. Inspired by the Ableton Roar.",
+      "tags": [
+        "Distortion",
+        "Waveshaper",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Loupe",
+      "name": "Loupe",
+      "description": "Magnifying glass for modules. The module below the mouse pointer shows a small circle in its top right corner. Click the circle to see that module at 1.5 to 4 times the size.",
+      "tags": [
+        "Utility",
+        "Visual"
       ]
     }
   ]

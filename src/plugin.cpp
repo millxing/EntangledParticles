@@ -13,4 +13,6 @@ void init(Plugin* p) {
 	p->addModel(modelQuantizzConvert);
 	p->addModel(modelFourier);
 	p->addModel(modelRipple);
+	p->addModel(modelGrowl);
+	p->addModel(modelLoupe);
 }

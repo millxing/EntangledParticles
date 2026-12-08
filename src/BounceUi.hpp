@@ -1,22 +1,10 @@
 #pragma once
 #include "plugin.hpp"
 
-// Jack with a ring that lights when a cable is connected (red for inputs, green for outputs).
+// Jack: metal bezel, black body with a dark ring, and a hole.
+// It has no connection light: a cable plug covers the jack.
 struct BounceJack : app::PortWidget {
-    NVGcolor ring;
-    explicit BounceJack(NVGcolor color) : ring(color) { box.size=Vec(26,26); }
-    bool lit() {
-        if(!module) return false;
-        engine::Port* port=getPort();
-        return port && port->isConnected();
-    }
-    void drawRing(NVGcontext* vg, NVGcolor color, float width) {
-        nvgBeginPath(vg);
-        nvgCircle(vg,13,13,8.6f);
-        nvgStrokeColor(vg,color);
-        nvgStrokeWidth(vg,width);
-        nvgStroke(vg);
-    }
+    BounceJack() { box.size=Vec(26,26); }
     void draw(const DrawArgs& args) override {
         NVGcontext* vg=args.vg;
         // Outer metal bezel.
@@ -29,8 +17,12 @@ struct BounceJack : app::PortWidget {
         nvgCircle(vg,13,13,10.5f);
         nvgFillColor(vg,nvgRGB(21,21,21));
         nvgFill(vg);
-        // Ring: dark when empty, colored when a cable is connected.
-        drawRing(vg,lit() ? ring : nvgRGB(44,44,44),1.8f);
+        // Dark ring.
+        nvgBeginPath(vg);
+        nvgCircle(vg,13,13,8.6f);
+        nvgStrokeColor(vg,nvgRGB(44,44,44));
+        nvgStrokeWidth(vg,1.8f);
+        nvgStroke(vg);
         // Hole.
         nvgBeginPath(vg);
         nvgCircle(vg,13,13,6.f);
@@ -41,18 +33,9 @@ struct BounceJack : app::PortWidget {
         nvgStroke(vg);
         Widget::draw(args);
     }
-    void drawLayer(const DrawArgs& args, int layer) override {
-        // Glow stays visible when Rack dims the room.
-        if(layer==1 && lit()) {
-            NVGcolor glow=ring; glow.a=0.35f;
-            drawRing(args.vg,glow,4.f);
-            drawRing(args.vg,ring,1.8f);
-        }
-        Widget::drawLayer(args,layer);
-    }
 };
-struct BounceInputJack : BounceJack { BounceInputJack() : BounceJack(nvgRGB(255,42,42)) {} };
-struct BounceOutputJack : BounceJack { BounceOutputJack() : BounceJack(nvgRGB(40,230,90)) {} };
+struct BounceInputJack : BounceJack {};
+struct BounceOutputJack : BounceJack {};
 
 // Cable indicator beside a jack. A patched cable plug covers the jack itself,
 // so this LED sits to the right of the plug: red for inputs, green for the output.

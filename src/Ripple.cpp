@@ -317,11 +317,13 @@ constexpr float groupTop = 80.f, groupBottom = 247.f;
 constexpr float headerY = 89.f, knobLabelY = 100.f, knobY = 127.f;
 constexpr float switchLabelY = 154.f, switchY = 161.f;
 constexpr float trimY = 199.f, cvJackY = 224.f;
-constexpr float mixLabelY = 262.f, mixY = 286.f;
-constexpr float outLabelY = 327.f, outY = 351.f;
+// The mix labels are at the sides of the mix row, so the mix row and the bottom row are higher.
+// This keeps the bottom row out of the screw area.
+constexpr float mixY = 274.f;
+constexpr float outLabelY = 315.f, outY = 339.f;
 
 struct RipplePanel : TransparentWidget {
-	struct Label { float x, y, size; std::string text; };
+	struct Label { float x, y, size; std::string text; int align; };
 	struct Box { float x, y, w, h, radius; int grey; };
 	struct Line { float x0, x1, y; };
 	std::vector<Label> labels;
@@ -360,6 +362,7 @@ struct RipplePanel : TransparentWidget {
 		nvgText(vg, box.size.x / 2.f, 12, "ripple", nullptr);
 		for (const auto& l : labels) {
 			nvgFontSize(vg, l.size);
+			nvgTextAlign(vg, l.align | NVG_ALIGN_MIDDLE);
 			nvgText(vg, l.x, l.y, l.text.c_str(), nullptr);
 		}
 	}
@@ -513,8 +516,8 @@ struct RippleWidget : ModuleWidget {
 		plate->module = m;
 		plate->box.size = box.size;
 		addChild(plate);
-		auto label = [&](float x, float y, const char* name, float size = 9.f) {
-			plate->labels.push_back({x, y, size, name});
+		auto label = [&](float x, float y, const char* name, float size = 9.f, int align = NVG_ALIGN_CENTER) {
+			plate->labels.push_back({x, y, size, name, align});
 		};
 		auto shade = [&](float x, float y, float w, float h, float radius, int grey) {
 			plate->boxes.push_back({x, y, w, h, radius, grey});
@@ -573,12 +576,15 @@ struct RippleWidget : ModuleWidget {
 		// Mix row. A line connects each CV jack to the knob that it moves.
 		float mixKnobX[] = {centreX, centreX + columnStep};
 		float mixJackX[] = {elementX[0] + 2 * columnStep, elementX[1]};
-		label(mixKnobX[0], mixLabelY, "A/B MIX");
-		label(mixKnobX[1], mixLabelY, "FUND/ELEM");
+		// Each label is at the outer side of its CV jack: name, and "CV" below it.
+		const float labelGap = 10.f;
+		label(mixJackX[0] - 13 - labelGap, mixY - 5, "A/B MIX", 9, NVG_ALIGN_RIGHT);
+		label(mixJackX[0] - 13 - labelGap, mixY + 7, "CV", 8, NVG_ALIGN_RIGHT);
+		label(mixJackX[1] + 13 + labelGap, mixY - 5, "FUND/ELEM", 9, NVG_ALIGN_LEFT);
+		label(mixJackX[1] + 13 + labelGap, mixY + 7, "CV", 8, NVG_ALIGN_LEFT);
 		addParam(createParamCentered<RippleModKnob>(Vec(mixKnobX[0], mixY), m, S::MIX_AB));
 		addParam(createParamCentered<RippleModKnob>(Vec(mixKnobX[1], mixY), m, S::MIX_FUND));
 		for (int i = 0; i < 2; ++i) {
-			label(mixJackX[i], mixLabelY, "CV");
 			addInput(createInputCentered<EpInputJack>(Vec(mixJackX[i], mixY), m, i ? S::BLEND : S::BALANCE));
 		}
 		plate->lines.push_back({mixJackX[0] + 15, mixKnobX[0] - 19, mixY});
@@ -604,6 +610,8 @@ struct RippleWidget : ModuleWidget {
 			label(out.x, outLabelY, out.name);
 			addOutput(createOutputCentered<EpOutputJack>(Vec(out.x, outY), m, out.id));
 		}
+
+		epAddScrews(this);
 	}
 };
 } // namespace

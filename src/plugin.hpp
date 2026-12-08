@@ -13,3 +13,5 @@ extern Model* modelQuantizz;
 extern Model* modelQuantizzConvert;
 extern Model* modelFourier;
 extern Model* modelRipple;
+extern Model* modelGrowl;
+extern Model* modelLoupe;

@@ -1,5 +1,6 @@
 #include "plugin.hpp"
 #include "HoskingShared.hpp"
+#include "EpUi.hpp"
 
 #include <atomic>
 
@@ -494,8 +495,10 @@ struct HoskingMidiWidget : ModuleWidget {
 		HoskingMidiDisplay* display = new HoskingMidiDisplay;
 		display->module = module;
 		display->box.pos = Vec(8, 34);
-		display->box.size = Vec(box.size.x - 16, 336);
+		display->box.size = Vec(box.size.x - 16, 328);  // ends at y = 362, above the screws
 		addChild(display);
+
+		epAddScrews(this);
 	}
 
 	void appendContextMenu(Menu* menu) override {

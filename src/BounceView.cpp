@@ -2,6 +2,7 @@
 #include "BounceCore.hpp"
 #include "BounceLink.hpp"
 #include "BounceUi.hpp"
+#include "EpUi.hpp"
 #include <atomic>
 
 // Expander for Bounce. Place it directly to the right of Bounce.
@@ -108,7 +109,7 @@ static const ViewColor kColors[BounceView::COLOR_COUNT]={
 // Bowl and trail. The bowl is a half circle drawn with its bottom on the left.
 struct BounceViewDisplay : TransparentWidget {
     BounceView* module=nullptr;
-    static constexpr float CX=72.f, CY=68.f, R=62.f;
+    static constexpr float CX=72.f, CY=65.f, R=59.f;
 
     static Vec toScreen(float x, float y) { return Vec(CX+y*R, CY+x*R); }
     const ViewColor& chosen() const {
@@ -214,8 +215,8 @@ struct BounceViewLabels : TransparentWidget {
         nvgFontFaceId(args.vg,font->handle);
         nvgTextAlign(args.vg,NVG_ALIGN_CENTER|NVG_ALIGN_MIDDLE);
         nvgFillColor(args.vg,nvgRGB(25,25,25));
-        nvgFontSize(args.vg,15);
-        nvgText(args.vg,45,20,"view",nullptr);
+        nvgFontSize(args.vg,13);
+        nvgText(args.vg,45,29,"view",nullptr);  // low: space below the screws
         nvgFontSize(args.vg,10);
         nvgText(args.vg,45,190,"CH",nullptr);
         nvgText(args.vg,45,258,"Y",nullptr);
@@ -240,7 +241,8 @@ struct BounceViewWidget : ModuleWidget {
         addLed(BounceView::HIT,335);
         auto labels=new BounceViewLabels; labels->box.size=box.size; addChild(labels);
         auto display=new BounceViewDisplay; display->module=module;
-        display->box.pos=Vec(8,34); display->box.size=Vec(76,136); addChild(display);
+        display->box.pos=Vec(8,40); display->box.size=Vec(76,130); addChild(display);
+        epAddScrews(this);
     }
     void appendContextMenu(Menu* menu) override {
         auto* m=dynamic_cast<BounceView*>(module); if(!m) return;

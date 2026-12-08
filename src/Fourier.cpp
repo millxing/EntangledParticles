@@ -325,11 +325,12 @@ struct Fourier : Module {
 
 static const float FOURIER_WIDTH = 360.f;
 // Knob rows: label y, control y.
-static const float FOURIER_ROW_LABEL[3] = {118.f, 184.f, 236.f};
-static const float FOURIER_ROW_Y[3] = {140.f, 205.f, 257.f};
+// Rows 2 and 3 and the jacks are 8 px higher than before, to keep the bottom jacks out of the screw area.
+static const float FOURIER_ROW_LABEL[3] = {118.f, 176.f, 228.f};
+static const float FOURIER_ROW_Y[3] = {140.f, 197.f, 249.f};
 // Jack rows: 9 columns, 40 px apart.
-static const float FOURIER_JACK_LABEL[2] = {288.f, 335.f};
-static const float FOURIER_JACK_Y[2] = {307.f, 354.f};
+static const float FOURIER_JACK_LABEL[2] = {280.f, 327.f};
+static const float FOURIER_JACK_Y[2] = {299.f, 346.f};
 static inline float fourierJackX(int column) {
 	return 20.f + 40.f * column;
 }
@@ -352,7 +353,7 @@ struct FourierLabels : TransparentWidget {
 		for (float x : {120.f, 240.f}) {
 			nvgBeginPath(vg);
 			nvgMoveTo(vg, x, 106.f);
-			nvgLineTo(vg, x, 270.f);
+			nvgLineTo(vg, x, 262.f);
 			nvgStrokeColor(vg, nvgRGB(185, 185, 185));
 			nvgStrokeWidth(vg, 1.f);
 			nvgStroke(vg);
@@ -399,7 +400,7 @@ struct FourierKnob : TBase {
 		}
 	}
 };
-struct FourierBigKnob : FourierKnob<RoundHugeBlackKnob> {
+struct FourierBigKnob : FourierKnob<RoundBigBlackKnob> {
 	FourierBigKnob() {
 		ringGap = 3.f;
 	}
@@ -553,6 +554,8 @@ struct FourierWidget : ModuleWidget {
 		                            Fourier::FACTOR_INPUT, Fourier::DENSITY_INPUT, Fourier::WARP_INPUT, Fourier::PEAKING_INPUT};
 		for (int i = 0; i < 8; ++i)
 			addInput(createInputCentered<EpInputJack>(Vec(fourierJackX(i), FOURIER_JACK_Y[1]), module, row1[i]));
+
+		epAddScrews(this);
 	}
 
 	void appendContextMenu(Menu* menu) override {

@@ -739,6 +739,7 @@ struct HoskingWidget : ModuleWidget {
 			addOutput(createOutputCentered<EpOutputJack>(Vec(HOSKING_COLUMN_X[t + 1], HOSKING_JACK_Y[0]), module, Hosking::VOCT_OUTPUT + t));
 			addOutput(createOutputCentered<EpOutputJack>(Vec(HOSKING_COLUMN_X[t + 1], HOSKING_JACK_Y[1]), module, Hosking::GATE_OUTPUT + t));
 		}
+		epAddScrews(this);
 	}
 
 	void showTrack(int track) {

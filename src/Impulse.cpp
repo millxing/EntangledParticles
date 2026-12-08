@@ -277,7 +277,7 @@ struct ImpulseLabels : TransparentWidget {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, nvgRGB(25, 25, 25));
 		nvgFontSize(vg, 13);
-		nvgText(vg, box.size.x / 2.f, 20, "impulse", nullptr);
+		nvgText(vg, box.size.x / 2.f, 29, "impulse", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
 		static const char* const labels[3][3] = {
 			{"ATTACK", "DECAY", "SHAPE"},
@@ -499,8 +499,8 @@ struct ImpulseWidget : ModuleWidget {
 
 		ImpulseDisplay* display = new ImpulseDisplay;
 		display->module = module;
-		display->box.pos = Vec(8, 34);
-		display->box.size = Vec(104, 86);
+		display->box.pos = Vec(8, 40);
+		display->box.size = Vec(104, 80);
 		addChild(display);
 
 		const float* x = IMPULSE_COLUMN_X;
@@ -520,6 +520,7 @@ struct ImpulseWidget : ModuleWidget {
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[0], IMPULSE_OUT_Y), module, Impulse::EOC_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[1], IMPULSE_OUT_Y), module, Impulse::ENV_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[2], IMPULSE_OUT_Y), module, Impulse::OUT_OUTPUT));
+		epAddScrews(this);
 	}
 
 	void appendContextMenu(Menu* menu) override {

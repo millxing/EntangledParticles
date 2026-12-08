@@ -115,7 +115,7 @@ static void testConvert() {
 	h.setTarget(QuantizzConvert::ROOT_PARAM, 5);  // target: F major
 	CHECK(h.q.converting);
 	CHECK(h.convert.linked);
-	CHECK(h.convert.originalRoot == 0 && h.convert.originalScale == 1);
+	CHECK(h.convert.originalRoot == 0 && h.convert.originalMask == quantizz::maskOf(quantizz::scales[1]));
 	CHECK(h.q.getParamQuantity(Quantizz::ROOT_PARAM)->getLabel() == "Original root");
 	CHECK(h.q.getParamQuantity(Quantizz::SCALE_PARAM)->getLabel() == "Original scale");
 
@@ -174,31 +174,41 @@ static void testConvert() {
 	CHECK(!second.linked);
 }
 
-// The target scale always has the same number of notes as the original scale.
+// The SCALE knob of the expander goes only to scales with the same number of notes as the original scale.
 static void testTargetScaleLimits() {
 	Harness h;
 	h.link();
 	ParamQuantity* target = h.convert.getParamQuantity(QuantizzConvert::SCALE_PARAM);
 	for (int original = 0; original < quantizz::scaleCount; ++original) {
 		h.set(Quantizz::SCALE_PARAM, (float) original);
-		CHECK(h.q.scale() == original);
-		for (int requested = 0; requested < quantizz::scaleCount; ++requested) {
+		CHECK(h.q.scaleKnob() == original);
+		int count = quantizz::scales[original].count;
+		CHECK(h.convert.requiredCount() == count);
+		target->setValue((float) original);
+		CHECK(h.convert.scaleKnob() == original);
+		// The custom scale has 12 notes here, so the knob cannot go to it.
+		for (int requested = 0; requested <= quantizz::customIndex; ++requested) {
 			target->setValue((float) requested);
-			CHECK(quantizz::compatible(h.convert.scale(), original));
-			CHECK((int) target->getValue() == h.convert.scale());
+			CHECK(h.convert.scale().count == count);
 			// A scale with the correct number of notes is always available.
-			if (quantizz::compatible(requested, original))
-				CHECK(h.convert.scale() == requested);
+			if (requested < quantizz::scaleCount && quantizz::compatible(requested, original))
+				CHECK(h.convert.scaleKnob() == requested);
 			target->setDisplayValue((float) requested);
-			CHECK(quantizz::compatible(h.convert.scale(), original));
-			target->setDisplayValueString(quantizz::scales[requested].name);
-			CHECK(quantizz::compatible(h.convert.scale(), original));
+			CHECK(h.convert.scale().count == count);
+			if (requested < quantizz::scaleCount) {
+				target->setDisplayValueString(quantizz::scales[requested].name);
+				CHECK(h.convert.scale().count == count);
+			}
 		}
-		// A value from a patch or from automation that does not agree: the original scale is used.
-		h.convert.params[QuantizzConvert::SCALE_PARAM].setValue((float) (quantizz::compatible(0, original) ? 11 : 0));
+		target->setDisplayValueString("Custom");
+		CHECK(h.convert.agrees() && !h.convert.isCustom());
+		// A value from a patch or from automation that does not agree: the knob keeps it, and the original scale is in use.
+		int other = quantizz::compatible(0, original) ? 11 : 0;
+		h.convert.params[QuantizzConvert::SCALE_PARAM].setValue((float) other);
 		h.tick();
-		CHECK(h.convert.scale() == original);
-		CHECK(h.q.scale() == original);
+		CHECK(h.convert.scaleKnob() == other);
+		CHECK(!h.convert.agrees());
+		CHECK(quantizz::maskOf(h.convert.scaleInUse()) == quantizz::maskOf(quantizz::scales[original]));
 	}
 
 	// The output uses the scale in use, not the scale of the knob.
@@ -207,21 +217,246 @@ static void testTargetScaleLimits() {
 	h.convert.params[QuantizzConvert::ROOT_PARAM].setValue(0.f);
 	h.convert.params[QuantizzConvert::SCALE_PARAM].setValue(2.f);  // Dorian (7 notes) does not agree
 	h.tick();
-	CHECK(h.convert.scale() == 11);
-	CHECK(h.convert.storedScale() == 2);
+	CHECK(!h.convert.agrees());
+	CHECK(h.convert.scaleKnob() == 2);
 	NEAR(h.play(3.f / 12), 3.f / 12);  // Eb stays Eb: target = original
 	// The knob keeps its scale. It is in use again when the original scale agrees, or when the expander is alone.
 	h.set(Quantizz::SCALE_PARAM, 1);  // original: C minor (7 notes)
-	CHECK(h.convert.scale() == 2);
+	CHECK(h.convert.agrees());
 	NEAR(h.play(8.f / 12), 9.f / 12);  // Ab (degree 6 of minor) becomes A (degree 6 of Dorian)
 	h.set(Quantizz::SCALE_PARAM, 11);
 	h.unlink();
-	CHECK(h.convert.scale() == 2);
+	CHECK(h.convert.agrees() && h.convert.scaleKnob() == 2);
 	// Alone, the expander has no limits.
-	for (int i = 0; i < quantizz::scaleCount; ++i) {
+	for (int i = 0; i <= quantizz::customIndex; ++i) {
 		h.setTarget(QuantizzConvert::SCALE_PARAM, (float) i);
-		CHECK(h.convert.scale() == i);
+		CHECK(h.convert.scaleKnob() == i);
 	}
+}
+
+// A click on a key of the display adds or removes a note. toggleNote() is the function behind the click.
+static void testCustomScale() {
+	Harness h;
+	ParamQuantity* scale = h.q.getParamQuantity(Quantizz::SCALE_PARAM);
+	CHECK(!h.q.isCustom());
+
+	// C major without B: C D E F G A is not in the list, so it is the custom scale.
+	CHECK(h.q.toggleNote(11));
+	h.tick();
+	CHECK(h.q.isCustom() && h.q.scale().count == 6);
+	CHECK(scale->getDisplayValueString() == "Custom (6 notes)");
+	NEAR(h.play(11.f / 12), 1.f);  // B goes to C (1 semitone), not to A (2 semitones)
+	// Add Bb: C Mixolydian is in the list, so the SCALE knob goes to it.
+	CHECK(h.q.toggleNote(10));
+	h.tick();
+	CHECK(h.q.scaleKnob() == 3 && !h.q.isCustom());
+	CHECK(scale->getDisplayValueString() == "Mixolydian (7 notes)");
+	// The last position of the knob still has the notes of the last click.
+	h.set(Quantizz::SCALE_PARAM, (float) quantizz::customIndex);
+	CHECK(h.q.isCustom() && h.q.mask() == quantizz::maskOf(quantizz::scales[3]));
+	scale->setDisplayValueString("Major");
+	CHECK(h.q.scaleKnob() == 0);
+	scale->setDisplayValueString("Custom");
+	CHECK(h.q.isCustom());
+
+	// C major without C. The scale has no root: degree 1 is D.
+	h.set(Quantizz::SCALE_PARAM, 0);
+	CHECK(h.q.toggleNote(0));
+	h.tick();
+	CHECK(h.q.isCustom() && h.q.scale().count == 6 && h.q.scale().notes[0] == 2);
+	NEAR(h.play(0.4f / 12), -1.f / 12);  // near C: B below is nearer than D above
+	h.set(Quantizz::TRANSPOSE_PARAM, 1);
+	NEAR(h.play(11.f / 12), 14.f / 12);  // B, then +1 degree: D of the next octave
+	h.set(Quantizz::TRANSPOSE_PARAM, 0);
+	// ROOT moves the custom scale: with D, the notes are E F# G A B C#.
+	h.set(Quantizz::ROOT_PARAM, 2);
+	NEAR(h.play(2.4f / 12), 1.f / 12);  // near D: C# below is nearer than E above
+	// A click is on a note of the keyboard, not on a degree: D makes D major.
+	CHECK(h.q.toggleNote(2));
+	h.tick();
+	CHECK(h.q.scaleKnob() == 0);
+	NEAR(h.play(2.4f / 12), 2.f / 12);
+
+	// A scale has a minimum of one note.
+	h.q.customMask = 1;
+	h.set(Quantizz::SCALE_PARAM, (float) quantizz::customIndex);
+	CHECK(!h.q.toggleNote(2));
+	CHECK(h.q.mask() == 1 && h.q.isCustom());
+	CHECK(scale->getDisplayValueString() == "Custom (1 note)");
+	NEAR(h.play(0.6f), 2.f / 12);  // only D
+	h.set(Quantizz::TRANSPOSE_PARAM, 1);
+	NEAR(h.play(0.6f), 14.f / 12);  // 1 degree is 1 octave
+
+	// Rack saves the custom scale with the patch, with a preset, and for undo.
+	json_t* params = h.q.paramsToJson();
+	json_t* data = h.q.dataToJson();
+	Quantizz loaded;
+	loaded.paramsFromJson(params);
+	loaded.dataFromJson(data);
+	json_decref(params);
+	json_decref(data);
+	CHECK(loaded.isCustom() && loaded.mask() == 1 && loaded.root() == 2);
+	// A value in a patch that is not a scale gives all notes.
+	data = json_pack("{s:i}", "customMask", 0);
+	loaded.dataFromJson(data);
+	json_decref(data);
+	CHECK(loaded.customMask == quantizz::allNotes);
+	// A patch from before the custom scale has no data. The module stays as it is.
+	data = json_object();
+	loaded.customMask = 5;
+	loaded.dataFromJson(data);
+	json_decref(data);
+	CHECK(loaded.customMask == 5);
+	// Initialize.
+	Module::ResetEvent reset;
+	h.q.onReset(reset);
+	CHECK(h.q.scaleKnob() == 0 && h.q.root() == 0 && h.q.customMask == quantizz::allNotes);
+}
+
+// Custom scales with the expander. The number of notes must agree.
+static void testCustomConvert() {
+	Harness h;
+	h.set(Quantizz::SCALE_PARAM, 12);  // original: C major pentatonic, C D E G A
+	h.link();
+	// The target is C major (7 notes). It does not agree, so the original scale is in use.
+	CHECK(h.convert.requiredCount() == 5 && !h.convert.agrees());
+	NEAR(h.play(4.f / 12), 4.f / 12);
+	// Clicks on the target display: C major becomes C C# F G B.
+	CHECK(h.convert.toggleNote(2));
+	h.tick();
+	CHECK(!h.convert.agrees());  // 6 notes
+	CHECK(h.convert.toggleNote(4));
+	h.tick();
+	CHECK(h.convert.agrees());  // C F G A B: 5 notes
+	CHECK(h.convert.toggleNote(9));
+	h.tick();
+	CHECK(!h.convert.agrees());  // 4 notes
+	NEAR(h.play(4.f / 12), 4.f / 12);
+	CHECK(quantizz::maskOf(h.convert.scaleInUse()) == h.q.mask());
+	CHECK(h.convert.toggleNote(1));
+	h.tick();
+	CHECK(h.convert.agrees() && h.convert.isCustom());
+	// C D E G A becomes C C# F G B.
+	const int original[] = {0, 2, 4, 7, 9};
+	const int target[] = {0, 1, 5, 7, 11};
+	for (int d = 0; d < 5; ++d)
+		NEAR(h.play(original[d] / 12.f - 1), target[d] / 12.f - 1);
+	NEAR(h.play(5.f / 12), 5.f / 12);  // F is not in the original scale
+	// The target root moves the custom target scale.
+	h.setTarget(QuantizzConvert::ROOT_PARAM, 3);
+	for (int d = 0; d < 5; ++d)
+		NEAR(h.play(original[d] / 12.f), (3 + target[d]) / 12.f);
+	h.setTarget(QuantizzConvert::ROOT_PARAM, 0);
+	// TRANS moves in the custom target scale: C becomes C, then +1 degree gives C#.
+	h.set(Quantizz::TRANSPOSE_PARAM, 1);
+	NEAR(h.play(0.f), 1.f / 12);
+	h.set(Quantizz::TRANSPOSE_PARAM, 0);
+
+	// The SCALE knob of the expander can go to the custom scale only while its number of notes agrees.
+	ParamQuantity* knob = h.convert.getParamQuantity(QuantizzConvert::SCALE_PARAM);
+	knob->setValue(11.f);
+	CHECK(h.convert.scaleKnob() == 11);
+	knob->setValue((float) quantizz::customIndex);
+	CHECK(h.convert.isCustom());
+	CHECK(knob->getDisplayValueString() == "Custom (5 notes)");
+
+	// A custom original scale: C D F G A. After the first click it has 4 notes, so the target does not agree.
+	CHECK(h.q.toggleNote(4));
+	h.tick();
+	h.tick();
+	CHECK(h.q.isCustom() && h.convert.requiredCount() == 4 && !h.convert.agrees());
+	CHECK(h.q.toggleNote(5));
+	h.tick();
+	h.tick();
+	CHECK(h.q.isCustom() && h.convert.agrees());
+	CHECK(h.convert.originalMask == h.q.mask());
+	NEAR(h.play(5.f / 12), 5.f / 12);   // F (degree 3) becomes F (degree 3)
+	NEAR(h.play(9.f / 12), 11.f / 12);  // A (degree 5) becomes B (degree 5)
+	NEAR(h.play(4.f / 12), 4.f / 12);   // E is not in the original scale now
+	// 16 channels.
+	h.pitch().channels = 16;
+	for (int c = 0; c < 16; ++c)
+		h.pitch().setVoltage((c - 8) + 2.f / 12, c);
+	h.tick();
+	CHECK(h.out().getChannels() == 16);
+	for (int c = 0; c < 16; ++c)
+		NEAR(h.out().getVoltage(c), (c - 8) + 1.f / 12);
+
+	// The expander saves its custom scale also.
+	json_t* params = h.convert.paramsToJson();
+	json_t* data = h.convert.dataToJson();
+	QuantizzConvert loaded;
+	loaded.paramsFromJson(params);
+	loaded.dataFromJson(data);
+	json_decref(params);
+	json_decref(data);
+	CHECK(loaded.isCustom() && loaded.mask() == h.convert.mask());
+}
+
+// The keys on the display. A click on a key adds or removes its note.
+static void testKeyboardClicks() {
+	Harness h;
+	QuantizzDisplay display;
+	display.box.size = Vec(104, 80);
+	const float keyWidth = display.keyWidth();
+	// The centre of each key gives its note: seven keys in the bottom row, five keys in the top row.
+	const int bottom[7] = {0, 2, 4, 5, 7, 9, 11};
+	const int top[5] = {1, 3, 6, 8, 10};
+	const float bottomY = QUANTIZZ_WHITE_TOP + QUANTIZZ_WHITE_HEIGHT / 2;
+	const float topY = QUANTIZZ_BLACK_TOP + QUANTIZZ_BLACK_HEIGHT / 2;
+	for (int i = 0; i < 7; ++i)
+		CHECK(display.keyAt(Vec(QUANTIZZ_LCD_PAD_X + (i + 0.5f) * keyWidth, bottomY)) == bottom[i]);
+	for (int i = 0; i < 5; ++i) {
+		CHECK(display.keyAt(Vec(display.blackCentre(i), topY)) == top[i]);
+		// Each key of the top row is between two keys of the bottom row.
+		CHECK(top[i] - 1 == display.keyAt(Vec(display.blackCentre(i) - 4, bottomY)));
+		CHECK(top[i] + 1 == display.keyAt(Vec(display.blackCentre(i) + 4, bottomY)));
+	}
+	// Each position gives a note from 0 to 11, or -1.
+	bool found[12] = {};
+	for (float y = 0; y <= 80; y += 0.5f) {
+		for (float x = 0; x <= 104; x += 0.5f) {
+			int key = display.keyAt(Vec(x, y));
+			CHECK(key >= -1 && key <= 11);
+			if (key >= 0)
+				found[key] = true;
+			// The text above the keyboard is not a key.
+			if (y < QUANTIZZ_BLACK_TOP - 4)
+				CHECK(key == -1);
+		}
+	}
+	for (int i = 0; i < 12; ++i)
+		CHECK(found[i]);
+	// No key between E and F, and between B and the edge, in the top row.
+	CHECK(display.keyAt(Vec(QUANTIZZ_LCD_PAD_X + 3 * keyWidth, topY)) == -1);
+	CHECK(display.keyAt(Vec(103, topY)) == -1);
+
+	// A left click on B removes B from C major. A click that is not on a key does nothing.
+	widget::EventContext context;
+	Widget::ButtonEvent click;
+	click.context = &context;
+	click.action = GLFW_PRESS;
+	click.button = GLFW_MOUSE_BUTTON_LEFT;
+	click.pos = Vec(QUANTIZZ_LCD_PAD_X + 6.5f * keyWidth, bottomY);
+	display.onButton(click);  // no module (module browser): no effect
+	CHECK(!context.consumed);
+	display.module = &h.q;
+	display.onButton(click);
+	h.tick();
+	CHECK(context.consumed && h.q.isCustom() && h.q.scale().count == 6);
+	NEAR(h.play(11.f / 12), 1.f);
+	display.onButton(click);
+	h.tick();
+	CHECK(h.q.scaleKnob() == 0);
+	context = widget::EventContext();
+	click.pos = Vec(20, 27);
+	display.onButton(click);
+	CHECK(!context.consumed && h.q.scaleKnob() == 0);
+	// The right button is for the menu of the module.
+	click.pos = Vec(QUANTIZZ_LCD_PAD_X + 6.5f * keyWidth, bottomY);
+	click.button = GLFW_MOUSE_BUTTON_RIGHT;
+	display.onButton(click);
+	CHECK(!context.consumed && h.q.scaleKnob() == 0);
 }
 
 // TRANS and its CV move the output by degrees of the scale at the output.
@@ -298,14 +533,14 @@ static void testSaveAndLoad() {
 	Quantizz q;
 	q.paramsFromJson(saved);
 	json_decref(saved);
-	CHECK(q.root() == 9 && q.scale() == 13);
+	CHECK(q.root() == 9 && q.scaleKnob() == 13);
 	CHECK(q.params[Quantizz::TRANSPOSE_PARAM].getValue() == -4.f);
 
 	saved = h.convert.paramsToJson();
 	QuantizzConvert convert;
 	convert.paramsFromJson(saved);
 	json_decref(saved);
-	CHECK(convert.root() == 3 && convert.storedScale() == 24);
+	CHECK(convert.root() == 3 && convert.scaleKnob() == 24);
 
 	// The knob ids that the two modules share.
 	CHECK(Quantizz::ROOT_PARAM == 0 && Quantizz::SCALE_PARAM == 1 && Quantizz::TRANSPOSE_PARAM == 2);
@@ -332,6 +567,9 @@ int main() {
 	testQuantize();
 	testConvert();
 	testTargetScaleLimits();
+	testCustomScale();
+	testCustomConvert();
+	testKeyboardClicks();
 	testTranspose();
 	testSaveAndLoad();
 	testBypass();

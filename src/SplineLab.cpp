@@ -109,6 +109,10 @@ struct SplineLab : Module {
 	std::atomic<int> stepRange{0};
 	std::atomic<bool> snap{false};
 	std::atomic<int> grid{16};
+	// How the LEVEL CV input works. ADD: the voltage adds to the knob (5 V = 100 %).
+	// VCA: the voltage multiplies the knob level (0 V = silent, 10 V = the knob level).
+	enum LevelCvMode { LEVEL_CV_ADD, LEVEL_CV_VCA, LEVEL_CV_MODES };
+	std::atomic<int> levelCvMode{LEVEL_CV_ADD};
 
 	// One of each for each voice (polyphony channel).
 	splinelab::Player players[PORT_MAX_CHANNELS];
@@ -125,6 +129,7 @@ struct SplineLab : Module {
 	float shownContinuity = 0.f;
 	float shownBias = 0.f;
 	float shownLevel = 1.f;       // LEVEL knob with the LEVEL CV
+	float shownPitch = 0.f;       // FREQ knob with the V/OCT voltage, in octaves
 	float shownFrequency = 1.f;
 	int shownNode = -1;
 	bool shownGate = false;
@@ -146,7 +151,7 @@ struct SplineLab : Module {
 		configInput(TENSION_INPUT, "Tension CV (5 V = the full knob range)");
 		configInput(CONTINUITY_INPUT, "Continuity CV (5 V = the full knob range)");
 		configInput(BIAS_INPUT, "Bias CV (5 V = the full knob range)");
-		configInput(LEVEL_INPUT, "Level CV (0 V = silent, 10 V = the knob level)");
+		configInput(LEVEL_INPUT, "Level CV (adds to the knob: 5 V = 100 %)");
 		configInput(SYNC_INPUT, "Sync (a pulse starts the cycle from the beginning; polyphonic)");
 		configInput(CLOCK_INPUT, "Clock (LFO range only: FREQ then sets the ratio)");
 
@@ -173,8 +178,19 @@ struct SplineLab : Module {
 		curveDirty = true;
 	}
 
+	void setLevelCvMode(int mode) {
+		mode = splinelab::clampValue(mode, 0, LEVEL_CV_MODES - 1);
+		levelCvMode = mode;
+		// The tooltip of the jack tells which mode is in use.
+		if (inputInfos[LEVEL_INPUT])
+			inputInfos[LEVEL_INPUT]->name = mode == LEVEL_CV_VCA
+				? "Level CV (VCA: 0 V = silent, 10 V = the knob level)"
+				: "Level CV (adds to the knob: 5 V = 100 %)";
+	}
+
 	void onReset() override {
 		setCurve(splinelab::Curve());
+		setLevelCvMode(LEVEL_CV_ADD);
 		clipMode = splinelab::CLIP_HARD;
 		scale = 0;
 		root = 0;
@@ -249,7 +265,7 @@ struct SplineLab : Module {
 		float freqKnob = params[FREQ_PARAM].getValue();
 		const splinelab::Ratio& r = splinelab::ratio(ratioIndex(freqKnob));
 		float levelKnob = params[LEVEL_PARAM].getValue();
-		bool levelPatched = inputs[LEVEL_INPUT].isConnected();
+		bool levelVca = levelCvMode.load(std::memory_order_relaxed) == LEVEL_CV_VCA && inputs[LEVEL_INPUT].isConnected();
 		int clipNow = clipMode.load(std::memory_order_relaxed);
 		float stepVolts = splinelab::stepRangeVolts(stepRange.load(std::memory_order_relaxed));
 		int scaleNow = scale.load(std::memory_order_relaxed);
@@ -277,6 +293,7 @@ struct SplineLab : Module {
 				clock.pulse();
 
 			double frequency = 0.0;
+			float pitch = freqKnob;
 			if (clocked) {
 				if (clockPulse && player.running) {
 					// Keep the cycle in step with the clock.
@@ -288,7 +305,7 @@ struct SplineLab : Module {
 				frequency = clock.frequency(r);
 			}
 			else {
-				float pitch = splinelab::clampValue(freqKnob + voiceVoltage(inputs[VOCT_INPUT], c), -20.f, 20.f);
+				pitch = splinelab::clampValue(freqKnob + voiceVoltage(inputs[VOCT_INPUT], c), -20.f, 20.f);
 				frequency = (vco ? SPLINELAB_VCO_BASE : 1.f) * dsp::exp2_taylor5(pitch);
 				frequency = splinelab::clampValue(frequency, 0.0005, maxFrequency);
 			}
@@ -298,9 +315,15 @@ struct SplineLab : Module {
 			float tension = knobPlusCv(params[TENSION_PARAM], inputs[TENSION_INPUT], c);
 			float continuity = knobPlusCv(params[CONTINUITY_PARAM], inputs[CONTINUITY_INPUT], c);
 			float bias = knobPlusCv(params[BIAS_PARAM], inputs[BIAS_INPUT], c);
-			float level = levelKnob;
-			if (levelPatched)
-				level *= splinelab::clampValue(voiceVoltage(inputs[LEVEL_INPUT], c) / 10.f, 0.f, 1.f);
+			float level;
+			if (levelVca) {
+				// VCA: 0 V is silent, 10 V is the level of the knob.
+				level = levelKnob * splinelab::clampValue(voiceVoltage(inputs[LEVEL_INPUT], c) / 10.f, 0.f, 1.f);
+			}
+			else {
+				// The CV adds to the knob, the same as for the three knobs before it. 5 V = 100 %.
+				level = splinelab::clampValue(levelKnob + voiceVoltage(inputs[LEVEL_INPUT], c) / 5.f, 0.f, 2.f);
+			}
 
 			float out;
 			if (vco) {
@@ -330,6 +353,7 @@ struct SplineLab : Module {
 				shownContinuity = continuity;
 				shownBias = bias;
 				shownLevel = level;
+				shownPitch = pitch;
 				shownFrequency = (float) frequency;
 				shownNode = player.running ? player.node : -1;
 				shownGate = player.gate;
@@ -362,6 +386,7 @@ struct SplineLab : Module {
 		json_object_set_new(rootJ, "stepRange", json_integer(stepRange.load()));
 		json_object_set_new(rootJ, "snap", json_boolean(snap.load()));
 		json_object_set_new(rootJ, "grid", json_integer(grid.load()));
+		json_object_set_new(rootJ, "levelCv", json_integer(levelCvMode.load()));
 		return rootJ;
 	}
 
@@ -393,6 +418,7 @@ struct SplineLab : Module {
 		json_t* snapJ = json_object_get(rootJ, "snap");
 		snap = snapJ && json_is_true(snapJ);
 		grid = jsonInt(rootJ, "grid", 16, 2, 64);
+		setLevelCvMode(jsonInt(rootJ, "levelCv", LEVEL_CV_ADD, 0, LEVEL_CV_MODES - 1));
 	}
 };
 
@@ -465,6 +491,54 @@ struct SplineLabCurveSwitch : EpTextSwitch {
 		labelCount = 3;
 	}
 };
+
+// Knob with modulation marks, the same as on Hosking and Impulse. While a cable is connected to
+// the CV input of the knob, a blue arc goes from the knob setting to the value in use
+// (knob and voltage, voice 1), over a faint ring of the full travel.
+struct SplineLabKnob : EpColorKnob {
+	// The label is near the top of the knob, so the ring is near the knob.
+	static constexpr float RING_GAP = 2.f;
+
+	void draw(const DrawArgs& args) override {
+		EpColorKnob::draw(args);
+		SplineLab* m = dynamic_cast<SplineLab*>(module);
+		ParamQuantity* quantity = getParamQuantity();
+		if (m && quantity) {
+			int input = -1;
+			float used = 0.f;
+			switch (paramId) {
+				case SplineLab::FREQ_PARAM:
+					// With a clock, V/OCT has no effect.
+					if (!m->shownClocked)
+						input = SplineLab::VOCT_INPUT;
+					used = m->shownPitch;
+					break;
+				case SplineLab::TENSION_PARAM: input = SplineLab::TENSION_INPUT; used = m->shownTension; break;
+				case SplineLab::CONTINUITY_PARAM: input = SplineLab::CONTINUITY_INPUT; used = m->shownContinuity; break;
+				case SplineLab::BIAS_PARAM: input = SplineLab::BIAS_INPUT; used = m->shownBias; break;
+				case SplineLab::LEVEL_PARAM: input = SplineLab::LEVEL_INPUT; used = m->shownLevel; break;
+				default: break;
+			}
+			if (input >= 0 && m->inputs[input].isConnected()) {
+				float low = quantity->getMinValue();
+				float high = quantity->getMaxValue();
+				// The value in use can go past the end of the knob. The mark stops at the end.
+				epDrawKnobModulation(args.vg, this,
+					math::clamp((quantity->getValue() - low) / (high - low), 0.f, 1.f),
+					math::clamp((used - low) / (high - low), 0.f, 1.f), RING_GAP);
+			}
+		}
+#ifdef SPLINELAB_PREVIEW_MOD
+		// Build with -DSPLINELAB_PREVIEW_MOD to see the modulation marks in a Rack screenshot (no module).
+		else if (!m) {
+			static const float previewUsed[5] = {0.62f, 0.85f, 0.2f, 0.5f, 1.f};
+			epDrawKnobModulation(args.vg, this, 0.5f, previewUsed[math::clamp(paramId, 0, 4)], RING_GAP);
+		}
+#endif
+	}
+};
+
+constexpr float SplineLabKnob::RING_GAP;
 
 // Puts one Rack undo step on the history: the module before and after a change of the curve.
 struct SplineLabUndo {
@@ -1006,7 +1080,7 @@ struct SplineLabWidget : ModuleWidget {
 		static const int knobParams[5] = {SplineLab::FREQ_PARAM, SplineLab::TENSION_PARAM, SplineLab::CONTINUITY_PARAM, SplineLab::BIAS_PARAM, SplineLab::LEVEL_PARAM};
 		static const int cvInputs[5] = {SplineLab::VOCT_INPUT, SplineLab::TENSION_INPUT, SplineLab::CONTINUITY_INPUT, SplineLab::BIAS_INPUT, SplineLab::LEVEL_INPUT};
 		for (int i = 0; i < 5; ++i) {
-			addParam(createParamCentered<EpColorKnob>(Vec(SPLINELAB_COLUMN_X[i], SPLINELAB_KNOB_Y), module, knobParams[i]));
+			addParam(createParamCentered<SplineLabKnob>(Vec(SPLINELAB_COLUMN_X[i], SPLINELAB_KNOB_Y), module, knobParams[i]));
 			addInput(createInputCentered<EpInputJack>(Vec(SPLINELAB_COLUMN_X[i], SPLINELAB_CV_Y), module, cvInputs[i]));
 		}
 
@@ -1019,6 +1093,7 @@ struct SplineLabWidget : ModuleWidget {
 		static const int outputIds[4] = {SplineLab::GATE_OUTPUT, SplineLab::STEP_OUTPUT, SplineLab::EOC_OUTPUT, SplineLab::SPLINE_OUTPUT};
 		for (int i = 0; i < 4; ++i)
 			addOutput(createOutputCentered<EpOutputJack>(Vec(SPLINELAB_JACK_X[i + 2], SPLINELAB_JACK_Y), module, outputIds[i]));
+		epAddScrews(this);
 	}
 
 	// Loads a ready-made shape, as one Rack undo step. -1 = random nodes.
@@ -1063,6 +1138,10 @@ struct SplineLabWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem("Clipping (above 5 V)", clipLabels,
 			[=]() { return (size_t) m->clipMode.load(); },
 			[=](size_t index) { m->clipMode = (int) index; }));
+		menu->addChild(createIndexSubmenuItem("LEVEL CV input",
+			{"Adds to the knob (5 V = 100 %)", "VCA (0 V = silent, 10 V = knob level)"},
+			[=]() { return (size_t) m->levelCvMode.load(); },
+			[=](size_t index) { m->setLevelCvMode((int) index); }));
 
 		menu->addChild(new MenuSeparator);
 		menu->addChild(createIndexSubmenuItem("STEP output range",

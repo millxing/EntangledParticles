@@ -4,12 +4,13 @@
 
 #include <atomic>
 
-// Quantizz: 1 V/oct quantizer with 35 scales and transposition in scale degrees.
+// Quantizz: 1 V/oct quantizer with 35 scales, a custom scale, and transposition in scale degrees.
 // Alone, it moves each input voltage to the nearest note of the scale (ROOT and SCALE knobs).
 // With a Quantizz Convert expander directly to its right, it does not quantize. It converts:
 // ROOT and SCALE then give the original scale of the input, and the knobs on the expander
 // give the target scale. Each degree of the original scale becomes the same degree of the target scale.
-// The engine is in QuantizzCore.hpp.
+// Click a key on the display to add or remove a note. A set of notes that is not in the list is the custom scale.
+// The engine is in QuantizzCore.hpp. The knobs and the custom scale are in QuantizzShared.hpp.
 
 // The tooltip of ROOT and SCALE shows "Original" while the module converts.
 struct QuantizzHostRootQuantity : QuantizzRootQuantity {
@@ -19,7 +20,7 @@ struct QuantizzHostScaleQuantity : QuantizzScaleQuantity {
 	std::string getLabel() override;
 };
 
-struct Quantizz : Module {
+struct Quantizz : QuantizzScaleModule {
 	enum ParamId {
 		ROOT_PARAM = QUANTIZZ_ROOT_PARAM,
 		SCALE_PARAM = QUANTIZZ_SCALE_PARAM,
@@ -47,9 +48,9 @@ struct Quantizz : Module {
 		ParamQuantity* root = configParam<QuantizzHostRootQuantity>(ROOT_PARAM, 0.f, 11.f, 0.f, "Root");
 		root->snapEnabled = true;
 		root->description = "With a Quantizz Convert to the right, this is the root of the original scale.";
-		ParamQuantity* scale = configParam<QuantizzHostScaleQuantity>(SCALE_PARAM, 0.f, quantizz::scaleCount - 1, 0.f, "Scale");
+		ParamQuantity* scale = configParam<QuantizzHostScaleQuantity>(SCALE_PARAM, 0.f, quantizz::customIndex, 0.f, "Scale");
 		scale->snapEnabled = true;
-		scale->description = "With a Quantizz Convert to the right, this is the original scale.";
+		scale->description = "With a Quantizz Convert to the right, this is the original scale. Click a key on the display to add or remove a note.";
 		ParamQuantity* transpose = configParam(TRANSPOSE_PARAM, -7.f, 7.f, 0.f, "Transpose", " degrees");
 		transpose->snapEnabled = true;
 		transpose->description = "Degrees of the scale at the output. The CV adds to the knob, and the sum stays in -7 to +7.";
@@ -60,24 +61,19 @@ struct Quantizz : Module {
 		configBypass(PITCH_INPUT, PITCH_OUTPUT);
 	}
 
-	int root() {
-		return quantizzRootKnob(this, ROOT_PARAM);
-	}
-	int scale() {
-		return quantizzScaleKnob(this, SCALE_PARAM);
-	}
-
 	void process(const ProcessArgs&) override {
 		int ownRoot = root();
-		int ownScale = scale();
+		const quantizz::Scale ownScale = scale();
 		// The scale of the output. With an expander, this is the target scale.
 		int outRoot = ownRoot;
-		int outScale = ownScale;
-		Module* convert = quantizzFindConvert(this);
+		quantizz::Scale outScale = ownScale;
+		QuantizzScaleModule* convert = quantizzFindConvert(this);
 		if (convert) {
-			outRoot = quantizzRootKnob(convert, QUANTIZZ_CONVERT_ROOT_PARAM);
+			outRoot = convert->root();
 			// The target scale must have the same number of notes as the original scale. If not, the original scale is used.
-			outScale = quantizz::effectiveTarget(quantizzScaleKnob(convert, QUANTIZZ_CONVERT_SCALE_PARAM), ownScale, true);
+			const quantizz::Scale target = convert->scale();
+			if (target.count == ownScale.count)
+				outScale = target;
 		}
 		converting = convert != NULL;
 
@@ -157,7 +153,7 @@ struct QuantizzLabels : TransparentWidget {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, nvgRGB(25, 25, 25));
 		nvgFontSize(vg, 13);
-		nvgText(vg, box.size.x / 2.f, 20, "quantizz", nullptr);
+		nvgText(vg, box.size.x / 2.f, 29, "quantizz", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
 		// With an expander, ROOT and SCALE are the root and the scale of the original.
 		quantizzGroupName(vg, box.size.x, QUANTIZZ_GROUP_Y, quantizzShowsConvert(module) ? "ORIGINAL" : "QUANTIZE");
@@ -172,20 +168,8 @@ struct QuantizzLabels : TransparentWidget {
 
 // LCD: the root and the scale of the knobs, and the setting of the TRANS knob.
 struct QuantizzDisplay : QuantizzScaleDisplay {
-	Quantizz* module = nullptr;
-
 	const char* title() override {
-		return quantizzShowsConvert(module) ? "ORIGINAL" : "QUANTIZE";
-	}
-	int root() override {
-		return module ? module->root() : 0;
-	}
-	int scale() override {
-#ifdef QUANTIZZ_PREVIEW_CONVERT
-		if (!module)
-			return 1;
-#endif
-		return module ? module->scale() : 0;
+		return quantizzShowsConvert(dynamic_cast<Quantizz*>(module)) ? "ORIGINAL" : "QUANTIZE";
 	}
 	void corner(std::string& label, std::string& value) override {
 		int steps = module ? quantizz::transposeSteps(module->params[Quantizz::TRANSPOSE_PARAM].getValue(), 0.f) : 0;
@@ -206,8 +190,15 @@ struct QuantizzWidget : ModuleWidget {
 
 		QuantizzDisplay* display = new QuantizzDisplay;
 		display->module = module;
-		display->box.pos = Vec(8, 34);
-		display->box.size = Vec(104, 86);
+#ifdef QUANTIZZ_PREVIEW_CONVERT
+		display->exampleScale = 1;
+#endif
+#ifdef QUANTIZZ_PREVIEW_CUSTOM
+		// Build with -DQUANTIZZ_PREVIEW_CUSTOM to see a custom scale in a Rack screenshot (no module).
+		display->exampleCustomMask = 1 << 2 | 1 << 4 | 1 << 5 | 1 << 7 | 1 << 9 | 1 << 11;
+#endif
+		display->box.pos = Vec(8, 40);
+		display->box.size = Vec(104, 80);
 		addChild(display);
 
 		const float* x = QUANTIZZ_COLUMN_X;
@@ -217,6 +208,7 @@ struct QuantizzWidget : ModuleWidget {
 		addInput(createInputCentered<EpInputJack>(Vec(x[1], QUANTIZZ_ROW2_Y), module, Quantizz::TRANSPOSE_INPUT));
 		addInput(createInputCentered<EpInputJack>(Vec(x[0], QUANTIZZ_JACK_Y), module, Quantizz::PITCH_INPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[1], QUANTIZZ_JACK_Y), module, Quantizz::PITCH_OUTPUT));
+		epAddScrews(this);
 	}
 
 	void appendContextMenu(Menu* menu) override {
@@ -232,8 +224,9 @@ struct QuantizzWidget : ModuleWidget {
 		std::vector<std::string> names;
 		for (int i = 0; i < quantizz::scaleCount; ++i)
 			names.push_back(std::string(quantizz::scales[i].name) + " (" + std::to_string(quantizz::scales[i].count) + ")");
+		names.push_back("Custom (" + std::to_string(quantizz::maskCount(m->customMask)) + ")");
 		menu->addChild(createIndexSubmenuItem(converting ? "Original scale" : "Scale", names,
-			[=]() { return m->scale(); },
+			[=]() { return m->scaleKnob(); },
 			[=](int i) { m->getParamQuantity(Quantizz::SCALE_PARAM)->setValue((float) i); }));
 	}
 };

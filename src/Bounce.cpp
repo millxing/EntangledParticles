@@ -2,6 +2,7 @@
 #include "BounceCore.hpp"
 #include "BounceLink.hpp"
 #include "BounceUi.hpp"
+#include "EpUi.hpp"
 #include <atomic>
 
 struct Bounce : Module {
@@ -111,8 +112,8 @@ struct BounceLabels : TransparentWidget {
         nvgFontFaceId(args.vg,font->handle);
         nvgTextAlign(args.vg,NVG_ALIGN_CENTER|NVG_ALIGN_MIDDLE);
         nvgFillColor(args.vg,nvgRGB(25,25,25));
-        nvgFontSize(args.vg,15);
-        nvgText(args.vg,45,20,"bounce",nullptr);
+        nvgFontSize(args.vg,13);
+        nvgText(args.vg,45,29,"bounce",nullptr);  // low: space below the screws
         nvgFontSize(args.vg,10);
         const char* labels[]={"SPEED","INITIAL","S&H","RESET","X"};
         const float ys[]={107,170,222,274,326};
@@ -172,7 +173,8 @@ struct BounceWidget : ModuleWidget {
         addLed(true,Bounce::X,348,green);
         auto labels=new BounceLabels; labels->box.size=box.size; addChild(labels);
         auto display=new BounceDisplay; display->module=module;
-        display->box.pos=Vec(10,40); display->box.size=Vec(70,38); addChild(display);
+        display->box.pos=Vec(10,48); display->box.size=Vec(70,38); addChild(display);
+        epAddScrews(this);
     }
     void appendContextMenu(Menu* menu) override {
         auto* m=dynamic_cast<Bounce*>(module); if(!m) return;

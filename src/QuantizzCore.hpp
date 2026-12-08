@@ -48,23 +48,49 @@ static const char* const roots[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "
 inline int scaleIndex(int i) { return std::max(0, std::min(scaleCount - 1, i)); }
 inline int rootIndex(int i) { return std::max(0, std::min(11, i)); }
 inline bool compatible(int a, int b) { return scales[scaleIndex(a)].count == scales[scaleIndex(b)].count; }
-inline int effectiveTarget(int target, int source, bool convertMode) {
-    source = scaleIndex(source); target = scaleIndex(target);
-    return convertMode && !compatible(target, source) ? source : target;
+
+// Custom scale. A set of notes is 12 bits: bit i is the note i semitones above the root.
+// On a SCALE knob, the position after the last scale is the custom scale.
+static const int customIndex = scaleCount;
+static const int allNotes = 0xFFF;
+inline int maskOf(const Scale& s) {
+    int mask = 0;
+    for (int d = 0; d < s.count; ++d) mask |= 1 << (s.notes[d] % 12);
+    return mask;
 }
-// Find the next selectable target in the direction of knob movement.
-inline int selectableTarget(int requested, int current, int source, bool convertMode) {
-    requested = scaleIndex(requested);
-    current = effectiveTarget(current, source, convertMode);
-    if (!convertMode || compatible(requested, source)) return requested;
+inline int maskCount(int mask) {
+    int count = 0;
+    for (int i = 0; i < 12; ++i) count += (mask >> i) & 1;
+    return count;
+}
+// The notes are in ascending order. Degree 1 is the first note at or above the root.
+inline Scale scaleFromMask(int mask) {
+    Scale s = {"Custom", 0, {}};
+    for (int i = 0; i < 12; ++i) if ((mask >> i) & 1) s.notes[s.count++] = i;
+    return s;
+}
+// Index of the scale that has exactly these notes. -1 if there is none.
+inline int matchScale(int mask) {
+    for (int i = 0; i < scaleCount; ++i) if (maskOf(scales[i]) == (mask & allNotes)) return i;
+    return -1;
+}
+// Number of notes at a position of a SCALE knob. The custom scale has `customCount` notes.
+inline int noteCount(int index, int customCount) {
+    return index >= customIndex ? customCount : scales[std::max(0, index)].count;
+}
+// Position for a target SCALE knob that must have `required` notes. If `requested` does not agree,
+// this is the next position that agrees, in the direction of knob movement. If there is none, it is `current`.
+inline int selectableTarget(int requested, int current, int required, int customCount) {
+    requested = std::max(0, std::min(customIndex, requested));
+    if (noteCount(requested, customCount) == required) return requested;
     int direction = requested >= current ? 1 : -1;
-    for (int i = requested; i >= 0 && i < scaleCount; i += direction)
-        if (compatible(i, source)) return i;
+    for (int i = requested; i >= 0 && i <= customIndex; i += direction)
+        if (noteCount(i, customCount) == required) return i;
     return current;
 }
-inline float quantize(float volts, int root, int scale) {
+
+inline float quantize(float volts, int root, const Scale& s) {
     if (!std::isfinite(volts)) return 0.f;
-    const Scale& s = scales[scaleIndex(scale)];
     double pitch = double(volts) * 12.;
     root = rootIndex(root);
     double octave = std::floor((pitch - root) / 12.);
@@ -79,40 +105,41 @@ inline float quantize(float volts, int root, int scale) {
     }
     return float(best / 12.);
 }
+inline float quantize(float volts, int root, int scale) { return quantize(volts, root, scales[scaleIndex(scale)]); }
 // Return the scale degree only for an already tuned scale note.
-inline int degreeIndex(float volts, int root, int scale) {
+inline int degreeIndex(float volts, int root, const Scale& s) {
     if (!std::isfinite(volts)) return -1;
     double relative = double(volts) * 12. - rootIndex(root);
     double note = std::round(relative);
     if (std::abs(relative - note) > 0.001) return -1;
     int pc = int(std::fmod(note, 12.));
     if (pc < 0) pc += 12;
-    const Scale& s = scales[scaleIndex(scale)];
     for (int d = 0; d < s.count; ++d) if (s.notes[d] == pc) return d;
     return -1;
 }
+inline int degreeIndex(float volts, int root, int scale) { return degreeIndex(volts, root, scales[scaleIndex(scale)]); }
 inline int transposeSteps(float knob, float cv) {
     if (!std::isfinite(knob)) knob = 0.f;
     if (!std::isfinite(cv)) cv = 0.f;
     double sum = std::round(double(knob)) + std::round(double(cv));
     return int(std::max(-7., std::min(7., sum)));
 }
-inline float transpose(float volts, int root, int scale, int steps) {
+inline float transpose(float volts, int root, const Scale& s, int steps) {
     if (!std::isfinite(volts)) return 0.f;
     steps = std::max(-7, std::min(7, steps));
     if (steps == 0) return volts;
-    int degree = degreeIndex(volts, root, scale);
+    int degree = degreeIndex(volts, root, s);
     if (degree < 0) return volts;
-    const Scale& s = scales[scaleIndex(scale)];
     int shifted = degree + steps;
     int newDegree = (shifted % s.count + s.count) % s.count;
     int octaves = (shifted - newDegree) / s.count;
     int interval = s.notes[newDegree] - s.notes[degree] + 12 * octaves;
     return float(double(volts) + interval / 12.);
 }
-inline float convert(float volts, int sourceRoot, int sourceScale, int targetRoot, int targetScale) {
+inline float transpose(float volts, int root, int scale, int steps) { return transpose(volts, root, scales[scaleIndex(scale)], steps); }
+inline float convert(float volts, int sourceRoot, const Scale& source, int targetRoot, const Scale& target) {
     if (!std::isfinite(volts)) return 0.f;
-    if (!compatible(sourceScale, targetScale)) return volts;
+    if (source.count != target.count) return volts;
     sourceRoot = rootIndex(sourceRoot); targetRoot = rootIndex(targetRoot);
     double relative = double(volts) * 12. - sourceRoot;
     double note = std::round(relative);
@@ -120,8 +147,6 @@ inline float convert(float volts, int sourceRoot, int sourceScale, int targetRoo
     if (std::abs(relative - note) > 0.001) return volts;
     int pitchClass = int(std::fmod(note, 12.));
     if (pitchClass < 0) pitchClass += 12;
-    const Scale& source = scales[scaleIndex(sourceScale)];
-    const Scale& target = scales[scaleIndex(targetScale)];
     for (int degree = 0; degree < source.count; ++degree) {
         if (source.notes[degree] == pitchClass) {
             // Add the degree-specific interval; never snap or requantize the voltage.
@@ -130,5 +155,8 @@ inline float convert(float volts, int sourceRoot, int sourceScale, int targetRoo
         }
     }
     return volts;
+}
+inline float convert(float volts, int sourceRoot, int sourceScale, int targetRoot, int targetScale) {
+    return convert(volts, sourceRoot, scales[scaleIndex(sourceScale)], targetRoot, scales[scaleIndex(targetScale)]);
 }
 } // namespace quantizz
