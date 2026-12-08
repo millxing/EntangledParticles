@@ -95,6 +95,39 @@ static const NVGcolor EP_LCD_GREEN = nvgRGB(143, 227, 160);
 static const NVGcolor EP_LCD_DIM = nvgRGB(128, 136, 131);
 static const NVGcolor EP_LCD_BACK = nvgRGB(15, 19, 17);
 
+// The two parts of a text switch (a small LCD that shows a setting as text). A switch that is not
+// an EpTextSwitch can use them to get the same look.
+static inline void epDrawTextSwitchBody(NVGcontext* vg, math::Vec size) {
+	nvgBeginPath(vg);
+	nvgRoundedRect(vg, 0, 0, size.x, size.y, 3);
+	nvgFillColor(vg, EP_LCD_BACK);
+	nvgFill(vg);
+	nvgStrokeColor(vg, nvgRGB(136, 136, 136));
+	nvgStrokeWidth(vg, 0.8f);
+	nvgStroke(vg);
+}
+
+// The text, and one mark for each setting. The bright mark is the setting in use (`current`).
+// With `current` at -1, no mark is bright.
+static inline void epDrawTextSwitchText(NVGcontext* vg, math::Vec size, const char* text, int markCount, int current) {
+	std::shared_ptr<window::Font> font = epFont();
+	if (!font)
+		return;
+	nvgFontFaceId(vg, font->handle);
+	nvgFontSize(vg, 10);
+	nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+	nvgFillColor(vg, EP_LCD_GREEN);
+	nvgText(vg, size.x / 2.f, 8.f, text, nullptr);
+	float markWidth = 7.f;
+	float left = size.x / 2.f - (markCount * markWidth + (markCount - 1) * 3.f) / 2.f;
+	for (int i = 0; i < markCount; ++i) {
+		nvgBeginPath(vg);
+		nvgRect(vg, left + i * (markWidth + 3.f), 15.f, markWidth, 1.6f);
+		nvgFillColor(vg, i == current ? EP_LCD_GREEN : nvgRGB(52, 66, 58));
+		nvgFill(vg);
+	}
+}
+
 // Switch that shows its setting as text, as a small LCD. Click it to go to the next setting.
 // A module makes a subclass that sets `labels` and `labelCount` (and the size, if 66 x 20 is not correct).
 struct EpTextSwitch : app::Switch {
@@ -113,34 +146,13 @@ struct EpTextSwitch : app::Switch {
 	}
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawTextSwitchBody(args.vg, box.size);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
-		std::shared_ptr<window::Font> font = epFont();
-		if (layer == 1 && font && labels) {
-			NVGcontext* vg = args.vg;
+		if (layer == 1 && labels) {
 			int current = index();
-			nvgFontFaceId(vg, font->handle);
-			nvgFontSize(vg, 10);
-			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, EP_LCD_GREEN);
-			nvgText(vg, box.size.x / 2.f, 8.f, labels[current], nullptr);
-			// One mark for each setting. The bright mark is the setting in use.
-			float markWidth = 7.f;
-			float left = box.size.x / 2.f - (labelCount * markWidth + (labelCount - 1) * 3.f) / 2.f;
-			for (int i = 0; i < labelCount; ++i) {
-				nvgBeginPath(vg);
-				nvgRect(vg, left + i * (markWidth + 3.f), 15.f, markWidth, 1.6f);
-				nvgFillColor(vg, i == current ? EP_LCD_GREEN : nvgRGB(52, 66, 58));
-				nvgFill(vg);
-			}
+			epDrawTextSwitchText(args.vg, box.size, labels[current], labelCount, current);
 		}
 		Widget::drawLayer(args, layer);
 	}

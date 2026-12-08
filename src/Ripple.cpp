@@ -78,6 +78,13 @@ struct RippleElement {
 	}
 };
 
+// Ripple: polyphonic formant oscillator. A sine fundamental and two formants (A and B). A formant
+// is a burst of ripples that starts again in each cycle of the fundamental and decays.
+//
+// The names in the code are older than the names on the panel:
+//   panel FORMANT A / B = element    panel FREQ = RATIO      panel RING = DAMP
+//   panel CHIRP = WARP               panel WAVE = SHAPE      panel BALANCE = MIX_AB (input BALANCE)
+//   panel BLEND = MIX_FUND (input BLEND)                     panel ENV A / B = IMP_A / IMP_B
 struct Ripple : Module {
 	enum ParamId {
 		PITCH, OCTAVE, PITCH_FM, GLOBAL_FM, MIX_AB, MIX_FUND,
@@ -124,30 +131,30 @@ struct Ripple : Module {
 		configParam(GLOBAL_FM, 0, 1, 0, "Global FM depth", "%", 0, 100);
 		configSwitch(PITCH_MODE, 0, 1, 1, "Pitch FM mode", {"Exponential", "Linear through-zero"});
 		configSwitch(GLOBAL_MODE, 0, 1, 1, "Global FM mode", {"Exponential", "Linear through-zero"});
-		configParam(MIX_AB, 0, 1, 0.5f, "Element balance (A to B)", "%", 0, 100);
-		configParam(MIX_FUND, 0, 1, 0.5f, "Fundamental to elements", "%", 0, 100);
+		configParam(MIX_AB, 0, 1, 0.5f, "Balance (formant A to formant B)", "%", 0, 100);
+		configParam(MIX_FUND, 0, 1, 0.5f, "Blend (fundamental to formants)", "%", 0, 100);
 		configInput(VOCT, "Pitch (1 V/oct)");
 		configInput(PFM, "Pitch FM");
 		configInput(GFM, "Global FM");
-		configInput(BALANCE, "Element balance CV");
-		configInput(BLEND, "Fundamental to elements CV");
+		configInput(BALANCE, "Balance CV");
+		configInput(BLEND, "Blend CV");
 		for (int i = 0; i < 2; ++i) {
-			std::string name = i ? "B " : "A ";
-			configParam(RATIO_A+i, 0, 1, i ? 0.42f : 0.28f, name+"ratio");
-			configParam(DAMP_A+i, 0, 1, 0.58f, name+"decay length");
-			configParam(WARP_A+i, -1, 1, 0, name+"warp");
-			configParam(DEPTH_A+i, 0, 1, 1, name+"ratio CV depth", "%", 0, 100);
+			std::string name = i ? "Formant B " : "Formant A ";
+			configParam(RATIO_A+i, 0, 1, i ? 0.42f : 0.28f, name+"frequency");
+			configParam(DAMP_A+i, 0, 1, 0.58f, name+"ring (decay length)");
+			configParam(WARP_A+i, -1, 1, 0, name+"chirp");
+			configParam(DEPTH_A+i, 0, 1, 1, name+"frequency CV depth", "%", 0, 100);
 			// Full depth is the default: patches made before these controls sound the same.
-			configParam(DAMP_DEPTH_A+i, 0, 1, 1, name+"damp CV depth", "%", 0, 100);
-			configParam(WARP_DEPTH_A+i, 0, 1, 1, name+"warp CV depth", "%", 0, 100);
-			configSwitch(TRACK_R_A+i, 0, 1, 1, name+"ratio tracking", {"Fixed", "Track pitch"});
-			configSwitch(TRACK_D_A+i, 0, 1, 1, name+"decay tracking", {"Fixed", "Track pitch"});
-			configSwitch(SHAPE_A+i, 0, 1, 0, name+"shape", {"Sine", "Square"});
-			configInput(RATIO_CV+i, name+"ratio CV");
-			configInput(DAMP_CV+i, name+"damp CV");
-			configInput(WARP_CV+i, name+"warp CV");
-			configOutput(RAW_A+i, name+"raw ripple");
-			configOutput(IMP_A+i, name+"decay impulse");
+			configParam(DAMP_DEPTH_A+i, 0, 1, 1, name+"ring CV depth", "%", 0, 100);
+			configParam(WARP_DEPTH_A+i, 0, 1, 1, name+"chirp CV depth", "%", 0, 100);
+			configSwitch(TRACK_R_A+i, 0, 1, 1, name+"frequency tracking", {"Fixed", "Track pitch"});
+			configSwitch(TRACK_D_A+i, 0, 1, 1, name+"ring tracking", {"Fixed", "Track pitch"});
+			configSwitch(SHAPE_A+i, 0, 1, 0, name+"wave", {"Sine", "Square"});
+			configInput(RATIO_CV+i, name+"frequency CV");
+			configInput(DAMP_CV+i, name+"ring CV");
+			configInput(WARP_CV+i, name+"chirp CV");
+			configOutput(RAW_A+i, name+"output (before the envelope)");
+			configOutput(IMP_A+i, name+"envelope");
 		}
 		configOutput(MAIN, "Main mix");
 		configOutput(FUND, "Fundamental sine");
@@ -466,13 +473,13 @@ struct RipplePanel : TransparentWidget {
 		if (module) hz[0] = module->readout[0].load(std::memory_order_relaxed);
 		nvgFontFaceId(vg, font->handle);
 		char text[32];
-		// Element displays: ripple frequency and the shape of one burst.
+		// Formant displays: ripple frequency and the shape of one burst.
 		for (int i = 0; i < 2; ++i) {
 			float left = groupX[i ? 2 : 0], width = groupWidth[i ? 2 : 0];
 			nvgFontSize(vg, 8);
 			nvgFillColor(vg, EP_LCD_DIM);
 			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-			nvgText(vg, left + 7, lcdTop + 9, i ? "B FORMANT" : "A FORMANT", nullptr);
+			nvgText(vg, left + 7, lcdTop + 9, i ? "FORMANT B" : "FORMANT A", nullptr);
 			formatHz(text, sizeof(text), hz[i+1]);
 			nvgFontSize(vg, 9);
 			nvgFillColor(vg, EP_LCD_GREEN);
@@ -546,12 +553,12 @@ struct RippleWidget : ModuleWidget {
 
 		for (int i = 0; i < 2; ++i) {
 			float x0 = elementX[i];
-			label(x0 + columnStep, headerY, i ? "ELEMENT B" : "ELEMENT A");
+			label(x0 + columnStep, headerY, i ? "FORMANT B" : "FORMANT A");
 			int knobs[] = {S::RATIO_A+i, S::DAMP_A+i, S::WARP_A+i};
 			int switches[] = {S::TRACK_R_A+i, S::TRACK_D_A+i, S::SHAPE_A+i};
 			int depths[] = {S::DEPTH_A+i, S::DAMP_DEPTH_A+i, S::WARP_DEPTH_A+i};
 			int cvs[] = {S::RATIO_CV+i, S::DAMP_CV+i, S::WARP_CV+i};
-			const char* names[] = {"RATIO", "DAMP", "WARP"};
+			const char* names[] = {"FREQ", "RING", "CHIRP"};
 			for (int k = 0; k < 3; ++k) {
 				float x = x0 + k * columnStep;
 				label(x, knobLabelY, names[k]);
@@ -560,7 +567,7 @@ struct RippleWidget : ModuleWidget {
 				cvStrip(x, depths[k], cvs[k]);
 			}
 			label(x0 + 0.5f * columnStep, switchLabelY, "TRACKING", 8);
-			label(x0 + 2 * columnStep, switchLabelY, "SHAPE", 8);
+			label(x0 + 2 * columnStep, switchLabelY, "WAVE", 8);
 		}
 
 		label(centreX + 0.5f * columnStep, headerY, "FUNDAMENTAL");
@@ -580,9 +587,9 @@ struct RippleWidget : ModuleWidget {
 		float mixJackX[] = {elementX[0] + 2 * columnStep, elementX[1]};
 		// Each label is at the outer side of its CV jack: name, and "CV" below it.
 		const float labelGap = 10.f;
-		label(mixJackX[0] - 13 - labelGap, mixY - 5, "A/B MIX", 9, NVG_ALIGN_RIGHT);
+		label(mixJackX[0] - 13 - labelGap, mixY - 5, "BALANCE", 9, NVG_ALIGN_RIGHT);
 		label(mixJackX[0] - 13 - labelGap, mixY + 7, "CV", 8, NVG_ALIGN_RIGHT);
-		label(mixJackX[1] + 13 + labelGap, mixY - 5, "FUND/ELEM", 9, NVG_ALIGN_LEFT);
+		label(mixJackX[1] + 13 + labelGap, mixY - 5, "BLEND", 9, NVG_ALIGN_LEFT);
 		label(mixJackX[1] + 13 + labelGap, mixY + 7, "CV", 8, NVG_ALIGN_LEFT);
 		addParam(createParamCentered<RippleModKnob>(Vec(mixKnobX[0], mixY), m, S::MIX_AB));
 		addParam(createParamCentered<RippleModKnob>(Vec(mixKnobX[1], mixY), m, S::MIX_FUND));
@@ -593,14 +600,14 @@ struct RippleWidget : ModuleWidget {
 		plate->lines.push_back({mixKnobX[1] + 19, mixJackX[1] - 15, mixY});
 
 		// Bottom row: pitch input at the left, then the outputs on dark boxes.
-		// The A outputs are below element A and the B outputs are below element B.
+		// The A outputs are below formant A and the B outputs are below formant B.
 		label(elementX[0], outLabelY, "V/OCT");
 		addInput(createInputCentered<EpInputJack>(Vec(elementX[0], outY), m, S::VOCT));
 		struct Out { int id; float x; const char* name; };
 		const Out outs[] = {
-			{S::RAW_A, elementX[0] + columnStep, "A OUT"}, {S::IMP_A, elementX[0] + 2 * columnStep, "IMP A"},
+			{S::RAW_A, elementX[0] + columnStep, "A OUT"}, {S::IMP_A, elementX[0] + 2 * columnStep, "ENV A"},
 			{S::MAIN, centreX + 0.5f * columnStep, "MAIN"},
-			{S::RAW_B, elementX[1], "B OUT"}, {S::IMP_B, elementX[1] + columnStep, "IMP B"},
+			{S::RAW_B, elementX[1], "B OUT"}, {S::IMP_B, elementX[1] + columnStep, "ENV B"},
 			{S::FUND, elementX[1] + 2 * columnStep, "FUND"},
 		};
 		float boxTop = outLabelY - 9, boxHeight = outY + 19 - boxTop;

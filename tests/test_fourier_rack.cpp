@@ -101,8 +101,6 @@ static void testDefault() {
 	CHECK(closeTo(peak(fund), 3.f, 0.01f));
 	CHECK(closeTo(frequency(fund, 48000.f), fourier::C4, 0.5f));
 	CHECK(h.m.shownVoices == 1);
-	CHECK(h.m.lights[Fourier::VOICES_LIGHT + 1].getBrightness() == 1.f);  // green
-	CHECK(h.m.lights[Fourier::VOICES_LIGHT + 0].getBrightness() == 0.f);
 	CHECK(!h.m.modulated[Fourier::PARTIALS_PARAM]);
 }
 
@@ -135,8 +133,6 @@ static void testVoicesButton() {
 	CHECK(h.m.voiceMode == 1);
 	h.run(64);
 	CHECK(h.m.shownVoices == 3);
-	CHECK(h.m.lights[Fourier::VOICES_LIGHT + 0].getBrightness() == 1.f);  // orange
-	CHECK(h.m.lights[Fourier::VOICES_LIGHT + 1].getBrightness() > 0.3f);
 	h.press();
 	h.run(64);
 	CHECK(h.m.shownVoices == 5);

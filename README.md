@@ -74,7 +74,7 @@ Entangled Particles is not in the VCV Library.
 | [Quantizz Convert](#quantizz-convert) | 8&nbsp;HP | Expander. Converts notes from one scale to a different scale. | Same as Quantizz |
 | **Sound** | | | |
 | [Fourier](#fourier) | 24&nbsp;HP | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
-| [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator with two decaying elements. | Up to 16 voices |
+| [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator: a sine wave with two decaying formants. | Up to 16 voices |
 | [Growl](#growl) | 8&nbsp;HP | Distortion. One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
 | **Tools** | | | |
 | [Loupe](#loupe) | 3&nbsp;HP | Shows the module below the mouse pointer at a larger size. | – |
@@ -1227,15 +1227,15 @@ The full manual is in [docs/FOURIER_MANUAL.md](docs/FOURIER_MANUAL.md). It also 
 
 ### Basic use
 
-1. Connect `ODD` (or `EVEN`) to your mixer. With the default settings, you hear a sawtooth wave at C4.
+1. Connect `OUT A` (or `OUT B`) to your mixer. With the default settings, you hear a sawtooth wave at C4.
 2. Connect a pitch voltage (1 V/oct) to `V/OCT`.
 3. Turn `PARTIALS` down to make the sound darker. At the minimum you hear only a sine wave.
-4. Turn `DENSITY` up. At the maximum, the sawtooth becomes a square wave.
-5. Turn `TENSION` away from the centre to make metallic (up) or noisy (down) sounds.
+4. Turn `NOTCHES` up. At the maximum, the sawtooth becomes a square wave.
+5. Turn `STRETCH` away from the centre to make metallic (up) or noisy (down) sounds.
 
 ### Display
 
-The top line shows the frequency of voice 1, and the values in use (knob + CV): `P` partials, `V` voices, `T` tension, `BANK` bank length, and `F` harmonic factor.
+The top line shows the frequency of voice 1, and the values in use (knob + CV): `P` partials, `U` unison voices, `STR` stretch, `SPLIT` the size of the groups, and `MULT` the multiplier.
 
 The bars show the spectrum of voice 1 in 12 bands of about 0.8 octave each. The number below a bar is the centre of its band in Hz. Each segment is 6 dB, and the top segment is the level of a 5 V sine wave. The colour goes from blue (quiet) to red (loud). The bars do not show the effect of FM.
 
@@ -1245,31 +1245,31 @@ The bars show the spectrum of voice 1 in 12 bands of about 0.8 octave each. The 
 |---|---|---|
 | `COARSE` | ±5 octaves | Frequency. The centre is C4 (261.6 Hz). |
 | `FINE` | ±100 cents | Fine tuning. |
-| `PARTIALS` | 1 to 512 | Number of partials in each voice. Partials above 21 kHz are not made, so at high pitches fewer partials play. The last partial fades in, so a CV gives a smooth change. You cannot turn off the fundamental. But `FUND` (sine) has the same phase as the fundamental in `ODD` and `EVEN`, so you can remove it with a patch: mix `FUND` in with inverted polarity, at the level that cancels it. |
+| `PARTIALS` | 1 to 512 | Number of partials in each voice. Partials above 21 kHz are not made, so at high pitches fewer partials play. The last partial fades in, so a CV gives a smooth change. You cannot turn off the fundamental. But `FUND` (sine) has the same phase as the fundamental in `OUT A` and `OUT B`, so you can remove it with a patch: mix `FUND` in with inverted polarity, at the level that cancels it. |
 | `TILT` | −100 % to +100 % | How fast the level falls for higher partials. Partial k has the level 1/k^γ. −100 %: γ = 3 (dull). 0 %: γ = 1 (sawtooth). +100 %: γ = 0 (all partials at the same level, very bright). |
-| `TENSION` | −100 % to +100 % | 0 % (the centre has a small dead zone): partials at exact multiples of the fundamental. Up: partials spread apart (a metallic, bell sound). Down: partials come nearer together (a dense, noisy cluster). Near −100 % the series turns back and some partials go below the fundamental. |
-| `DENSITY` | 0 to 256 notches | Number of notches of the comb across the 512 partials. 0: no comb. 256: every even partial is removed. |
-| `WARP` | 0 to 100 % | 0: the notches have equal distances. Up: the notches come nearer together at the bottom of the spectrum (a phaser effect). |
-| `PEAKING` | 0 to 100 % | Shape of the comb. 0: narrow notches. 100 %: wide notches with narrow, resonant peaks. |
-| `BANK` | −8 to +8 | Splits the partials between `ODD` and `EVEN`. See "Banks" below. |
-| `FACTOR` | 1:8 to x8 | Multiplies the frequencies of the partials of one bank (not the fundamental). See "Banks" below. |
-| `SPREAD` | 0 to 100 % | Detune of the unison voices: 0 to 12 semitones. The start of the travel gives slow beating, the end gives intervals. Voices 2 and 4 go down, voices 3 and 5 go up. With 5 voices, voices 2 and 3 get half the detune. |
+| `STRETCH` | −100 % to +100 % | 0 % (the centre has a small dead zone): partials at exact multiples of the fundamental. Up: partials spread apart (a metallic, bell sound). Down: partials come nearer together (a dense, noisy cluster). Near −100 % the series turns back and some partials go below the fundamental. |
+| `NOTCHES` | 0 to 256 notches | Number of notches of the comb across the 512 partials. 0: no comb. 256: every even partial is removed. |
+| `SKEW` | 0 to 100 % | 0: the notches have equal distances. Up: the notches come nearer together at the bottom of the spectrum (a phaser effect). |
+| `RES` | 0 to 100 % | Shape of the comb. 0: narrow notches. 100 %: wide notches with narrow, resonant peaks. |
+| `SPLIT` | −8 to +8 | Splits the partials between `OUT A` and `OUT B`. See "Split" below. |
+| `MULT` | 1:8 to x8 | Multiplies the frequencies of the partials of one output (not the fundamental). See "Split" below. |
+| `DETUNE` | 0 to 100 % | Detune of the unison voices: 0 to 12 semitones. The start of the travel gives slow beating, the end gives intervals. Voices 2 and 4 go down, voices 3 and 5 go up. With 5 voices, voices 2 and 3 get half the detune. |
 | `EXP FM` | 0 to 100 % | Depth of the `EXP` input. At 100 %, 1 V changes the pitch by one octave. |
 | `LIN FM` | 0 to 100 % | Depth of the `LIN` input. At 100 %, 1 V changes the frequency by 100 % of the fundamental. |
-| `DENS CV`, `WARP CV` | 0 to 100 % | Depth of the `DENS` and `WARP` inputs. Default: 100 %. |
+| `NOTCH CV`, `SKEW CV` | 0 to 100 % | Depth of the `NOTCHES` and `SKEW` inputs. Default: 100 %. |
 
-The `VOICES` button selects 1, 3, or 5 voices (green, orange, red light). A push also restarts all the sine waves at phase 0 (see "Phase" below).
+The `UNISON` switch selects 1, 3, or 5 voices. Click it to go to the next setting. It shows the number of voices in use, and the marks below the number show the setting. A click also restarts all the sine waves at phase 0 (see "Phase" below).
 
-### Banks
+### Split
 
-When `BANK` is 0, `ODD` and `EVEN` give the same signal with all the partials.
+When `SPLIT` is 0, `OUT A` and `OUT B` give the same signal with all the partials.
 
-When `BANK` is not 0, the partials from partial 2 up go in groups. The size of a group is the value of `BANK` (without the sign). The groups go to `EVEN` and `ODD` in turn. The fundamental is on both outputs. Examples:
+When `SPLIT` is not 0, the partials from partial 2 up go in groups. The size of a group is the value of `SPLIT` (without the sign). The groups go to `OUT B` and `OUT A` in turn. The fundamental is on both outputs. Examples:
 
-- `BANK` 1: `ODD` has partials 1, 3, 5, 7 ... and `EVEN` has partials 1, 2, 4, 6 ...
-- `BANK` 3: `ODD` has partials 1, 5, 6, 7, 11, 12, 13 ... and `EVEN` has partials 1, 2, 3, 4, 8, 9, 10 ...
+- `SPLIT` 1: `OUT A` has partials 1, 3, 5, 7 ... and `OUT B` has partials 1, 2, 4, 6 ...
+- `SPLIT` 3: `OUT A` has partials 1, 5, 6, 7, 11, 12, 13 ... and `OUT B` has partials 1, 2, 3, 4, 8, 9, 10 ...
 
-`FACTOR` changes the frequencies of one bank. When `BANK` is positive, it changes `EVEN`. When `BANK` is negative, it changes `ODD`. When `BANK` is 0, it changes all partials. For example, with `BANK` 3 and `FACTOR` x2, the partials of `EVEN` (but not the fundamental) are at twice their frequency.
+`MULT` changes the frequencies of the partials of one output. When `SPLIT` is positive, it changes `OUT B`. When `SPLIT` is negative, it changes `OUT A`. When `SPLIT` is 0, it changes all partials. For example, with `SPLIT` 3 and `MULT` x2, the partials of `OUT B` (but not the fundamental) are at twice their frequency.
 
 ### Inputs and outputs
 
@@ -1278,10 +1278,10 @@ When `BANK` is not 0, the partials from partial 2 up go in groups. The size of a
 | `V/OCT` | Pitch, 1 V/oct (−5 V to +10 V). |
 | `EXP` | Exponential FM. Its depth is the `EXP FM` knob. |
 | `LIN` | Linear FM, through zero: when the frequency goes below zero, the waveforms turn backwards. The input is AC-coupled (below 20 Hz is removed), so use it with audio signals. Its depth is the `LIN FM` knob. Turn the knob to 0 when you do not use FM. |
-| `CHORD` | Polyphonic, 1 to 5 channels. Each channel sets the pitch of one voice relative to the module pitch, in semitones (1 V/oct, rounded to the nearest semitone). Channel 1 is voice 1. While a cable is connected, the number of channels sets the number of voices, and the `VOICES` button has no effect on it. `SPREAD` still detunes the voices. |
+| `CHORD` | Polyphonic, 1 to 5 channels. Each channel sets the pitch of one voice relative to the module pitch, in semitones (1 V/oct, rounded to the nearest semitone). Channel 1 is voice 1. While a cable is connected, the number of channels sets the number of voices, and the `UNISON` switch has no effect on it. The switch shows the number of voices of the cable, and no mark is bright. `DETUNE` still detunes the voices. |
 | `SYNC` | A trigger restarts all the sine waves at phase 0. |
-| `SPRD`, `PART`, `TILT`, `TENS`, `BANK`, `FACT`, `DENS`, `WARP`, `PEAK` | CV for the knob with the same name. The voltage adds to the knob: 10 V moves the value through the full range of the knob. |
-| `ODD`, `EVEN` | The two outputs (see "Banks"). About ±4.5 V for a sawtooth. |
+| `DETUNE`, `PART`, `TILT`, `STRETCH`, `SPLIT`, `MULT`, `NOTCHES`, `SKEW`, `RES` | CV for the knob with the same name. The voltage adds to the knob: 10 V moves the value through the full range of the knob. |
+| `OUT A`, `OUT B` | The two outputs (see "Split"). About ±4.5 V for a sawtooth. |
 | `FUND` | The fundamental of voice 1, ±3 V: a sine wave, or a square wave (right-click menu). Use it to sync other oscillators. |
 
 All inputs are monophonic, except `CHORD`. The outputs are monophonic.
@@ -1294,11 +1294,11 @@ A sum of many sine waves can be much louder than one sine wave. Fourier keeps th
 
 ### Phase
 
-When `TENSION` is not at the centre, the partials are not at exact multiples of the fundamental, so their phases move apart. When you return `TENSION` to the centre, the waveform does not return to its first shape. To get the first shape again, push `VOICES` (three times to keep the same number of voices), send a trigger to `SYNC`, or use **Resync phases** in the right-click menu. A resync can make a small click.
+When `STRETCH` is not at the centre, the partials are not at exact multiples of the fundamental, so their phases move apart. When you return `STRETCH` to the centre, the waveform does not return to its first shape. To get the first shape again, click `UNISON` (three times to keep the same number of voices), send a trigger to `SYNC`, or use **Resync phases** in the right-click menu. A resync can make a small click.
 
 ### Right-click menu
 
-- **Voices (when CHORD has no cable)**: 1, 3, or 5. This is the same as the `VOICES` button, but it does not restart the phases.
+- **Unison voices (when CHORD has no cable)**: 1, 3, or 5. This is the same as the `UNISON` switch, but it does not restart the phases.
 - **FUND output**: sine or square wave.
 - **Resync phases**: restarts all the sine waves at phase 0.
 
@@ -1314,9 +1314,9 @@ With 5 voices and 512 partials at a low pitch, Fourier uses about 9 % of one CPU
 
 <p align="center"><img src="docs/screenshots/Ripple.png" alt="Ripple panel" height="420"></p>
 
-<p align="center"><b>Formant oscillator with two decaying elements</b><br><sub>26 HP · Up to 16 voices</sub></p>
+<p align="center"><b>Formant oscillator with two decaying formants</b><br><sub>26 HP · Up to 16 voices</sub></p>
 
-Ripple is a polyphonic formant oscillator (26 HP). Two elements (A and B) add decaying ripples to a sine wave, and the frequency of the ripples makes the formants.
+Ripple is a polyphonic formant oscillator (26 HP). It adds two formants (A and B) to a sine wave. Each formant is a burst of ripples that starts again in each cycle of the sine wave and then decays. `FREQ` sets the frequency of the ripples.
 
 **Credit:** Ripple is inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/), a hardware formant oscillator. The design follows the published Sofia manual. Ripple is not a copy: the code and the control curves are new, so the sound is similar but not the same. Ripple is not connected with or endorsed by XAOC Devices.
 
@@ -1329,19 +1329,19 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also ha
 ### Basic use
 
 1. Connect a pitch sequence to `V/OCT`. Connect `MAIN` to a VCA and monitor its output.
-2. Turn `FUND/ELEM` clockwise to hear the ripples. Turn `A/B MIX` left to isolate A.
-3. Sweep A’s `RATIO` to move its formant. Turn `DAMP` clockwise to make each burst last longer. Turn `WARP` away from center to change the ripple spacing within each burst.
-4. Click the switch below A’s ratio knob to select `FIXED`. Play different notes. The ripple frequency now stays in place as the fundamental moves.
-5. For a self-patch, connect `IMP B` to the jack at the bottom of A’s `RATIO` column. Start with the small knob above that jack at zero and raise it slowly.
+2. Turn `BLEND` clockwise to hear the ripples. Turn `BALANCE` left to isolate A.
+3. Sweep A’s `FREQ` to move its formant. Turn `RING` clockwise to make each burst last longer. Turn `CHIRP` away from center to change the ripple spacing within each burst.
+4. Click the switch below A’s `FREQ` knob to select `FIXED`. Play different notes. The ripple frequency now stays in place as the fundamental moves.
+5. For a self-patch, connect `ENV B` to the jack at the bottom of A’s `FREQ` column. Start with the small knob above that jack at zero and raise it slowly.
 
 ### Controls and signals
 
 - Each column is one control: large knob, mode switch, CV depth knob, CV jack. The depth knob and its jack are together in one light strip. The voltage at the jack adds to the large knob at the top of the same column.
 - The `PITCH FM` and `GLOBAL FM` columns each have a mode switch, a depth knob and a jack. New modules default to linear through-zero FM (TZ). At full depth with one FM input in use, −1 V stops the fundamental and −2 V reverses it at the original speed. Select EXP for exponential FM. Older patches load in EXP mode.
-- Each element has separate ratio and decay tracking switches. In `TRACK`, pitch CV and pitch FM scale the selected property with pitch. In `FIXED`, the reference is middle C. Global FM changes the rate at which bursts repeat while keeping the ripple frequency and decay time fixed.
-- The `A FORMANT` and `B FORMANT` displays draw one burst of each element and show its nominal frequency. The `FUNDAMENTAL` display shows the frequency and the nearest note. Warp changes the instantaneous ripple frequency over the cycle. At high settings, the model rolls off ripples near the audio bandwidth limit.
-- `MAIN` mixes a mildly saturated fundamental with the two decaying ripples. `FUND` provides the pure sine. `A OUT` and `B OUT` provide the ripples before decay. These four outputs have a ±5 V range. `IMP A` and `IMP B` provide the decay envelopes from 0 to +8 V.
-- Mix inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. The ratio, damp and warp depth knobs are at full depth by default. A blue arc on a ripple or mix knob shows the value after modulation.
+- Each formant has separate tracking switches for `FREQ` and `RING`. In `TRACK`, pitch CV and pitch FM scale the selected property with pitch. In `FIXED`, the reference is middle C. Global FM changes the rate at which bursts repeat while keeping the ripple frequency and decay time fixed.
+- The `FORMANT A` and `FORMANT B` displays draw one burst of each formant and show its nominal frequency. The `FUNDAMENTAL` display shows the frequency and the nearest note. `CHIRP` changes the instantaneous ripple frequency over the cycle. At high settings, the model rolls off ripples near the audio bandwidth limit.
+- `MAIN` mixes a mildly saturated fundamental with the two formants. `FUND` provides the pure sine. `A OUT` and `B OUT` provide the ripples before decay. These four outputs have a ±5 V range. `ENV A` and `ENV B` provide the decay envelopes from 0 to +8 V.
+- The `BALANCE` and `BLEND` inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. The depth knobs of `FREQ`, `RING`, and `CHIRP` are at full depth by default. A blue arc on a formant knob, on `BALANCE`, or on `BLEND` shows the value after modulation.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -1652,6 +1652,12 @@ The panels are drawn in code. The SVG files in `res` are only grey rectangles. T
 ## Versions
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. Thus release 0.8 is plugin version 2.0.8.
+
+### After 0.8 (not in a release yet)
+
+- **Fourier** has new names on the panel: `STRETCH` (was `TENSION`), `NOTCHES` (was `DENSITY`), `SKEW` (was `WARP`), `RES` (was `PEAKING`), `SPLIT` (was `BANK`), `MULT` (was `FACTOR`), `DETUNE` (was `SPREAD`), `UNISON` (was `VOICES`), `OUT A` and `OUT B` (were `ODD` and `EVEN`). `UNISON` is now a text switch that shows the number of voices.
+- **Ripple** has new names on the panel: `FORMANT A` and `FORMANT B` (were `ELEMENT A` and `ELEMENT B`), `FREQ` (was `RATIO`), `RING` (was `DAMP`), `CHIRP` (was `WARP`), `WAVE` (was `SHAPE`), `BALANCE` (was `A/B MIX`), `BLEND` (was `FUND/ELEM`), `ENV A` and `ENV B` (were `IMP A` and `IMP B`).
+- The functions and the sound are the same. Patches load with no change.
 
 ### 0.8 (plugin version 2.0.8)
 

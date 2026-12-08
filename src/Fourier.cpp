@@ -5,8 +5,13 @@
 #include <atomic>
 
 // Fourier: additive oscillator. Up to 512 sine partials in each of 1 to 5 voices.
-// PARTIALS, TILT, and TENSION set the spectrum, DENSITY, WARP, and PEAKING put a comb on it,
-// and BANK LENGTH and HARMONIC FACTOR split the partials between the ODD and EVEN outputs.
+// PARTIALS, TILT, and STRETCH set the spectrum, NOTCHES, SKEW, and RES put a comb on it,
+// and SPLIT and MULT divide the partials between the outputs OUT A and OUT B.
+//
+// The names in the code are older than the names on the panel:
+//   panel STRETCH = TENSION    panel NOTCHES = DENSITY    panel SKEW = WARP      panel RES = PEAKING
+//   panel SPLIT = BANK         panel MULT = FACTOR        panel DETUNE = SPREAD  panel UNISON = VOICES
+//   panel OUT A = ODD          panel OUT B = EVEN
 // The engine is in FourierCore.hpp.
 
 struct Fourier : Module {
@@ -53,11 +58,10 @@ struct Fourier : Module {
 		OUTPUTS_LEN
 	};
 	enum LightId {
-		ENUMS(VOICES_LIGHT, 3),
 		LIGHTS_LEN
 	};
 
-	// Settings of the right-click menu (and of the VOICES button).
+	// Settings of the right-click menu (and of the UNISON switch).
 	std::atomic<int> voiceMode{0};          // 0, 1, 2 = 1, 3, 5 voices (when CHORD has no cable)
 	std::atomic<bool> fundSquare{false};    // FUND output: square wave (true) or sine (false)
 	std::atomic<bool> resyncRequest{false}; // set by the menu, done by the audio thread
@@ -85,7 +89,7 @@ struct Fourier : Module {
 	float used[PARAMS_LEN] = {};             // knob + CV, as a fraction of the knob travel
 	std::atomic<bool> modulated[PARAMS_LEN];
 
-	// HARMONIC FACTOR as 1:8 .. 1:2, x1, x2 .. x8.
+	// MULT as 1:8 .. 1:2, x1, x2 .. x8.
 	struct FactorQuantity : ParamQuantity {
 		std::string getDisplayValueString() override {
 			int step = module ? (int) std::round(module->params[paramId].getValue()) : 0;
@@ -94,7 +98,7 @@ struct Fourier : Module {
 			return string::f("x%d", step + 1);
 		}
 	};
-	// BANK LENGTH with a sign: -3, 0, +3.
+	// SPLIT with a sign: -3, 0, +3.
 	struct BankQuantity : ParamQuantity {
 		std::string getDisplayValueString() override {
 			int length = module ? (int) std::round(module->params[paramId].getValue()) : 0;
@@ -116,20 +120,20 @@ struct Fourier : Module {
 
 		configParam(COARSE_PARAM, -5.f, 5.f, 0.f, "Coarse frequency", " Hz", 2.f, fourier::C4);
 		configParam(FINE_PARAM, -1.f, 1.f, 0.f, "Fine frequency", " cents", 0.f, 100.f);
-		configParam(SPREAD_PARAM, 0.f, 1.f, 0.f, "Spread (detune of the unison voices)", "%", 0.f, 100.f);
+		configParam(SPREAD_PARAM, 0.f, 1.f, 0.f, "Detune of the unison voices", "%", 0.f, 100.f);
 		configParam<PartialsQuantity>(PARTIALS_PARAM, 0.f, 1.f, 1.f, "Partials");
-		configParam(TILT_PARAM, 0.f, 1.f, 0.5f, "Spectral tilt", "%", 0.f, 200.f, -100.f);
-		configParam(TENSION_PARAM, -1.f, 1.f, 0.f, "Tension", "%", 0.f, 100.f);
-		configParam(DENSITY_PARAM, 0.f, 1.f, 0.f, "Comb density", " notches", 0.f, 256.f);
-		configParam(WARP_PARAM, 0.f, 1.f, 0.f, "Comb warp", "%", 0.f, 100.f);
-		configParam(PEAKING_PARAM, 0.f, 1.f, 0.5f, "Comb peaking", "%", 0.f, 100.f);
-		configParam<BankQuantity>(BANK_PARAM, -8.f, 8.f, 0.f, "Bank length");
-		configParam<FactorQuantity>(FACTOR_PARAM, -7.f, 7.f, 0.f, "Harmonic factor");
+		configParam(TILT_PARAM, 0.f, 1.f, 0.5f, "Tilt of the spectrum", "%", 0.f, 200.f, -100.f);
+		configParam(TENSION_PARAM, -1.f, 1.f, 0.f, "Stretch", "%", 0.f, 100.f);
+		configParam(DENSITY_PARAM, 0.f, 1.f, 0.f, "Comb notches", " notches", 0.f, 256.f);
+		configParam(WARP_PARAM, 0.f, 1.f, 0.f, "Comb skew", "%", 0.f, 100.f);
+		configParam(PEAKING_PARAM, 0.f, 1.f, 0.5f, "Comb resonance", "%", 0.f, 100.f);
+		configParam<BankQuantity>(BANK_PARAM, -8.f, 8.f, 0.f, "Split");
+		configParam<FactorQuantity>(FACTOR_PARAM, -7.f, 7.f, 0.f, "Multiplier");
 		configParam(EXP_FM_PARAM, 0.f, 1.f, 0.f, "Exponential FM depth", "%", 0.f, 100.f);
 		configParam(LIN_FM_PARAM, 0.f, 1.f, 0.f, "Linear (through-zero) FM depth", "%", 0.f, 100.f);
-		configParam(DENSITY_CV_PARAM, 0.f, 1.f, 1.f, "Density CV depth", "%", 0.f, 100.f);
-		configParam(WARP_CV_PARAM, 0.f, 1.f, 1.f, "Warp CV depth", "%", 0.f, 100.f);
-		configButton(VOICES_PARAM, "Voices (1, 3, 5) and phase resync");
+		configParam(DENSITY_CV_PARAM, 0.f, 1.f, 1.f, "Notches CV depth", "%", 0.f, 100.f);
+		configParam(WARP_CV_PARAM, 0.f, 1.f, 1.f, "Skew CV depth", "%", 0.f, 100.f);
+		configButton(VOICES_PARAM, "Unison voices (1, 3, 5) and phase resync");
 		getParamQuantity(BANK_PARAM)->snapEnabled = true;
 		getParamQuantity(FACTOR_PARAM)->snapEnabled = true;
 		getParamQuantity(TILT_PARAM)->description = "-100% = dull (nearly a sine), 0% = sawtooth, +100% = flat spectrum.";
@@ -142,19 +146,18 @@ struct Fourier : Module {
 		configInput(LIN_FM_INPUT, "Linear through-zero FM (AC-coupled)");
 		configInput(CHORD_INPUT, "Chord (polyphonic, 1 to 5 channels: semitone offset of each voice, 1 V/oct)");
 		configInput(SYNC_INPUT, "Phase resync trigger");
-		configInput(SPREAD_INPUT, "Spread CV");
+		configInput(SPREAD_INPUT, "Detune CV");
 		configInput(PARTIALS_INPUT, "Partials CV");
 		configInput(TILT_INPUT, "Tilt CV");
-		configInput(TENSION_INPUT, "Tension CV");
-		configInput(BANK_INPUT, "Bank length CV");
-		configInput(FACTOR_INPUT, "Harmonic factor CV");
-		configInput(DENSITY_INPUT, "Density CV");
-		configInput(WARP_INPUT, "Warp CV");
-		configInput(PEAKING_INPUT, "Peaking CV");
-		configOutput(ODD_OUTPUT, "Odd partials");
-		configOutput(EVEN_OUTPUT, "Even partials");
+		configInput(TENSION_INPUT, "Stretch CV");
+		configInput(BANK_INPUT, "Split CV");
+		configInput(FACTOR_INPUT, "Multiplier CV");
+		configInput(DENSITY_INPUT, "Notches CV");
+		configInput(WARP_INPUT, "Skew CV");
+		configInput(PEAKING_INPUT, "Resonance CV");
+		configOutput(ODD_OUTPUT, "Output A");
+		configOutput(EVEN_OUTPUT, "Output B");
 		configOutput(FUND_OUTPUT, "Fundamental");
-		configLight(VOICES_LIGHT, "Voices (green 1, orange 3, red 5)");
 	}
 
 	void onReset() override {
@@ -194,7 +197,7 @@ struct Fourier : Module {
 		c.factor = (int) std::round(knobPlusCv(FACTOR_PARAM, FACTOR_INPUT, 1.4f, -7.f, 7.f));
 		float detune = fourier::detuneFromSpread(knobPlusCv(SPREAD_PARAM, SPREAD_INPUT, 0.1f, 0.f, 1.f));
 
-		// Voices: the channels of CHORD, else the VOICES button. Each CHORD channel sets one voice,
+		// Voices: the channels of CHORD, else the UNISON switch. Each CHORD channel sets one voice,
 		// in semitones (1 V/oct, rounded to the nearest semitone).
 		Input& chord = inputs[CHORD_INPUT];
 		static const int MODE_VOICES[3] = {1, 3, 5};
@@ -241,11 +244,6 @@ struct Fourier : Module {
 		shownBank = c.bankLength;
 		shownFactor = c.factor;
 		shownTension = c.tension;
-
-		// VOICES light: green 1, orange 3, red 5 (yellow 2 and dark orange 4 with a chord).
-		static const float COLORS[6][3] = {{0, 0, 0}, {0, 1, 0}, {0.7f, 1, 0}, {1, 0.45f, 0}, {1, 0.2f, 0}, {1, 0, 0}};
-		for (int i = 0; i < 3; ++i)
-			lights[VOICES_LIGHT + i].setBrightness(COLORS[voices][i]);
 	}
 
 	// Frequency of the root voice, without the chord offset (V/OCT, COARSE, FINE, and EXP FM).
@@ -367,17 +365,17 @@ struct FourierLabels : TransparentWidget {
 		nvgFontSize(vg, 10);
 		struct Label { float x; int row; const char* text; };
 		static const Label knobLabels[] = {
-			{30, 0, "COARSE"}, {90, 0, "FINE"}, {270, 0, "DENSITY"}, {330, 0, "WARP"},
-			{30, 1, "SPREAD"}, {90, 1, "VOICES"}, {150, 1, "TILT"}, {210, 1, "TENSION"}, {300, 1, "PEAKING"},
-			{30, 2, "EXP FM"}, {90, 2, "LIN FM"}, {150, 2, "BANK"}, {210, 2, "FACTOR"}, {270, 2, "DENS CV"}, {330, 2, "WARP CV"},
+			{30, 0, "COARSE"}, {90, 0, "FINE"}, {270, 0, "NOTCHES"}, {330, 0, "SKEW"},
+			{30, 1, "DETUNE"}, {90, 1, "UNISON"}, {150, 1, "TILT"}, {210, 1, "STRETCH"}, {300, 1, "RES"},
+			{30, 2, "EXP FM"}, {90, 2, "LIN FM"}, {150, 2, "SPLIT"}, {210, 2, "MULT"}, {270, 2, "NOTCH CV"}, {330, 2, "SKEW CV"},
 		};
 		for (const Label& l : knobLabels)
 			nvgText(vg, l.x, FOURIER_ROW_LABEL[l.row], l.text, nullptr);
 		nvgText(vg, FOURIER_PARTIALS_POS.x, 105.f, "PARTIALS", nullptr);
 
 		static const char* const jackLabels[2][9] = {
-			{"V/OCT", "EXP", "LIN", "CHORD", "SYNC", "SPRD", "ODD", "EVEN", "FUND"},
-			{"PART", "TILT", "TENS", "BANK", "FACT", "DENS", "WARP", "PEAK", ""},
+			{"V/OCT", "EXP", "LIN", "CHORD", "SYNC", "DETUNE", "OUT A", "OUT B", "FUND"},
+			{"PART", "TILT", "STRETCH", "SPLIT", "MULT", "NOTCHES", "SKEW", "RES", ""},
 		};
 		for (int row = 0; row < 2; ++row)
 			for (int column = 0; column < 9; ++column)
@@ -402,6 +400,33 @@ struct FourierKnob : TBase {
 struct FourierBigKnob : FourierKnob<RoundBigBlackKnob> {
 	FourierBigKnob() {
 		ringGap = 3.f;
+	}
+};
+
+// UNISON switch: a text switch that shows the number of voices in use. A click goes to the next
+// setting (1, 3, 5) and restarts the phases. While a cable is at CHORD, the number of voices comes
+// from the cable (1 to 5), and no mark is bright.
+// The parameter is a button (not a setting with three positions), so that a MIDI mapping steps
+// through the settings, and patches made with the earlier round button load with no change.
+struct FourierUnisonSwitch : app::Switch {
+	FourierUnisonSwitch() {
+		momentary = true;
+		box.size = Vec(40.f, 20.f);
+	}
+
+	void draw(const DrawArgs& args) override {
+		epDrawTextSwitchBody(args.vg, box.size);
+	}
+
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1) {
+			Fourier* m = dynamic_cast<Fourier*>(module);
+			int voices = m ? m->shownVoices : 1;
+			bool chord = m && m->inputs[Fourier::CHORD_INPUT].isConnected();
+			int mode = m ? math::clamp(m->voiceMode.load(), 0, 2) : 0;
+			epDrawTextSwitchText(args.vg, box.size, string::f("%d", voices).c_str(), 3, chord ? -1 : mode);
+		}
+		Widget::drawLayer(args, layer);
 	}
 };
 
@@ -472,10 +497,10 @@ struct FourierDisplay : TransparentWidget {
 		float x = 8.f;
 		x = field(vg, x, y, "", hzText(hz)) + 14.f;
 		x = field(vg, x, y, "P ", partials < 10.f ? string::f("%.1f", partials) : string::f("%.0f", partials)) + 14.f;
-		x = field(vg, x, y, "V ", string::f("%d", voices)) + 14.f;
-		x = field(vg, x, y, "T ", string::f("%+.0f%%", 100.f * tension)) + 14.f;
-		x = field(vg, x, y, "BANK ", bank > 0 ? string::f("+%d", bank) : string::f("%d", bank)) + 14.f;
-		field(vg, x, y, "F ", factor < 0 ? string::f("1:%d", 1 - factor) : string::f("x%d", factor + 1));
+		x = field(vg, x, y, "U ", string::f("%d", voices)) + 14.f;
+		x = field(vg, x, y, "STR ", string::f("%+.0f%%", 100.f * tension)) + 14.f;
+		x = field(vg, x, y, "SPLIT ", bank > 0 ? string::f("+%d", bank) : string::f("%d", bank)) + 14.f;
+		field(vg, x, y, "MULT ", factor < 0 ? string::f("1:%d", 1 - factor) : string::f("x%d", factor + 1));
 
 		// Spectrum bars.
 		static const char* const bandNames[fourier::BANDS] = {"25", "47", "84", "150", "270", "490", "890", "1.6K", "2.9K", "5.2K", "9.3K", "17K"};
@@ -530,7 +555,7 @@ struct FourierWidget : ModuleWidget {
 		addParam(createParamCentered<Knob>(Vec(330, y[0]), module, Fourier::WARP_PARAM));
 
 		addParam(createParamCentered<Knob>(Vec(30, y[1]), module, Fourier::SPREAD_PARAM));
-		addParam(createLightParamCentered<VCVLightBezel<RedGreenBlueLight>>(Vec(90, y[1]), module, Fourier::VOICES_PARAM, Fourier::VOICES_LIGHT));
+		addParam(createParamCentered<FourierUnisonSwitch>(Vec(90, y[1]), module, Fourier::VOICES_PARAM));
 		addParam(createParamCentered<Knob>(Vec(150, y[1]), module, Fourier::TILT_PARAM));
 		addParam(createParamCentered<Knob>(Vec(210, y[1]), module, Fourier::TENSION_PARAM));
 		addParam(createParamCentered<Knob>(Vec(300, y[1]), module, Fourier::PEAKING_PARAM));
@@ -562,7 +587,7 @@ struct FourierWidget : ModuleWidget {
 		if (!m)
 			return;
 		menu->addChild(new MenuSeparator);
-		menu->addChild(createIndexSubmenuItem("Voices (when CHORD has no cable)", {"1", "3", "5"},
+		menu->addChild(createIndexSubmenuItem("Unison voices (when CHORD has no cable)", {"1", "3", "5"},
 			[=]() { return m->voiceMode.load(); },
 			[=](int mode) { m->voiceMode = mode; }));
 		menu->addChild(createIndexSubmenuItem("FUND output", {"Sine", "Square"},
