@@ -2,6 +2,7 @@
 #include "EpUi.hpp"
 #include "ImpulseCore.hpp"
 
+#include <array>
 #include <atomic>
 
 // Impulse: polyphonic attack-decay envelope with a VCA.
@@ -13,6 +14,8 @@
 static const float IMPULSE_DEFAULT_ATTACK = 0.0753f;  // 2 ms
 static const float IMPULSE_DEFAULT_DECAY = 0.3799f;   // 300 ms
 static const float IMPULSE_DEFAULT_SHAPE = 0.5f;
+static constexpr std::array<float, 3> IMPULSE_ENV_PEAKS = {{2.5f, 5.f, 10.f}};
+static constexpr int IMPULSE_DEFAULT_ENV_RANGE = 2;
 
 struct Impulse : Module {
 	enum ParamId {
@@ -44,6 +47,7 @@ struct Impulse : Module {
 	std::atomic<bool> loop{false};    // a new cycle starts at the end of each cycle
 	std::atomic<bool> monophonic{false};
 	std::atomic<bool> sumOut{false};  // OUT gives the sum of all voices on one channel
+	std::atomic<int> envRange{IMPULSE_DEFAULT_ENV_RANGE};
 
 	// Each voice has its own curves, because the SHAPE CV can be polyphonic.
 	impulse::Shape shapes[impulse::MAX_VOICES];
@@ -95,6 +99,7 @@ struct Impulse : Module {
 		loop = false;
 		monophonic = false;
 		sumOut = false;
+		envRange = IMPULSE_DEFAULT_ENV_RANGE;
 		for (int i = 0; i < impulse::MAX_VOICES; ++i) {
 			voices[i].reset();
 			triggers[i] = impulse::Trigger();
@@ -116,6 +121,7 @@ struct Impulse : Module {
 		bool loop = this->loop.load(std::memory_order_relaxed);
 		bool mono = monophonic.load(std::memory_order_relaxed);
 		bool sum = sumOut.load(std::memory_order_relaxed);
+		float envPeak = IMPULSE_ENV_PEAKS[envRange.load(std::memory_order_relaxed)];
 		float mix = 0.f;
 
 		Input& trig = inputs[TRIG_INPUT];
@@ -200,7 +206,7 @@ struct Impulse : Module {
 			float in = count == 1 ? audioIn.getVoltageSum() : audioIn.getPolyVoltage(v);
 			float level = voices[v].level;
 			outputs[EOC_OUTPUT].setVoltage(voices[v].eoc ? 10.f : 0.f, v);
-			outputs[ENV_OUTPUT].setVoltage(10.f * level, v);
+			outputs[ENV_OUTPUT].setVoltage(envPeak * level, v);
 			float out = impulse::finiteOr(in, 0.f) * level;
 			mix += out;
 			if (!sum)
@@ -219,6 +225,7 @@ struct Impulse : Module {
 		json_object_set_new(rootJ, "loop", json_boolean(loop.load()));
 		json_object_set_new(rootJ, "monophonic", json_boolean(monophonic.load()));
 		json_object_set_new(rootJ, "sumOut", json_boolean(sumOut.load()));
+		json_object_set_new(rootJ, "envRange", json_integer(envRange.load()));
 		return rootJ;
 	}
 
@@ -247,6 +254,10 @@ struct Impulse : Module {
 		monophonic = monoJ && json_is_true(monoJ);
 		json_t* sumJ = json_object_get(rootJ, "sumOut");
 		sumOut = sumJ && json_is_true(sumJ);
+		json_t* envRangeJ = json_object_get(rootJ, "envRange");
+		json_int_t range = json_integer_value(envRangeJ);
+		envRange = json_is_integer(envRangeJ) && range >= 0 && range < static_cast<json_int_t>(IMPULSE_ENV_PEAKS.size())
+			? static_cast<int>(range) : IMPULSE_DEFAULT_ENV_RANGE;
 	}
 };
 
@@ -534,6 +545,9 @@ struct ImpulseWidget : ModuleWidget {
 		menu->addChild(createBoolMenuItem("Sum OUT to mono", "",
 			[=]() { return m->sumOut.load(); },
 			[=](bool on) { m->sumOut = on; }));
+		menu->addChild(createIndexSubmenuItem("ENV output range", {"0–2.5 V", "0–5 V", "0–10 V"},
+			[=]() { return m->envRange.load(); },
+			[=](int range) { m->envRange = range; }));
 	}
 };
 

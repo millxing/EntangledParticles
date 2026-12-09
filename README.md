@@ -668,7 +668,7 @@ While a cable is connected to a `CV` input, marks around the knob show the modul
 | `VEL` | Velocity. 0 V to 10 V sets the peak of the envelope, for `ENV` and for `OUT`. 10 V is full level, 5 V is half level. With no cable, the level is full. The module reads the velocity at the start of each cycle. With a polyphonic cable, each voice gets its own velocity. |
 | `IN` | Audio input of the VCA. A mono signal goes to all voices. With a polyphonic signal, each voice gets its channel. If there is only one voice, the module mixes all the channels into it. |
 | `EOC` | A 1 ms pulse (+10 V) at the end of each cycle, for each voice. |
-| `ENV` | The envelope, 0 V to 10 V at full velocity. |
+| `ENV` | The envelope. At full velocity, the peak is 10 V by default. Use **ENV output range** to set the peak. |
 | `OUT` | Audio output of the VCA: `IN` multiplied by the envelope. At the peak of a cycle with full velocity, the level is the same as at `IN`. |
 
 ### Right-click menu
@@ -676,6 +676,7 @@ While a cable is connected to a `CV` input, marks around the knob show the modul
 - **Loop**: a new cycle starts at the end of each cycle, so the envelope runs without a trigger. A trigger starts the cycle from the beginning. The display shows a loop mark while this option is on.
 - **Monophonic**: one voice only. A trigger on any channel of `TRIG` starts it, and the velocity comes from the same channel of `VEL`. The module mixes all the channels of `IN`. All outputs have one channel.
 - **Sum OUT to mono**: `OUT` gives the sum of all the voices on one channel, with no change of level (the same as the VCV Sum module). Each voice keeps its own envelope. `ENV` and `EOC` stay polyphonic.
+- **ENV output range** sets the voltage at `ENV` for all voices. Select 0–2.5 V, 0–5 V, or 0–10 V. The range applies at full velocity. The patch saves your selection.
 
 When you bypass the module, `IN` goes directly to `OUT`.
 

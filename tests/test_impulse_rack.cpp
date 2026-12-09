@@ -517,25 +517,52 @@ static void testRetriggerHasNoClick() {
 	CHECK(closeTo(h.maxEnv[0], 10.f, 1e-4f));
 }
 
+static void testEnvelopeOutputRange() {
+	const float peaks[] = {2.5f, 5.f, 10.f};
+	for (int range = 0; range < 3; ++range) {
+		Harness h;
+		h.m.envRange = range;
+		h.patch(Impulse::TRIG_INPUT, 0.f, 2);
+		h.patch(Impulse::VEL_INPUT, 10.f, 2);
+		h.m.inputs[Impulse::VEL_INPUT].setVoltage(5.f, 1);
+		h.patch(Impulse::IN_INPUT, 4.f);
+		h.tick();
+		h.patch(Impulse::TRIG_INPUT, 10.f, 2);
+		h.tick(9600);
+
+		CHECK(h.channels(Impulse::ENV_OUTPUT) == 2);
+		CHECK(closeTo(h.maxEnv[0], peaks[range], 1e-4f));
+		CHECK(closeTo(h.maxEnv[1], peaks[range] / 2.f, 1e-4f));
+		CHECK(closeTo(h.maxOut[0], 4.f, 1e-4f));
+		CHECK(closeTo(h.maxOut[1], 2.f, 1e-4f));
+		CHECK(h.eocEdges[0] == 1 && h.eocEdges[1] == 1);
+		CHECK(h.out(Impulse::ENV_OUTPUT, 0) == 0.f && h.out(Impulse::ENV_OUTPUT, 1) == 0.f);
+	}
+}
+
 static void testSaveAndLoad() {
 	Harness h;
 	CHECK(!h.m.loop && !h.m.monophonic && !h.m.sumOut);
+	CHECK(h.m.envRange == IMPULSE_DEFAULT_ENV_RANGE);
 	h.m.loop = true;
 	h.m.monophonic = true;
 	h.m.sumOut = true;
+	h.m.envRange = 1;
 	json_t* saved = h.m.dataToJson();
 	Harness restored;
 	restored.m.dataFromJson(saved);
 	json_decref(saved);
 	CHECK(restored.m.loop && restored.m.monophonic && restored.m.sumOut);
+	CHECK(restored.m.envRange == 1);
 
 	// Bad data does not break the module.
 	json_error_t error;
-	json_t* bad = json_loads("{\"loop\":\"yes\",\"monophonic\":\"yes\",\"sumOut\":3}", 0, &error);
+	json_t* bad = json_loads("{\"loop\":\"yes\",\"monophonic\":\"yes\",\"sumOut\":3,\"envRange\":3}", 0, &error);
 	CHECK(bad != NULL);
 	restored.m.dataFromJson(bad);
 	json_decref(bad);
 	CHECK(!restored.m.loop && !restored.m.monophonic && !restored.m.sumOut);
+	CHECK(restored.m.envRange == IMPULSE_DEFAULT_ENV_RANGE);
 
 	// A patch from the first version: Loop was parameter 3 (a switch), and the data has no "loop" key.
 	const char* const oldParams[2] = {
@@ -559,16 +586,19 @@ static void testSaveAndLoad() {
 	h.m.dataFromJson(empty);
 	json_decref(empty);
 	CHECK(!h.m.monophonic);
+	CHECK(h.m.envRange == IMPULSE_DEFAULT_ENV_RANGE);
 
-	// Reset stops the voices and sets the menu options to off.
+	// Reset stops the voices and restores the menu defaults.
 	h.m.monophonic = true;
 	h.m.sumOut = true;
 	h.m.loop = true;
+	h.m.envRange = 0;
 	h.tick(100);
 	CHECK(h.out(Impulse::ENV_OUTPUT) > 0.f);
 	h.m.onReset();
 	h.tick(1);
 	CHECK(!h.m.loop && !h.m.monophonic && !h.m.sumOut);
+	CHECK(h.m.envRange == IMPULSE_DEFAULT_ENV_RANGE);
 	CHECK(h.out(Impulse::ENV_OUTPUT) == 0.f);
 }
 
@@ -616,6 +646,7 @@ int main() {
 	testMonophonic();
 	testLoop();
 	testRetriggerHasNoClick();
+	testEnvelopeOutputRange();
 	testSaveAndLoad();
 	testBadVoltages();
 	if (failures > 0) {
