@@ -43,7 +43,8 @@ static void clock(Engine& engine, double seconds = 1.0) {
 
 static void testDefaults() {
 	Engine engine;
-	CHECK(engine.global.voiceCount == 1);
+	for (int t = 0; t < TRACK_COUNT; ++t)
+		CHECK(engine.voiceCounts[t] == 1);
 	CHECK(engine.tracks[0].density == 0.7);
 	for (int t = 1; t < TRACK_COUNT; ++t)
 		CHECK(engine.tracks[t].density == 0.0);
@@ -657,9 +658,7 @@ static void testClockCountRestore() {
 
 static void testPolyVoices() {
 	Engine engine;
-	GlobalSettings global = engine.global;
-	global.voiceCount = 3;
-	engine.setGlobal(global);
+	engine.setVoiceCount(0, 3);
 	TrackSettings track = engine.tracks[0];
 	track.density = 1.0;
 	track.dispersion = 1.0;
@@ -673,10 +672,35 @@ static void testPolyVoices() {
 	CHECK(engine.voicePitchVolts[0][2] == engine.outputs[0].pitchVolts);
 	clock(engine);
 	CHECK(engine.voicePitchVolts[0][0] == engine.outputs[0].pitchVolts);
-	global.voiceCount = 1;
-	engine.setGlobal(global);
+	engine.setVoiceCount(0, 1);
 	CHECK(!engine.voiceGates[0][1]);
 	CHECK(!engine.voiceGates[0][2]);
+	CHECK(engine.nextVoice[0] == 0);
+	// Out-of-range values are clamped.
+	engine.setVoiceCount(0, 99);
+	CHECK(engine.voiceCounts[0] == MAX_VOICES);
+	engine.setVoiceCount(0, 0);
+	CHECK(engine.voiceCounts[0] == 1);
+}
+
+// A mono track and a poly track at the same time.
+static void testMixedMonoAndPoly() {
+	Engine engine;
+	engine.setVoiceCount(1, 4);
+	for (int t = 0; t < 2; ++t) {
+		TrackSettings track = engine.tracks[t];
+		track.density = 1.0;
+		engine.setTrack(t, track);
+	}
+	for (int step = 0; step < 6; ++step) {
+		clock(engine);
+		CHECK(engine.voiceGates[0][0]);
+		CHECK(engine.voicePitchVolts[0][0] == engine.outputs[0].pitchVolts);
+		CHECK(!engine.voiceGates[0][1]);
+		CHECK(engine.voiceGates[1][step % 4]);
+		CHECK(engine.voicePitchVolts[1][step % 4] == engine.outputs[1].pitchVolts);
+	}
+	CHECK(engine.voiceCounts[0] == 1 && engine.voiceCounts[2] == 1 && engine.voiceCounts[3] == 1);
 }
 
 static void testRootChangeMovesNotes() {
@@ -728,6 +752,7 @@ int main() {
 	testMute();
 	testPlayheadSteps();
 	testPolyVoices();
+	testMixedMonoAndPoly();
 	testRootChangeMovesNotes();
 	testNoteNames();
 	if (failures > 0) {

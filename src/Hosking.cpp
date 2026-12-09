@@ -103,7 +103,8 @@ struct Hosking : HoskingHostBase {
 	// Set from the menu and the display (interface thread), read in process() (audio thread).
 	std::atomic<int> root{0};
 	std::atomic<int> scaleIndex{0};
-	std::atomic<int> voiceCount{1};
+	// Poly channels of each track. 1 = mono.
+	std::atomic<int> voiceCount[hosking::TRACK_COUNT];
 	std::atomic<int> selectedTrack{0};
 	// Menu item "Outputs". True: V1 and G1 carry all four tracks, one channel for each track,
 	// and each track is mono. V2 to V4 and G2 to G4 continue to carry one track each.
@@ -159,6 +160,7 @@ struct Hosking : HoskingHostBase {
 		// That is fast for the hand and light for the CPU.
 		settingsDivider.setDivision(32);
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			voiceCount[t] = 1;
 			for (int i = 0; i < PARAMS_PER_TRACK; ++i) {
 				allTarget[t][i] = 0.f;
 				allTargetKnown[t][i] = false;
@@ -273,9 +275,10 @@ struct Hosking : HoskingHostBase {
 		hosking::GlobalSettings global;
 		global.root = root;
 		global.scaleIndex = scaleIndex;
-		// With all tracks on V1 and G1, each track is mono: one channel is one track.
-		global.voiceCount = mergedOutput ? 1 : voiceCount.load();
 		engine.setGlobal(global);
+		// With all tracks on V1 and G1, each track is mono: one channel is one track.
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+			engine.setVoiceCount(t, mergedOutput ? 1 : voiceCount[t].load());
 
 		float offset[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
 		bool active[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
@@ -306,8 +309,8 @@ struct Hosking : HoskingHostBase {
 		if (clockTrigger.process(inputs[CLOCK_INPUT].getVoltage(), 0.1f, 2.f))
 			engine.clockPulse();
 
-		int channels = engine.global.voiceCount;
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			int channels = engine.voiceCounts[t];
 			outputs[VOCT_OUTPUT + t].setChannels(channels);
 			outputs[GATE_OUTPUT + t].setChannels(channels);
 			for (int c = 0; c < channels; ++c) {
@@ -318,7 +321,10 @@ struct Hosking : HoskingHostBase {
 		// All tracks on V1 and G1: channel 1 is track 1, channel 2 is track 2, and so on.
 		// There are always four channels. A muted or silent track keeps its channel, with the gate low.
 		// The engine is mono here (see syncSettings), so voice 0 is the note of the track.
-		if (mergedOutput && channels == 1) {
+		bool allMono = true;
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+			allMono = allMono && engine.voiceCounts[t] == 1;
+		if (mergedOutput && allMono) {
 			outputs[VOCT_OUTPUT].setChannels(hosking::TRACK_COUNT);
 			outputs[GATE_OUTPUT].setChannels(hosking::TRACK_COUNT);
 			for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
@@ -335,7 +341,8 @@ struct Hosking : HoskingHostBase {
 		allSuspended = false;
 		root = 0;
 		scaleIndex = 0;
-		voiceCount = 1;
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+			voiceCount[t] = 1;
 		selectedTrack = 0;
 		mergedOutput = false;
 		setAllTracks(false);
@@ -352,7 +359,10 @@ struct Hosking : HoskingHostBase {
 		json_t* rootJ = json_object();
 		json_object_set_new(rootJ, "root", json_integer(root));
 		json_object_set_new(rootJ, "scaleIndex", json_integer(scaleIndex));
-		json_object_set_new(rootJ, "voiceCount", json_integer(voiceCount));
+		json_t* voicesJ = json_array();
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+			json_array_append_new(voicesJ, json_integer(voiceCount[t]));
+		json_object_set_new(rootJ, "voiceCounts", voicesJ);
 		json_object_set_new(rootJ, "selectedTrack", json_integer(selectedTrack));
 		json_object_set_new(rootJ, "allTracks", json_boolean(allTracks));
 		json_object_set_new(rootJ, "mergedOutput", json_boolean(mergedOutput));
@@ -368,8 +378,19 @@ struct Hosking : HoskingHostBase {
 			root = hosking::clampValue((int) json_integer_value(value), 0, 11);
 		if ((value = json_object_get(rootJ, "scaleIndex")))
 			scaleIndex = hosking::clampValue((int) json_integer_value(value), 0, (int) hosking::scaleDefinitions().size() - 1);
-		if ((value = json_object_get(rootJ, "voiceCount")))
-			voiceCount = hosking::clampValue((int) json_integer_value(value), 1, hosking::MAX_VOICES);
+		// Patches from version 0.8 and earlier have one "voiceCount" for all tracks.
+		// Each track gets that value.
+		if ((value = json_object_get(rootJ, "voiceCounts")) && json_is_array(value)) {
+			for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+				json_t* countJ = json_array_get(value, t);
+				voiceCount[t] = countJ ? hosking::clampValue((int) json_integer_value(countJ), 1, hosking::MAX_VOICES) : 1;
+			}
+		}
+		else if ((value = json_object_get(rootJ, "voiceCount"))) {
+			int count = hosking::clampValue((int) json_integer_value(value), 1, hosking::MAX_VOICES);
+			for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+				voiceCount[t] = count;
+		}
 		if ((value = json_object_get(rootJ, "selectedTrack")))
 			selectedTrack = hosking::clampValue((int) json_integer_value(value), 0, hosking::TRACK_COUNT - 1);
 		value = json_object_get(rootJ, "allTracks");
@@ -969,9 +990,22 @@ struct HoskingWidget : ModuleWidget {
 			menu->addChild(createMenuItem("Poly channels", "1 for each track", []() {}, true));
 		}
 		else {
-			menu->addChild(createIndexSubmenuItem("Poly channels", voiceLabels,
-				[=]() { return (size_t) (m->voiceCount.load() - 1); },
-				[=](size_t index) { m->voiceCount = (int) index + 1; }));
+			menu->addChild(createSubmenuItem("Poly channels", "", [=](Menu* submenu) {
+				for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+					submenu->addChild(createIndexSubmenuItem(string::f("Track %d", t + 1), voiceLabels,
+						[=]() { return (size_t) (m->voiceCount[t].load() - 1); },
+						[=](size_t index) { m->voiceCount[t] = (int) index + 1; }));
+				}
+				submenu->addChild(new MenuSeparator);
+				submenu->addChild(createSubmenuItem("All tracks", "", [=](Menu* allMenu) {
+					for (size_t index = 0; index < voiceLabels.size(); ++index) {
+						allMenu->addChild(createMenuItem(voiceLabels[index], "", [=]() {
+							for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+								m->voiceCount[t] = (int) index + 1;
+						}));
+					}
+				}));
+			}));
 		}
 
 		menu->addChild(createIndexSubmenuItem("Outputs", {"One track for each jack", "All tracks on V1 and G1"},

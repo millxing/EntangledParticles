@@ -169,19 +169,17 @@ inline bool operator!=(const TrackSettings& a, const TrackSettings& b) {
 struct GlobalSettings {
 	int root = 0;        // 0 = C
 	int scaleIndex = 0;
-	int voiceCount = 1;  // poly channels per output
 
 	GlobalSettings clamped() const {
 		GlobalSettings g = *this;
 		g.root = clampValue(g.root, 0, 11);
 		g.scaleIndex = clampValue(g.scaleIndex, 0, (int) scaleDefinitions().size() - 1);
-		g.voiceCount = clampValue(g.voiceCount, 1, MAX_VOICES);
 		return g;
 	}
 };
 
 inline bool operator==(const GlobalSettings& a, const GlobalSettings& b) {
-	return a.root == b.root && a.scaleIndex == b.scaleIndex && a.voiceCount == b.voiceCount;
+	return a.root == b.root && a.scaleIndex == b.scaleIndex;
 }
 inline bool operator!=(const GlobalSettings& a, const GlobalSettings& b) {
 	return !(a == b);
@@ -389,6 +387,9 @@ public:
 	std::array<std::array<bool, MAX_VOICES>, TRACK_COUNT> voiceGates;
 	std::array<std::array<double, MAX_VOICES>, TRACK_COUNT> voiceGateRemaining;
 	std::array<int, TRACK_COUNT> nextVoice;
+	// Poly channels of each track. 1 = mono: a new note replaces the previous note.
+	// More than 1: each new note goes to the next channel, and earlier notes ring on their own channels.
+	std::array<int, TRACK_COUNT> voiceCounts;
 	// Step position of each track. -1 means "before the first clock".
 	// The position is not counted step by step. It is calculated from the number of
 	// clocks since the last reset, the tempo, and the steps of the track. Thus two tracks
@@ -400,6 +401,7 @@ public:
 
 	Engine() {
 		muted.fill(false);
+		voiceCounts.fill(1);
 		for (int t = 1; t < TRACK_COUNT; ++t)
 			tracks[t].density = 0.0;
 		clearTransport();
@@ -411,21 +413,26 @@ public:
 		GlobalSettings clamped = next.clamped();
 		if (clamped == global)
 			return;
-		bool voicesChanged = clamped.voiceCount != global.voiceCount;
 		bool notesChanged = clamped.root != global.root || clamped.scaleIndex != global.scaleIndex;
 		global = clamped;
 		if (notesChanged) {
 			for (int t = 0; t < TRACK_COUNT; ++t)
 				regenerate(t);
 		}
-		if (voicesChanged) {
-			for (int t = 0; t < TRACK_COUNT; ++t) {
-				nextVoice[t] = positiveModulo(nextVoice[t], global.voiceCount);
-				for (int v = global.voiceCount; v < MAX_VOICES; ++v) {
-					voiceGates[t][v] = false;
-					voiceGateRemaining[t][v] = 0.0;
-				}
-			}
+	}
+
+	// Set the poly channels of one track. Notes on channels that are removed stop immediately.
+	void setVoiceCount(int t, int count) {
+		if (t < 0 || t >= TRACK_COUNT)
+			return;
+		count = clampValue(count, 1, MAX_VOICES);
+		if (count == voiceCounts[t])
+			return;
+		voiceCounts[t] = count;
+		nextVoice[t] = positiveModulo(nextVoice[t], count);
+		for (int v = count; v < MAX_VOICES; ++v) {
+			voiceGates[t][v] = false;
+			voiceGateRemaining[t][v] = 0.0;
 		}
 	}
 
@@ -697,7 +704,7 @@ private:
 		output.gateRemaining = gate ? trackStepSeconds(t) * GATE_FRACTION : 0.0;
 		if (!gate) {
 			// Mono: a rest ends the gate. Poly: earlier notes ring until their own gate ends.
-			if (global.voiceCount <= 1) {
+			if (voiceCounts[t] <= 1) {
 				voiceGates[t][0] = false;
 				voiceGateRemaining[t][0] = 0.0;
 			}
@@ -705,11 +712,11 @@ private:
 		}
 		output.midiNote = midiNoteForDegree(global, step.degree + track.transpose);
 		output.pitchVolts = (output.midiNote - 60) / 12.f;
-		int voice = global.voiceCount <= 1 ? 0 : nextVoice[t];
+		int voice = voiceCounts[t] <= 1 ? 0 : nextVoice[t];
 		voicePitchVolts[t][voice] = output.pitchVolts;
 		voiceGates[t][voice] = true;
 		voiceGateRemaining[t][voice] = output.gateRemaining;
-		nextVoice[t] = positiveModulo(voice + 1, global.voiceCount);
+		nextVoice[t] = positiveModulo(voice + 1, voiceCounts[t]);
 	}
 };
 

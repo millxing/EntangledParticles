@@ -187,7 +187,10 @@ A change of `TEMPO` or `STEPS` moves the track to the step where it would be if 
 ### Right-click menu
 
 - **Root note** and **Scale**: all tracks use the same root and scale.
-- **Poly channels**: mono to 8 channels. Each new note goes to the next channel.
+- **Poly channels**: mono to 8 channels, set for each track. Select **Track 1** to **Track 4**, or **All tracks** to set the four tracks together.
+  - **Mono**: a new note replaces the previous note. Use this for a mono voice.
+  - **2 channels** to **8 channels**: each new note goes to the next channel. Earlier notes continue on their own channels. Use this for a polyphonic voice.
+  - Example: track 1 is **Mono** for a mono bass voice, and track 2 is **4 channels** for a polyphonic pad.
 - **Outputs**:
   - **One track for each jack** (default): `V1` to `V4` and `G1` to `G4` each carry one track.
   - **All tracks on V1 and G1**: `V1` and `G1` carry all four tracks on one polyphonic cable. Channel 1 is track 1, channel 2 is track 2, and so on. Connect the two cables to a polyphonic voice to play all four tracks. The labels of the two jacks change to `V1-4` and `G1-4`.
@@ -237,7 +240,7 @@ Tracks with the same `SEED` and `DENS` have the same gates. Track 1 moves in smo
 
 A gate lasts half a step. A long release can overlap the next note. Polyphonic channels prevent this cut.
 
-1. Select **Poly channels**, then **2 channels**.
+1. Select **Poly channels**, then **Track 1**, then **2 channels**.
 2. Connect `V1` to a polyphonic oscillator.
 3. Connect `G1` to a polyphonic envelope. Set a long release.
 4. Send the output of the VCA to a module that sums the channels into one cable.
@@ -1659,6 +1662,7 @@ The first number of the plugin version is always 2, because Rack 2 loads only pl
 - **Fourier** has new names on the panel: `STRETCH` (was `TENSION`), `NOTCHES` (was `DENSITY`), `SKEW` (was `WARP`), `RES` (was `PEAKING`), `SPLIT` (was `BANK`), `MULT` (was `FACTOR`), `DETUNE` (was `SPREAD`), `UNISON` (was `VOICES`), `OUT A` and `OUT B` (were `ODD` and `EVEN`). `UNISON` is now a text switch that shows the number of voices.
 - **Ripple** has new names on the panel: `FORMANT A` and `FORMANT B` (were `ELEMENT A` and `ELEMENT B`), `FREQ` (was `RATIO`), `RING` (was `DAMP`), `CHIRP` (was `WARP`), `WAVE` (was `SHAPE`), `BALANCE` (was `A/B MIX`), `BLEND` (was `FUND/ELEM`), `ENV A` and `ENV B` (were `IMP A` and `IMP B`).
 - The functions and the sound are the same. Patches load with no change.
+- **Hosking**: **Poly channels** is now a setting for each track. Thus one track can be mono and a different track can be polyphonic. A patch from 0.8 or earlier gives its one setting to all four tracks.
 
 ### 0.8 (plugin version 2.0.8)
 

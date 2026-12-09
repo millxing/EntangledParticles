@@ -277,7 +277,8 @@ static void testAllTracksMode() {
 
 static void testPolyChannels() {
 	Harness h;
-	h.m.voiceCount = 3;
+	for (int t = 0; t < 4; ++t)
+		h.m.voiceCount[t] = 3;
 	h.set(0, Hosking::DENSITY, 20.f);
 	h.tick(64);
 	for (int t = 0; t < 4; ++t) {
@@ -290,6 +291,34 @@ static void testPolyChannels() {
 	CHECK(h.m.outputs[Hosking::GATE_OUTPUT + 0].getVoltage(1) == 0.f);
 }
 
+// Each track has its own poly channels: a mono track and a poly track at the same time.
+static void testPolyChannelsForEachTrack() {
+	Harness h;
+	h.m.voiceCount[0] = 1;
+	h.m.voiceCount[1] = 4;
+	h.m.voiceCount[2] = 2;
+	h.m.voiceCount[3] = 8;
+	h.set(0, Hosking::DENSITY, 20.f);
+	h.set(1, Hosking::DENSITY, 20.f);
+	h.tick(64);
+	int expected[4] = {1, 4, 2, 8};
+	for (int t = 0; t < 4; ++t) {
+		CHECK(h.m.outputs[Hosking::VOCT_OUTPUT + t].getChannels() == expected[t]);
+		CHECK(h.m.outputs[Hosking::GATE_OUTPUT + t].getChannels() == expected[t]);
+	}
+	// Track 1 is mono: each note uses channel 1. Track 2 is poly: the notes go to channels 1, 2, 3, 4.
+	for (int step = 0; step < 4; ++step) {
+		h.m.inputs[Hosking::CLOCK_INPUT].setVoltage(10.f);
+		h.tick(10);
+		CHECK(h.m.outputs[Hosking::GATE_OUTPUT + 0].getVoltage(0) == 10.f);
+		CHECK(h.m.outputs[Hosking::GATE_OUTPUT + 1].getVoltage(step) == 10.f);
+		CHECK(h.m.engine.nextVoice[1] == (step + 1) % 4);
+		CHECK(h.m.engine.nextVoice[0] == 0);
+		h.m.inputs[Hosking::CLOCK_INPUT].setVoltage(0.f);
+		h.tick(10);
+	}
+}
+
 static void testAllTracksOnFirstOutput() {
 	Harness h;
 	for (int t = 0; t < 4; ++t)
@@ -299,7 +328,8 @@ static void testAllTracksOnFirstOutput() {
 	h.set(2, Hosking::SEED, 222.f);
 	h.set(3, Hosking::SEED, 333.f);
 	h.m.params[Hosking::MUTE_PARAM + 2].setValue(1.f);
-	h.m.voiceCount = 3;  // not used in this mode: each track is mono
+	for (int t = 0; t < 4; ++t)
+		h.m.voiceCount[t] = 3;  // not used in this mode: each track is mono
 	h.m.mergedOutput = true;
 	h.tick(64);
 	Output& pitch = h.m.outputs[Hosking::VOCT_OUTPUT];
@@ -366,7 +396,10 @@ static void testSaveAndLoad() {
 	Harness h;
 	h.m.root = 4;
 	h.m.scaleIndex = 8;
-	h.m.voiceCount = 5;
+	h.m.voiceCount[0] = 1;
+	h.m.voiceCount[1] = 5;
+	h.m.voiceCount[2] = 2;
+	h.m.voiceCount[3] = 8;
 	h.m.selectedTrack = 2;
 	h.tick(64);
 	for (int i = 0; i < 6; ++i)
@@ -377,10 +410,27 @@ static void testSaveAndLoad() {
 	json_decref(saved);
 	CHECK(restored.root == 4);
 	CHECK(restored.scaleIndex == 8);
-	CHECK(restored.voiceCount == 5);
+	CHECK(restored.voiceCount[0] == 1);
+	CHECK(restored.voiceCount[1] == 5);
+	CHECK(restored.voiceCount[2] == 2);
+	CHECK(restored.voiceCount[3] == 8);
+	CHECK(restored.engine.voiceCounts[1] == 5);
 	CHECK(restored.selectedTrack == 2);
 	CHECK(restored.engine.positions[0] == 5);
 	CHECK(restored.engine.global.scaleIndex == 8);
+}
+
+// A patch from version 0.8 or earlier has one "voiceCount" for all tracks. Each track gets it.
+static void testLoadOldPolyChannels() {
+	json_t* old = json_object();
+	json_object_set_new(old, "voiceCount", json_integer(4));
+	Hosking restored;
+	restored.dataFromJson(old);
+	json_decref(old);
+	for (int t = 0; t < 4; ++t) {
+		CHECK(restored.voiceCount[t] == 4);
+		CHECK(restored.engine.voiceCounts[t] == 4);
+	}
 }
 
 static void testOutputsStayFinite() {
@@ -569,9 +619,11 @@ int main() {
 	testMuteSwitch();
 	testAllTracksMode();
 	testPolyChannels();
+	testPolyChannelsForEachTrack();
 	testAllTracksOnFirstOutput();
 	testRootAndScaleMenu();
 	testSaveAndLoad();
+	testLoadOldPolyChannels();
 	testOutputsStayFinite();
 	if (failures > 0) {
 		std::printf("%d check(s) failed\n", failures);
