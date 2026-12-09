@@ -1241,6 +1241,30 @@ struct SpinFace : TransparentWidget {
 // LCD with the bank of the module. Bright: the Twister controls this bank. Click it to make the Twister
 // control this bank. The dot at its left shows the connection to the Twister: green if the Twister is
 // found, orange if its firmware is too old, dark if there is no Twister.
+// Without a Twister the bank has no function, so the display shows NO TWISTER (not found) or
+// TWISTER OFF (menu item "Use the Twister" is off) and not the bank.
+// The module browser and the manual picture show the connected condition.
+// CXXFLAGS=-DSPIN_PREVIEW_STATUS=n make dist shows a condition in the headless screenshot:
+// 0 connected, 1 firmware too old, 2 not found, 3 not in use.
+enum SpinStatus { SPIN_CONNECTED, SPIN_OLD_FIRMWARE, SPIN_NOT_FOUND, SPIN_NOT_IN_USE };
+
+static SpinStatus spinStatus(Spin* module) {
+#ifdef SPIN_PREVIEW_STATUS
+	return (SpinStatus) SPIN_PREVIEW_STATUS;
+#endif
+#ifdef EP_SCREENSHOTS
+	return SPIN_CONNECTED;
+#endif
+	if (!module)
+		return SPIN_CONNECTED;
+	if (!spinHub.enabled.load())
+		return SPIN_NOT_IN_USE;
+	if (!spinHub.connected.load())
+		return SPIN_NOT_FOUND;
+	int date = spinHub.firmwareDate.load();
+	return date > 0 && date < spin::MINIMUM_FIRMWARE_DATE ? SPIN_OLD_FIRMWARE : SPIN_CONNECTED;
+}
+
 struct SpinBankDisplay : widget::OpaqueWidget {
 	Spin* module = nullptr;
 
@@ -1259,19 +1283,23 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 		if (layer == 1 && font) {
 			int bank = module ? module->bank : 0;
 			bool active = !module || module->isActive();
+			SpinStatus status = spinStatus(module);
+			bool twister = status == SPIN_CONNECTED || status == SPIN_OLD_FIRMWARE;
 			std::string text = bank >= 0 ? string::f("BANK %d", bank + 1) : "NO BANK";
+			if (status == SPIN_NOT_FOUND)
+				text = "NO TWISTER";
+			else if (status == SPIN_NOT_IN_USE)
+				text = "TWISTER OFF";
 			nvgFontFaceId(args.vg, font->handle);
 			nvgFontSize(args.vg, 10);
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(args.vg, active ? EP_LCD_GREEN : nvgRGB(62, 84, 70));
+			nvgFillColor(args.vg, !twister ? EP_LCD_DIM : (active ? EP_LCD_GREEN : nvgRGB(62, 84, 70)));
 			nvgText(args.vg, box.size.x / 2.f, box.size.y / 2.f, text.c_str(), nullptr);
 
-			bool connected = spinHub.connected.load() && spinHub.enabled.load();
-			int date = spinHub.firmwareDate.load();
-			bool old = connected && date > 0 && date < spin::MINIMUM_FIRMWARE_DATE;
 			nvgBeginPath(args.vg);
 			nvgCircle(args.vg, 11.f, box.size.y / 2.f, 3.f);
-			nvgFillColor(args.vg, old ? nvgRGB(255, 160, 40) : (connected ? nvgRGB(46, 210, 95) : nvgRGB(52, 66, 58)));
+			nvgFillColor(args.vg, status == SPIN_OLD_FIRMWARE ? nvgRGB(255, 160, 40)
+				: (status == SPIN_CONNECTED ? nvgRGB(46, 210, 95) : nvgRGB(52, 66, 58)));
 			nvgFill(args.vg);
 		}
 		Widget::drawLayer(args, layer);
