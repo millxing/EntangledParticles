@@ -768,17 +768,17 @@ static const float SPIN_KNOB_Y = 79.f, SPIN_KNOB_DY = 78.f;
 static const float SPIN_NAME_DY = 40.f;  // from the centre of a knob down to its name
 // The jacks: two 4 x 4 blocks in the same order as the knobs.
 static const float SPIN_JACK_X = 320.f, SPIN_JACK_DX = 26.f;
-// The top of the CV jacks is level with the top of the plate, so the CV label is directly above that level.
 // All jacks are outputs, so each group (CV, gate, polyphonic) is on an output plate (plugin rule).
-static const float SPIN_CV_Y = 55.f, SPIN_GATE_Y = 180.f, SPIN_JACK_DY = 26.f;
+// The column of output plates starts and ends level with the face of the Twister (y 42 to 362):
+// CV plate 42 to 164, gate plate 167 to 289, bank display 294 to 310, polyphonic plate 315 to 362.
+static const float SPIN_CV_Y = 69.f, SPIN_GATE_Y = 194.f, SPIN_JACK_DY = 26.f;
 static const float SPIN_BLOCK_LABEL_DY = 18.f;  // from the centre of the first jack row up to the label of the block
 static const float SPIN_COLUMN_X = 359.f;  // centre of the jack column
 static const float SPIN_POLY_CV_X = 333.f, SPIN_POLY_GATE_X = 385.f;  // the two polyphonic jacks
-static const float SPIN_STATUS_Y = 285.f;  // the dot that shows the connection to the Twister
-static const float SPIN_BANK_Y = 294.f;
-// The polyphonic jacks: label above the jack, at the same heights as the bottom row of the other modules.
-static const float SPIN_POLY_LABEL_Y = 325.f;
-static const float SPIN_POLY_Y = 346.f;
+static const float SPIN_BANK_Y = 294.f;  // the bank display, which also has the dot for the connection to the Twister
+// The polyphonic jacks: label above the jack. The plate ends level with the bottom of the face.
+static const float SPIN_POLY_LABEL_Y = 324.f;
+static const float SPIN_POLY_Y = 345.f;
 
 // The look of the plate behind the knobs, for the two widgets that draw on it.
 struct SpinLook {
@@ -1216,23 +1216,6 @@ struct SpinFace : TransparentWidget {
 		nvgText(vg, SPIN_POLY_CV_X, SPIN_POLY_LABEL_Y, "POLY CV", nullptr);
 		nvgText(vg, SPIN_POLY_GATE_X, SPIN_POLY_LABEL_Y, "POLY GT", nullptr);
 
-		// Connection to the Twister: a green dot if the Twister is found. It is in the jack column,
-		// directly above the bank display.
-		bool connected = spinHub.connected.load() && spinHub.enabled.load();
-		int date = spinHub.firmwareDate.load();
-		bool old = connected && date > 0 && date < spin::MINIMUM_FIRMWARE_DATE;
-		nvgBeginPath(vg);
-		nvgCircle(vg, SPIN_COLUMN_X - 19.f, SPIN_STATUS_Y - 0.5f, 3.f);
-		nvgFillColor(vg, old ? nvgRGB(230, 140, 30) : (connected ? nvgRGB(46, 190, 85) : nvgRGB(150, 150, 150)));
-		nvgFill(vg);
-		nvgStrokeColor(vg, nvgRGB(90, 90, 90));
-		nvgStrokeWidth(vg, 0.6f);
-		nvgStroke(vg);
-		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFontSize(vg, 9);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
-		nvgText(vg, SPIN_COLUMN_X - 12.f, SPIN_STATUS_Y, "TWISTER", nullptr);
-
 		// Below each knob: its name. If the numbers do not show in the knobs, a knob with no name has its
 		// number here.
 		bool numbersInKnobs = !module || module->knobNumbers;
@@ -1256,7 +1239,8 @@ struct SpinFace : TransparentWidget {
 };
 
 // LCD with the bank of the module. Bright: the Twister controls this bank. Click it to make the Twister
-// control this bank.
+// control this bank. The dot at its left shows the connection to the Twister: green if the Twister is
+// found, orange if its firmware is too old, dark if there is no Twister.
 struct SpinBankDisplay : widget::OpaqueWidget {
 	Spin* module = nullptr;
 
@@ -1281,6 +1265,14 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 			nvgFillColor(args.vg, active ? EP_LCD_GREEN : nvgRGB(62, 84, 70));
 			nvgText(args.vg, box.size.x / 2.f, box.size.y / 2.f, text.c_str(), nullptr);
+
+			bool connected = spinHub.connected.load() && spinHub.enabled.load();
+			int date = spinHub.firmwareDate.load();
+			bool old = connected && date > 0 && date < spin::MINIMUM_FIRMWARE_DATE;
+			nvgBeginPath(args.vg);
+			nvgCircle(args.vg, 11.f, box.size.y / 2.f, 3.f);
+			nvgFillColor(args.vg, old ? nvgRGB(255, 160, 40) : (connected ? nvgRGB(46, 210, 95) : nvgRGB(52, 66, 58)));
+			nvgFill(args.vg);
 		}
 		Widget::drawLayer(args, layer);
 	}

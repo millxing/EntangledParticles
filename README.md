@@ -1547,7 +1547,7 @@ Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister
 ### Basic use
 
 1. Connect the Twister to the computer.
-2. Add Spin to the patch. Spin finds the Twister. The dot beside `TWISTER`, above the `BANK` display, becomes green, and the Twister shows the rings and colours of the panel.
+2. Add Spin to the patch. Spin finds the Twister. The dot in the `BANK` display becomes green, and the Twister shows the rings and colours of the panel.
 3. Connect a `CV` jack to an input of a different module.
 4. Turn the knob on the Twister.
 
@@ -1558,9 +1558,9 @@ Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister
 - All jacks of Spin are outputs, so each group of jacks is on a grey plate.
 - **`GATE` jacks:** 10 V while you push the knob on the Twister. The push action of the knob can change this (see below).
 - **`BANK` display:** the bank of this module. It is bright when the Twister controls this module. Click it to make the Twister control this module.
+- **Dot in the `BANK` display:** the connection to the Twister. Green: connected. Dark: no Twister found. Orange: the firmware of the Twister is too old.
 - **`POLY CV` jack:** the 16 voltages in one polyphonic cable. Channel 1 is knob 1.
 - **`POLY GT` jack:** the 16 gates in one polyphonic cable. Channel 1 is knob 1.
-- **`TWISTER` dot:** green: connected. Grey: no Twister found. Orange: the firmware of the Twister is too old.
 
 ### Settings of a knob
 
@@ -1619,8 +1619,8 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, to a m
 
 | Problem | Cause and solution |
 |---|---|
-| The `TWISTER` dot is grey. | Rack does not find a MIDI device with the name `Midi Fighter Twister`. Connect the Twister. Make sure that **Use the Twister** is on. |
-| The `TWISTER` dot is orange. | The firmware is too old. Update it with the Midi Fighter Utility. |
+| The dot in the `BANK` display is dark. | Rack does not find a MIDI device with the name `Midi Fighter Twister`. Connect the Twister. Make sure that **Use the Twister** is on. |
+| The dot in the `BANK` display is orange. | The firmware is too old. Update it with the Midi Fighter Utility. |
 | The knobs of the Twister do nothing, and its LEDs show the factory colours. | The Twister is in its normal mode. Select **Send all settings to the Twister again**, or disconnect and connect the USB cable. |
 | A knob on the Twister changes a different module than you think. | The Twister controls a different bank. Look at the `BANK` displays: the bright one is the bank in use. |
 | A knob needs too many turns, or it is too sensitive. | Change **Knob resolution**. Try **Fast turn gives larger steps** on and off. |
