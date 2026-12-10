@@ -4,7 +4,7 @@ SOURCES += $(wildcard src/*.cpp)
 DISTRIBUTABLES += res
 DISTRIBUTABLES += $(wildcard LICENSE*)
 
-# Tests of the engines only (Hosking generator, SplineLab curve, Impulse envelope, Bounce, Quantizz scales, Fourier, Growl, Loupe geometry, Spin messages and rings). No Rack code is necessary.
+# Tests of the engines only (Hosking generator, SplineLab curve, Impulse envelope, Bounce, Quantizz scales, Fourier, Growl, Loupe geometry, Spin messages and rings, Haas delay). No Rack code is necessary.
 .PHONY: test
 test:
 	mkdir -p build
@@ -26,6 +26,8 @@ test:
 	./build/test_loupe_core
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_spin_core.cpp -o build/test_spin_core
 	./build/test_spin_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_haas_core.cpp -o build/test_haas_core
+	./build/test_haas_core
 
 # Tests of the Rack modules (knobs, clock, outputs, patch save and load).
 .PHONY: test-rack
@@ -50,6 +52,10 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_growl_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_spin_rack.cpp -L $(RACK_DIR) -lRack -o build/test_spin_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_spin_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_haas_rack.cpp -L $(RACK_DIR) -lRack -o build/test_haas_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_haas_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_nob_rack.cpp -L $(RACK_DIR) -lRack -o build/test_nob_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_nob_rack
 
 ifeq ($(filter test test-rack,$(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk

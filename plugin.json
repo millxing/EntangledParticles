@@ -155,6 +155,28 @@
       ]
     },
     {
+      "slug": "Haas",
+      "name": "Haas",
+      "description": "Haas effect: a mono input gives a wide stereo pair. L is the input, R is the input after a delay of 0 to 50 ms. The delay has a CV input with a depth knob. A mono input with a polyphonic CV gives one delayed copy for each CV channel.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#haas",
+      "tags": [
+        "Delay",
+        "Utility",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Nob",
+      "name": "Nob",
+      "description": "One large knob that gives a constant voltage. Four ranges: 0 to 5 V, 0 to 10 V, -5 to +5 V, -10 to +10 V. The default is 0 V. Mono, or up to 16 channels with the same voltage.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#nob",
+      "tags": [
+        "Controller",
+        "Utility",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Spin",
       "name": "Spin",
       "description": "Mirror of the DJ TechTools MIDI Fighter Twister: 16 knobs with LED rings, a CV output and a push-switch gate output for each knob. Sets the ring style, centre detent and colour of each knob on the hardware. One module for each bank.",

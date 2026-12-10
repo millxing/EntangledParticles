@@ -16,12 +16,12 @@ SINGLE = {
     "Hosking": "Hosking", "HoskingCV": "HoskingCV", "HoskingMidi": "HoskingMidi",
     "SplineLab": "SplineLab", "Impulse": "Impulse", "Bounce": "Bounce", "BounceView": "BounceView",
     "Quantizz": "Quantizz", "Fourier": "Fourier", "Ripple": "Ripple", "Growl": "Growl",
-    "Loupe": "Loupe", "Spin": "Spin",
+    "Haas": "Haas", "Nob": "Nob", "Loupe": "Loupe", "Spin": "Spin",
 }
-# The picture with all modules: two rack rows of almost the same width (97 HP and 98 HP).
+# The picture with all modules: two rack rows of almost the same width (97 HP and 108 HP).
 ROWS = [
     ["Hosking", "HoskingCV", "HoskingMidi", "SplineLab", "Impulse", "QuantizzWithConvert", "QuantizzConvert", "Loupe"],
-    ["Bounce", "BounceView", "Fourier", "Ripple", "Growl", "Spin"],
+    ["Bounce", "BounceView", "Fourier", "Ripple", "Growl", "Haas", "Nob", "Spin"],
 ]
 BACKGROUND = (24, 25, 27)
 RAIL = (52, 54, 58)

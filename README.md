@@ -33,8 +33,8 @@
 | **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) |
 | **Modulation** | [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
-| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) |
-| **Tools** | [Loupe](#loupe) |
+| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) · [Haas](#haas) |
+| **Tools** | [Nob](#nob) · [Loupe](#loupe) |
 | **Control** | [Spin](#spin) |
 | **Project** | [Build](#build) · [Versions](#versions) |
 
@@ -77,7 +77,9 @@ Entangled Particles is not in the VCV Library.
 | [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator: a sine wave with two decaying formants. | Up to 16 voices |
 | [Growl](#growl) | 8&nbsp;HP | Distortion. One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
 | **Tools** | | | |
+| [Haas](#haas) | 4&nbsp;HP | Haas effect. A mono input gives a wide stereo pair: R is L after a delay of 0 to 50 ms. | Up to 16 voices |
 | [Loupe](#loupe) | 3&nbsp;HP | Shows the module below the mouse pointer at a larger size. | – |
+| [Nob](#nob) | 6&nbsp;HP | One large knob that gives a constant voltage, in four ranges. | Mono, or 2 to 16 channels (right-click menu) |
 | **Control** | | | |
 | [Spin](#spin) | 28&nbsp;HP | Mirror of the MIDI Fighter Twister: 16 knobs with LED rings. A CV output and a gate output for each knob. | 16-channel CV and gate outputs |
 
@@ -1653,6 +1655,134 @@ The panels are drawn in code. The SVG files in `res` are only grey rectangles. T
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
 ---
+## Haas
+
+<p align="center"><img src="docs/screenshots/Haas.png" alt="Haas panel" height="420"></p>
+
+<p align="center"><b>Haas effect: mono to wide stereo</b><br><sub>4 HP · Up to 16 voices</sub></p>
+
+Haas makes a wide stereo sound from a mono sound (4 HP). `L` gives the input with no change. `R` gives the input after a short delay. When the delay is approximately 1 ms to 35 ms, you hear one sound that is wide, and it seems to come from the `L` side. This is the Haas effect (also known as the precedence effect). With a longer delay, you start to hear the delayed sound as a separate echo.
+
+### Basic use
+
+1. Connect a mono sound source to `IN`.
+2. Connect `L` to the left input of your mixer and `R` to the right input.
+3. Turn `DELAY`. Start at approximately 10 ms to 25 ms.
+
+To make the sound seem to come from the right side, change the two cables at the mixer.
+
+### Display
+
+The display shows the delay in use, in ms. This is the `DELAY` knob plus the CV (voice 1).
+
+### Knobs
+
+| Knob | Range | Function |
+|---|---|---|
+| `DELAY` | 0 ms to 50 ms | Delay of `R` after `L`. At 0 ms, `L` and `R` are the same. The usual Haas range is approximately 5 ms to 35 ms. Above approximately 35 ms, the delayed sound starts to become an echo. Default: 20 ms. |
+| CV depth (small knob at the left of `CV`) | 0 % to 100 % | Sets how much the `CV` input changes the delay. At 100 %, 10 V adds 50 ms (1 V adds 5 ms), and a negative voltage makes the delay shorter. At 0 %, the CV has no effect. Default: 0 %, so turn it up after you connect a cable. |
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| `CV` | Delay CV. The voltage, multiplied by the CV depth, adds to `DELAY`. The total stays in the range 0 ms to 50 ms. With a polyphonic cable, each voice gets its own delay. While a cable is connected, marks around `DELAY` show the modulation (voice 1). |
+| `IN` | Audio input. Each channel of a polyphonic cable is one voice (1 to 16). |
+| `L` | The input with no delay. |
+| `R` | The input after the delay. |
+
+### Polyphony
+
+| `IN` | `CV` | Voices at `L` and `R` |
+|---|---|---|
+| Mono | Mono or no cable | 1 |
+| Mono | Polyphonic, N channels, CV depth at 0 % | 1. At 0 %, the CV has no effect. |
+| Mono | Polyphonic, N channels, CV depth above 0 % | N copies of `IN`, each at 1/N of the level, with the delay of its CV channel. The copies spread across both sides: on channels 1, 3, 5, … `R` is delayed and `L` is dry; on channels 2, 4, 6, … `L` is delayed and `R` is dry. When a mixer adds the channels of `L` and of `R` together, you get a wide, chorus-like sound that stays in the centre. |
+| Polyphonic, N channels | Mono or no cable | N, all with the same delay. |
+| Polyphonic, N channels | Polyphonic | N. Voice 1 uses CV channel 1, voice 2 uses CV channel 2, and so on. A voice with no CV channel uses only the `DELAY` knob. |
+
+With a mono CV, or with a polyphonic `IN`, `L` is never delayed and the sound moves to the `L` side (the normal Haas effect). With copies of a mono input, the copies with different delays partly cancel when a mixer adds them. Thus, for each side, Haas compares the level of the sum of the copies with the level that the copies would have if they were in phase, over about 30 ms, and raises that side until the two are the same (at most √N, for example +9 dB for 8 copies). The two levels come from the same samples, so a new note does not cause a jump in level. It is correct for a mixer that adds the channels together; if you use only some of the channels, they are louder than 1/N.
+
+To hear all voices in stereo, use a mixer that adds the channels of a polyphonic cable together (for example VCV Mix). Connect `L` to its left input and `R` to its right input.
+
+### Notes
+
+- When the delay changes, it moves to the new value in approximately 10 ms. Thus a fast turn of the knob or a step in the CV does not make a click. For that short time the pitch of `R` changes, as on a tape delay. A slow LFO at `CV` gives a soft chorus movement on `R`.
+- If you mix `L` and `R` to mono, some frequencies cancel (a comb filter). This is a property of the Haas effect. Use a shorter delay if the mono sound is important.
+- When you bypass the module with the Rack menu, `IN` goes to `L` and to `R` with no delay.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| I hear an echo, not a wide sound. | The delay is too long. Turn `DELAY` below approximately 35 ms. |
+| The sound is not wide. | The delay is 0 ms, or a negative CV decreases it to 0 ms. Look at the display. |
+| The sound is thin in mono. | See the note on the comb filter above. |
+| The CV does nothing. | The CV depth knob is at 0 % (the default). Turn it up. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Nob
+
+<p align="center"><img src="docs/screenshots/Nob.png" alt="Nob panel" height="420"></p>
+
+<p align="center"><b>One large knob for a constant voltage</b><br><sub>6 HP · Mono or up to 16 channels</sub></p>
+
+Nob gives a constant voltage at `OUT` (6 HP). Turn the knob to set the voltage. The display shows the voltage at `OUT`.
+
+### Basic use
+
+1. Click the `RANGE` switch until it shows the range that you want.
+2. Connect `OUT` to the input that you want to control.
+3. Turn the knob.
+
+### Range
+
+Click the `RANGE` switch to go to the next range. The marks below the text show which range is in use.
+
+| Range | Knob fully left | Knob at the top | Knob fully right |
+|---|---|---|---|
+| `0-5V` (default) | 0 V | 2.5 V | 5 V |
+| `0-10V` | 0 V | 5 V | 10 V |
+| `±5V` | −5 V | 0 V | +5 V |
+| `±10V` | −10 V | 0 V | +10 V |
+
+The numbers around the knob show the ends of the range in use, and 0 at the top for a range with negative voltages.
+
+### 0 V is always the default
+
+- When the range changes, the knob goes back to 0 V: fully left for `0-5V` and `0-10V`, at the top for `±5V` and `±10V`.
+- Double-click the knob to set it to 0 V.
+- Right-click the knob to type a value in volts. A value outside the range goes to the nearest end of the range.
+- Initialize sets the range to `0-5V` and the knob to 0 V.
+- Randomize changes the knob, but not the range.
+
+A patch or a preset keeps the range and the knob value.
+
+### Right-click menu
+
+| Item | Function |
+|---|---|
+| **Polyphony channels** | Number of channels at `OUT`: `Mono` (default) or 2 to 16. All channels give the same voltage. Use it to send one voltage to each voice of a polyphonic module. The patch keeps this setting. Initialize sets it back to `Mono`. |
+
+### Notes
+
+- If you undo a range change, the old range comes back, but the knob stays at 0 V.
+- The output changes immediately when you turn the knob. For a slow change, use a slew limiter after `OUT`.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The voltage went back to 0 V. | The range changed. This is how Nob works. Set the range first, then turn the knob. |
+| I cannot get a negative voltage. | The range is `0-5V` or `0-10V`. Select `±5V` or `±10V`. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 
 ## Versions
 
