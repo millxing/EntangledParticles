@@ -141,7 +141,7 @@ Click to select `SINE` or `SQR`. SINE gives the burst a smooth wave. SQR adds ha
 
 ### CV depth
 
-`FREQ`, `RING` and `CHIRP` each have a CV jack and a small depth knob above it. Turn the depth knob fully counterclockwise to ignore the voltage. Turn it fully clockwise to use all of the voltage. The default is fully clockwise. Patches made before the `RING` and `CHIRP` depth knobs were added open with these knobs fully clockwise, so they sound the same.
+`FREQ`, `RING` and `CHIRP` each have a CV jack and a small depth knob above it. The default depth is 0 %, so a new cable has no effect until you turn its depth knob. For `FREQ` and `RING`, 0 % is fully counterclockwise and 100 % (all of the voltage) is fully clockwise. `CHIRP` has 0 in its centre, so its depth knob goes from −100 % (fully counterclockwise) through 0 % (centre) to +100 % (fully clockwise). Below 0 %, the CV moves `CHIRP` in the opposite direction. This is the rule for all CV depth knobs of the plugin. Patches made before the `RING` and `CHIRP` depth knobs were added open with those two knobs fully clockwise, so they sound the same.
 
 ---
 
@@ -240,7 +240,7 @@ The `BALANCE` and `BLEND` CV jacks have no depth knob.
 ### A burst modulates B
 
 1. Isolate B at MAIN. Set B’s `FREQ` in the lower third of its range and its `CHIRP` to center.
-2. Turn B’s `FREQ` CV depth to zero. Connect `ENV A` to B’s `FREQ` CV jack. Slowly raise the depth knob. Watch the `FORMANT B` display.
+2. Keep B’s `FREQ` CV depth at zero. Connect `ENV A` to B’s `FREQ` CV jack. Slowly raise the depth knob. Watch the `FORMANT B` display.
 3. Change A’s RING. You are changing how long A pushes B’s ripple frequency upward. A can be absent from the audio mix and still supply this modulation.
 
 ### Alternating envelopes

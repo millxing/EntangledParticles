@@ -131,8 +131,9 @@ struct Fourier : Module {
 		configParam<FactorQuantity>(FACTOR_PARAM, -7.f, 7.f, 0.f, "Multiplier");
 		configParam(EXP_FM_PARAM, 0.f, 1.f, 0.f, "Exponential FM depth", "%", 0.f, 100.f);
 		configParam(LIN_FM_PARAM, 0.f, 1.f, 0.f, "Linear (through-zero) FM depth", "%", 0.f, 100.f);
-		configParam(DENSITY_CV_PARAM, 0.f, 1.f, 1.f, "Notches CV depth", "%", 0.f, 100.f);
-		configParam(WARP_CV_PARAM, 0.f, 1.f, 1.f, "Skew CV depth", "%", 0.f, 100.f);
+		// Plugin rule: each CV depth knob is 0 to 100 %, default 0 %.
+		configParam(DENSITY_CV_PARAM, 0.f, 1.f, 0.f, "Notches CV depth", "%", 0.f, 100.f);
+		configParam(WARP_CV_PARAM, 0.f, 1.f, 0.f, "Skew CV depth", "%", 0.f, 100.f);
 		configButton(VOICES_PARAM, "Unison voices (1, 3, 5) and phase resync");
 		getParamQuantity(BANK_PARAM)->snapEnabled = true;
 		getParamQuantity(FACTOR_PARAM)->snapEnabled = true;

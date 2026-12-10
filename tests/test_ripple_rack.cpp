@@ -95,7 +95,7 @@ static void checkThroughZero() {
 	}
 }
 
-// Each damp and warp CV input has a depth control. Depth 1 is the behaviour of older patches.
+// Each damp and warp CV input has a depth control. New modules: depth 0 (plugin rule). Older patches: depth 1.
 static void checkDepthControls() {
 	Module::ProcessArgs args{};
 	args.sampleRate = 48000;
@@ -103,8 +103,9 @@ static void checkDepthControls() {
 	for (int i = 0; i < 2; ++i) {
 		{
 			Ripple m;
-			assert(m.params[Ripple::DAMP_DEPTH_A+i].getValue() == 1);
-			assert(m.params[Ripple::WARP_DEPTH_A+i].getValue() == 1);
+			assert(m.params[Ripple::DEPTH_A+i].getValue() == 0);
+			assert(m.params[Ripple::DAMP_DEPTH_A+i].getValue() == 0);
+			assert(m.params[Ripple::WARP_DEPTH_A+i].getValue() == 0);
 		}
 		float impulse[3];
 		int step = 0;
@@ -135,13 +136,39 @@ static void checkDepthControls() {
 		}
 		assert(impulse[0] < impulse[1] && impulse[1] < impulse[2]);
 	}
+	// CHIRP depth is bipolar (-100 to +100 %): a negative depth moves CHIRP in the opposite direction.
+	for (int i = 0; i < 2; ++i) {
+		Ripple m;
+		connectOutputs(m);
+		m.params[Ripple::WARP_DEPTH_A+i].setValue(-1.f);
+		m.inputs[Ripple::WARP_CV+i].channels = 1;
+		m.inputs[Ripple::WARP_CV+i].setVoltage(-5);
+		m.process(args);
+		assert(std::fabs(m.effective[Ripple::WARP_A+i] - 0.75f) < 1e-6f);
+		assert(m.paramQuantities[Ripple::WARP_DEPTH_A+i]->getMinValue() == -1.f);
+	}
+	// A patch made before the ring and chirp depth knobs has no values for them: they load at full depth.
+	// (Module::fromJson needs the plugin list of Rack, so the test calls the part that loads the params. Saved
+	// values cannot be tested here: Rack sets them through the engine, and the test has no engine.)
+	{
+		Ripple old;
+		json_t* paramsJ = json_array();
+		old.paramsFromJson(paramsJ);
+		json_decref(paramsJ);
+		for (int i = 0; i < 2; ++i) {
+			assert(old.params[Ripple::DAMP_DEPTH_A+i].getValue() == 1);
+			assert(old.params[Ripple::WARP_DEPTH_A+i].getValue() == 1);
+			assert(old.params[Ripple::DEPTH_A+i].getValue() == 0);
+		}
+		assert(old.params[Ripple::PITCH_MODE].getValue() == 0);
+	}
 	// The burst picture: waves per cycle and decay per cycle at the default settings.
 	Ripple m;
 	connectOutputs(m);
 	m.process(args);
-	assert(std::fabs(m.burst[0][0] - 0.5f*std::pow(480.f, 0.28f)) < 1e-3f);
-	assert(std::fabs(m.burst[1][0] - 0.5f*std::pow(480.f, 0.42f)) < 1e-3f);
-	assert(std::fabs(m.burst[0][1] - 460.f*std::pow(0.00025f, 0.58f)) < 1e-3f);
+	assert(std::fabs(m.burst[0][0] - 0.5f*std::pow(480.f, RIPPLE_DEFAULT_FREQ)) < 1e-3f);
+	assert(std::fabs(m.burst[1][0] - 0.5f*std::pow(480.f, RIPPLE_DEFAULT_FREQ)) < 1e-3f);
+	assert(std::fabs(m.burst[0][1] - 460.f*std::pow(0.00025f, RIPPLE_DEFAULT_RING)) < 1e-3f);
 	// One octave up with FIXED ratio: half as many waves fit in a cycle.
 	Ripple fixed;
 	connectOutputs(fixed);
@@ -149,8 +176,8 @@ static void checkDepthControls() {
 	fixed.inputs[Ripple::VOCT].channels = 1;
 	fixed.inputs[Ripple::VOCT].setVoltage(1);
 	fixed.process(args);
-	assert(std::fabs(fixed.burst[0][0] - 0.25f*std::pow(480.f, 0.28f)) < 1e-3f);
-	assert(std::fabs(fixed.burst[1][0] - 0.5f*std::pow(480.f, 0.42f)) < 1e-3f);
+	assert(std::fabs(fixed.burst[0][0] - 0.25f*std::pow(480.f, RIPPLE_DEFAULT_FREQ)) < 1e-3f);
+	assert(std::fabs(fixed.burst[1][0] - 0.5f*std::pow(480.f, RIPPLE_DEFAULT_FREQ)) < 1e-3f);
 }
 
 int main() {
@@ -195,7 +222,7 @@ int main() {
 		patch(Ripple::GFM, 1);
 		assert(std::abs(countCycles()-1047) <= 2);
 		assert(std::fabs(m.readout[1]-formant) < 0.1f);
-		assert(std::fabs(m.readout[2]-referenceHz*std::pow(480.f,0.42f)) < 0.5f);
+		assert(std::fabs(m.readout[2]-referenceHz*std::pow(480.f,RIPPLE_DEFAULT_FREQ)) < 0.5f);
 	}
 	// Compare the element outputs with main while isolating element A.
 	Ripple m;

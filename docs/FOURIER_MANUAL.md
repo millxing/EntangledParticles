@@ -225,7 +225,7 @@ The distance between two notches is 512 / `NOTCHES` partials. Example: with `NOT
 - At 0 %, the notches have equal distances (a comb filter or flanger sound).
 - When you turn it up, the notches come nearer together at the bottom of the spectrum, and move apart at the top. This gives the sound of a phaser.
 
-A slow LFO on `SKEW` gives a sweeping phaser sound.
+A slow LFO on `SKEW` gives a sweeping phaser sound. Turn the `SKEW CV` knob up to hear it.
 
 ### RES
 
@@ -239,7 +239,7 @@ A slow LFO on `SKEW` gives a sweeping phaser sound.
 
 ### NOTCH CV and SKEW CV
 
-These two small knobs set the depth of the `NOTCHES` and `SKEW` inputs. The default is 100 %. At 0 %, the input has no effect. They let you set the depth of an LFO or an envelope without an attenuator module.
+These two small knobs set the depth of the `NOTCHES` and `SKEW` inputs. The default is 0 %: the input has no effect until you turn the knob up. This is the rule for all CV depth knobs of the plugin. They let you set the depth of an LFO or an envelope without an attenuator module.
 
 ---
 

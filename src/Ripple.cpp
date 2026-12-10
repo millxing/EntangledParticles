@@ -55,6 +55,10 @@ struct DecayTable {
 
 const DecayTable decayEnvelope;
 
+// Default positions of the FREQ and RING knobs of both formants.
+static const float RIPPLE_DEFAULT_FREQ = 0.5f;
+static const float RIPPLE_DEFAULT_RING = 0.5f;
+
 struct RippleElement {
 	float cycles, decay, warp;
 	bool square;
@@ -140,13 +144,16 @@ struct Ripple : Module {
 		configInput(BLEND, "Blend CV");
 		for (int i = 0; i < 2; ++i) {
 			std::string name = i ? "Formant B " : "Formant A ";
-			configParam(RATIO_A+i, 0, 1, i ? 0.42f : 0.28f, name+"frequency");
-			configParam(DAMP_A+i, 0, 1, 0.58f, name+"ring (decay length)");
+			// Defaults in the middle of the knob (Rob, 2026-12-09). A and B start with the same frequency.
+			configParam(RATIO_A+i, 0, 1, RIPPLE_DEFAULT_FREQ, name+"frequency");
+			configParam(DAMP_A+i, 0, 1, RIPPLE_DEFAULT_RING, name+"ring (decay length)");
 			configParam(WARP_A+i, -1, 1, 0, name+"chirp");
-			configParam(DEPTH_A+i, 0, 1, 1, name+"frequency CV depth", "%", 0, 100);
-			// Full depth is the default: patches made before these controls sound the same.
-			configParam(DAMP_DEPTH_A+i, 0, 1, 1, name+"ring CV depth", "%", 0, 100);
-			configParam(WARP_DEPTH_A+i, 0, 1, 1, name+"chirp CV depth", "%", 0, 100);
+			// Plugin rule: a CV depth knob has the same polarity as its knob, and its default is 0 %.
+			// FREQ and RING are unipolar (depth 0 to 100 %). CHIRP is bipolar with 0 in the centre (depth -100 to +100 %).
+			configParam(DEPTH_A+i, 0, 1, 0, name+"frequency CV depth", "%", 0, 100);
+			configParam(DAMP_DEPTH_A+i, 0, 1, 0, name+"ring CV depth", "%", 0, 100);
+			configParam(WARP_DEPTH_A+i, -1, 1, 0, name+"chirp CV depth", "%", 0, 100);
+			getParamQuantity(WARP_DEPTH_A+i)->description = "Below 0 %, the CV moves CHIRP in the opposite direction.";
 			configSwitch(TRACK_R_A+i, 0, 1, 1, name+"frequency tracking", {"Fixed", "Track pitch"});
 			configSwitch(TRACK_D_A+i, 0, 1, 1, name+"ring tracking", {"Fixed", "Track pitch"});
 			configSwitch(SHAPE_A+i, 0, 1, 0, name+"wave", {"Sine", "Square"});
@@ -160,11 +167,17 @@ struct Ripple : Module {
 		configOutput(FUND, "Fundamental sine");
 	}
 
-	void fromJson(json_t* root) override {
-		// Older patches have neither switch. Rack restores saved values over these.
+	// Values for params that older patches do not have. Rack then restores the saved values over these.
+	void paramsFromJson(json_t* paramsJ) override {
+		// Older patches have neither switch.
 		params[PITCH_MODE].setValue(0.f);
 		params[GLOBAL_MODE].setValue(0.f);
-		Module::fromJson(root);
+		// Patches made before the ring and chirp depth knobs used full depth, so they sound the same.
+		for (int i = 0; i < 2; ++i) {
+			params[DAMP_DEPTH_A+i].setValue(1.f);
+			params[WARP_DEPTH_A+i].setValue(1.f);
+		}
+		Module::paramsFromJson(paramsJ);
 	}
 
 	float cv(int id, int channel, float range = 10.f) {
@@ -464,8 +477,8 @@ struct RipplePanel : TransparentWidget {
 				square[i] = module->params[Ripple::SHAPE_A+i].getValue() > 0.5f;
 			}
 			else {
-				shape[i][0] = 0.5f * std::pow(480.f, i ? 0.42f : 0.28f);
-				shape[i][1] = 460.f * std::pow(0.00025f, 0.58f);
+				shape[i][0] = 0.5f * std::pow(480.f, RIPPLE_DEFAULT_FREQ);
+				shape[i][1] = 460.f * std::pow(0.00025f, RIPPLE_DEFAULT_RING);
 				shape[i][2] = 0.f;
 				hz[i+1] = shape[i][0] * referenceHz;
 			}

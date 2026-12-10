@@ -90,7 +90,8 @@ All modules have the same panel style: a light grey panel, labels in one font, a
 | Feature | Description |
 |---|---|
 | **Output plates** | Each output jack is on a darker grey plate. An input jack is not on a plate. Thus you can find the outputs of a module quickly. |
-| **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Ripple, and Growl, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
+| **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Ripple, Growl, and Haas, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
+| **CV depth knobs** | A small knob beside or above a CV input sets how much the voltage changes the value. It has the same polarity as the knob that it controls: 0 to 100 % for a knob that starts at one end, −100 % to +100 % for a knob with 0 in the centre (below 0 %, the CV moves the knob in the opposite direction). Each one is at 0 % (no effect) in a new module, so turn it up after you connect a cable. These knobs are on Haas, Fourier, and Ripple. On the other modules, a CV adds to its knob at full depth. |
 | **Text switches** | A small green display with a word is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
 | **Expanders** | Put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz. |
 | **Cable lights** | On Bounce and Bounce View, a small light beside each jack comes on when a cable is connected. The light is red on an input and green on an output. |
@@ -1262,7 +1263,7 @@ The bars show the spectrum of voice 1 in 12 bands of about 0.8 octave each. The 
 | `DETUNE` | 0 to 100 % | Detune of the unison voices: 0 to 12 semitones. The start of the travel gives slow beating, the end gives intervals. Voices 2 and 4 go down, voices 3 and 5 go up. With 5 voices, voices 2 and 3 get half the detune. |
 | `EXP FM` | 0 to 100 % | Depth of the `EXP` input. At 100 %, 1 V changes the pitch by one octave. |
 | `LIN FM` | 0 to 100 % | Depth of the `LIN` input. At 100 %, 1 V changes the frequency by 100 % of the fundamental. |
-| `NOTCH CV`, `SKEW CV` | 0 to 100 % | Depth of the `NOTCHES` and `SKEW` inputs. Default: 100 %. |
+| `NOTCH CV`, `SKEW CV` | 0 to 100 % | Depth of the `NOTCHES` and `SKEW` inputs. Default: 0 %, so turn the knob up after you connect a cable. |
 
 The `UNISON` switch selects 1, 3, or 5 voices. Click it to go to the next setting. It shows the number of voices in use, and the marks below the number show the setting. A click also restarts all the sine waves at phase 0 (see "Phase" below).
 
@@ -1286,7 +1287,7 @@ When `SPLIT` is not 0, the partials from partial 2 up go in groups. The size of 
 | `LIN` | Linear FM, through zero: when the frequency goes below zero, the waveforms turn backwards. The input is AC-coupled (below 20 Hz is removed), so use it with audio signals. Its depth is the `LIN FM` knob. Turn the knob to 0 when you do not use FM. |
 | `CHORD` | Polyphonic, 1 to 5 channels. Each channel sets the pitch of one voice relative to the module pitch, in semitones (1 V/oct, rounded to the nearest semitone). Channel 1 is voice 1. While a cable is connected, the number of channels sets the number of voices, and the `UNISON` switch has no effect on it. The switch shows the number of voices of the cable, and no mark is bright. `DETUNE` still detunes the voices. |
 | `SYNC` | A trigger restarts all the sine waves at phase 0. |
-| `DETUNE`, `PART`, `TILT`, `STRETCH`, `SPLIT`, `MULT`, `NOTCHES`, `SKEW`, `RES` | CV for the knob with the same name. The voltage adds to the knob: 10 V moves the value through the full range of the knob. |
+| `DETUNE`, `PART`, `TILT`, `STRETCH`, `SPLIT`, `MULT`, `NOTCHES`, `SKEW`, `RES` | CV for the knob with the same name. The voltage adds to the knob: 10 V moves the value through the full range of the knob. For `NOTCHES` and `SKEW`, the `NOTCH CV` and `SKEW CV` knobs set the depth (default 0 %). |
 | `OUT A`, `OUT B` | The two outputs (see "Split"). About ±4.5 V for a sawtooth. |
 | `FUND` | The fundamental of voice 1, ±3 V: a sine wave, or a square wave (right-click menu). Use it to sync other oscillators. |
 
@@ -1347,7 +1348,7 @@ The full manual is in [docs/RIPPLE_MANUAL.md](docs/RIPPLE_MANUAL.md). It also ha
 - Each formant has separate tracking switches for `FREQ` and `RING`. In `TRACK`, pitch CV and pitch FM scale the selected property with pitch. In `FIXED`, the reference is middle C. Global FM changes the rate at which bursts repeat while keeping the ripple frequency and decay time fixed.
 - The `FORMANT A` and `FORMANT B` displays draw one burst of each formant and show its nominal frequency. The `FUNDAMENTAL` display shows the frequency and the nearest note. `CHIRP` changes the instantaneous ripple frequency over the cycle. At high settings, the model rolls off ripples near the audio bandwidth limit.
 - `MAIN` mixes a mildly saturated fundamental with the two formants. `FUND` provides the pure sine. `A OUT` and `B OUT` provide the ripples before decay. These four outputs have a ±5 V range. `ENV A` and `ENV B` provide the decay envelopes from 0 to +8 V.
-- The `BALANCE` and `BLEND` inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. The depth knobs of `FREQ`, `RING`, and `CHIRP` are at full depth by default. A blue arc on a formant knob, on `BALANCE`, or on `BLEND` shows the value after modulation.
+- The `BALANCE` and `BLEND` inputs accept ±5 V. Other modulation inputs accept ±10 V. The small knob above each of these jacks sets the input depth. All depth knobs are at 0 % in a new module, so turn a depth knob up to hear its CV. The `CHIRP` depth knobs go from −100 % to +100 % (0 % in the centre), because `CHIRP` has 0 in its centre. Below 0 %, the CV moves `CHIRP` in the opposite direction. Patches made before the `RING` and `CHIRP` depth knobs existed open with those knobs at full depth, so they sound the same. A blue arc on a formant knob, on `BALANCE`, or on `BLEND` shows the value after modulation.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
