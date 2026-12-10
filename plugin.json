@@ -145,16 +145,6 @@
       ]
     },
     {
-      "slug": "Loupe",
-      "name": "Loupe",
-      "description": "Magnifying glass for modules. The module below the mouse pointer shows a small circle in its top right corner. Click the circle to see that module at 1.5 to 4 times the size.",
-      "manualUrl": "https://github.com/millxing/EntangledParticles#loupe",
-      "tags": [
-        "Utility",
-        "Visual"
-      ]
-    },
-    {
       "slug": "Haas",
       "name": "Haas",
       "description": "Haas effect: a mono input gives a wide stereo pair. L is the input, R is the input after a delay of 0 to 50 ms. The delay has a CV input with a depth knob. A mono input with a polyphonic CV gives one delayed copy for each CV channel.",
@@ -174,6 +164,16 @@
         "Controller",
         "Utility",
         "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Loupe",
+      "name": "Loupe",
+      "description": "Magnifying glass for modules. The module below the mouse pointer shows a small circle in its top right corner. Click the circle to see that module at 1.5 to 4 times the size.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#loupe",
+      "tags": [
+        "Utility",
+        "Visual"
       ]
     },
     {

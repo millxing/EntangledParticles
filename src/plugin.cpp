@@ -158,9 +158,9 @@ void init(Plugin* p) {
 	addShot(p, "Fourier", modelFourier);
 	addShot(p, "Ripple", modelRipple);
 	addShot(p, "Growl", modelGrowl);
-	addShot(p, "Loupe", modelLoupe);
 	addShot(p, "Haas", modelHaas);
 	addShot(p, "Nob", modelNob);
+	addShot(p, "Loupe", modelLoupe);
 	addShot(p, "Spin", modelSpin);
 	// Quantizz as it looks with Quantizz Convert at its right side.
 	addShot(p, "QuantizzWithConvert", modelQuantizz, nullptr, modelQuantizzConvert);
@@ -182,10 +182,10 @@ void init(Plugin* p) {
 	p->addModel(modelFourier);
 	p->addModel(modelRipple);
 	p->addModel(modelGrowl);
-	p->addModel(modelLoupe);
-	p->addModel(modelSpin);
 	p->addModel(modelHaas);
 	p->addModel(modelNob);
+	p->addModel(modelLoupe);
+	p->addModel(modelSpin);
 }
 
 #endif
