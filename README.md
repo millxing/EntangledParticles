@@ -41,7 +41,7 @@
 
 ### Mac with Apple Silicon
 
-1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.8-mac-arm64.vcvplugin`.
+1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.85-mac-arm64.vcvplugin`.
 2. In Rack, select `Help` → `Open user folder`. Open the folder `plugins-mac-arm64`.
    The full path is `~/Library/Application Support/Rack2/plugins-mac-arm64`.
 3. Put the downloaded file in that folder.
@@ -2061,16 +2061,17 @@ The panels are drawn in code. The SVG files in `res` are only grey rectangles. T
 
 ## Versions
 
-The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. Thus release 0.8 is plugin version 2.0.8.
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. Release 0.85 uses plugin version 2.0.85.
 
-### After 0.8 (not in a release yet)
+### 0.85 (plugin version 2.0.85)
+
+- **Haas** turns a mono signal into a stereo pair with a short delay. **Nob** supplies a constant control voltage. **Squish** adds polyphonic compression with a sidechain input and dry/wet mix.
 
 - All 18 modules start with the **Dark** panel. The LCDs have grey borders and the jacks have solid grey outer rings. **Panel theme** also offers **Light**.
 - **Display color** changes screen text and graphics on all modules except Hosking and its three expanders. In **SplineLab**, the curve and nodes share the selected colour. Circle, square, and hollow circle identify trigger, held gate, and gate off.
 - **Hosking** starts in F minor with density 0.70 on each track. **Growl** starts with Amount at 0%. **Impulse** starts with Attack at 1 ms and Decay at 300 ms. Existing patches keep their saved settings.
 - **Bounce** has a larger three-line LCD with smaller text than the first enlarged version. The Speed knob and Initial jack sit below it. S&H and Reset share a row. Bounce and **Bounce View** both use jacks without red/green indicator lights.
 - **Bounce** saves each channel’s random start when Initial is unplugged. Reopening a patch repeats the paths from their starts. Older patches acquire saved starts the next time you save them.
-
 - New module: **Hosking Snap**, an expander for Hosking. It saves the values in use of all four tracks (knobs plus Hosking CV voltages) in eight slots and plays the slots back. A voltage or a trigger can select the slot.
 - **Hosking** shows the values of a track that a slot plays in violet.
 - **Fourier** has new names on the panel: `STRETCH` (was `TENSION`), `NOTCHES` (was `DENSITY`), `SKEW` (was `WARP`), `RES` (was `PEAKING`), `SPLIT` (was `BANK`), `MULT` (was `FACTOR`), `DETUNE` (was `SPREAD`), `UNISON` (was `VOICES`), `OUT A` and `OUT B` (were `ODD` and `EVEN`). `UNISON` is now a text switch that shows the number of voices.
