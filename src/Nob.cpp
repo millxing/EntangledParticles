@@ -33,7 +33,7 @@ static inline float nobZero(int range) {
 	return nobPosition(range, 0.f);
 }
 
-struct Nob : Module {
+struct Nob : EpDisplayModule {
 	enum ParamId {
 		// RANGE first: Initialize resets the params in this order, so the default of the knob uses the new range.
 		RANGE_PARAM,
@@ -92,6 +92,7 @@ struct Nob : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		channels = 1;
 	}
 
@@ -119,11 +120,12 @@ struct Nob : Module {
 	// range, so it must not go to 0 V. Rack calls dataFromJson after it sets the params.
 	// The data always has an object, so Rack always calls dataFromJson.
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpDisplayModule::dataToJson();
 		json_object_set_new(rootJ, "channels", json_integer(channels.load()));
 		return rootJ;
 	}
 	void dataFromJson(json_t* rootJ) override {
+		EpDisplayModule::dataFromJson(rootJ);
 		knobRange = range();
 		json_t* channelsJ = json_object_get(rootJ, "channels");
 		if (json_is_integer(channelsJ))
@@ -154,20 +156,20 @@ static inline std::string nobVoltText(float volts) {
 	return string::f("%+.2f V", volts);
 }
 
-struct NobLabels : TransparentWidget {
+struct NobLabels : EpPanelArtwork {
 	Nob* module = nullptr;
 	float knobRadius = 28.f;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		NVGcontext* vg = args.vg;
-		epDrawOutputPlate(vg, NOB_CENTER_X, NOB_CENTER_X, NOB_OUT_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, NOB_CENTER_X, NOB_CENTER_X, NOB_OUT_LABEL_Y);
 
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "nob", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -197,7 +199,7 @@ struct NobDisplay : TransparentWidget {
 	Nob* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		epDrawTextSwitchBody(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -209,7 +211,7 @@ struct NobDisplay : TransparentWidget {
 				nvgFontFaceId(vg, font->handle);
 				nvgFontSize(vg, 13);
 				nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-				nvgFillColor(vg, EP_LCD_GREEN);
+				nvgFillColor(vg, epDisplayInk(module).bright);
 				nvgText(vg, box.size.x / 2.f, box.size.y / 2.f + 0.5f, text.c_str(), nullptr);
 			}
 		}
@@ -262,6 +264,8 @@ struct NobWidget : ModuleWidget {
 					[=]() { m->channels = n; }));
 			}
 		}, false));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

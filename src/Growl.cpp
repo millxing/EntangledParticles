@@ -18,7 +18,7 @@ static const int GROWL_VOICES = 16;
 static const int GROWL_KNOBS = 6;
 // TONE frequency of 180 Hz, as a knob position: log(180 / 80) / log(2000 / 80).
 static const float GROWL_DEFAULT_FREQ = 0.251930f;
-static const float GROWL_DEFAULT_AMOUNT = 0.25f;
+static const float GROWL_DEFAULT_AMOUNT = 0.f;
 // The BYPASS switch moves the mix to the clean signal in this time (seconds), so it makes no click.
 static const float GROWL_BYPASS_TIME = 0.01f;
 
@@ -36,7 +36,7 @@ static growl::Settings growlSettings(int type, const float* used, bool compensat
 	return s;
 }
 
-struct Growl : Module {
+struct Growl : EpDisplayModule {
 	enum ParamId {
 		// The first six are the knobs. Each one has the CV input with the same number.
 		DRIVE_PARAM,
@@ -134,6 +134,7 @@ struct Growl : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		wetLevel = 1.f;
 		for (int c = 0; c < GROWL_VOICES; ++c)
 			resetVoice(c);
@@ -219,19 +220,19 @@ static const float GROWL_BYPASS_Y = 297.f;  // in the middle between the CV jack
 static const float GROWL_OUT_LABEL_Y = 325.f;
 static const float GROWL_OUT_Y = 346.f;
 
-struct GrowlLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct GrowlLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the output. The input is not on the plate (plugin rule: only outputs are).
-		epDrawOutputPlate(vg, GROWL_COLUMN_X[2], GROWL_COLUMN_X[2], GROWL_OUT_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, GROWL_COLUMN_X[2], GROWL_COLUMN_X[2], GROWL_OUT_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "growl", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -268,13 +269,7 @@ struct GrowlDisplay : app::ParamWidget {
 	static constexpr float TALL_RANGE = 1.75f;   // Diode and Tube go higher than 5 V
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -294,6 +289,7 @@ struct GrowlDisplay : app::ParamWidget {
 
 	void drawContents(NVGcontext* vg) {
 		Growl* m = dynamic_cast<Growl*>(module);
+		const auto& ink = epDisplayInk(m);
 		ParamQuantity* quantity = getParamQuantity();
 		int type = quantity ? math::clamp((int) std::round(quantity->getValue()), 0, growl::SHAPER_COUNT - 1) : 0;
 		float used[GROWL_KNOBS] = {0.5f, 0.5f, GROWL_DEFAULT_FREQ, GROWL_DEFAULT_AMOUNT, 0.5f, 1.f};
@@ -355,13 +351,13 @@ struct GrowlDisplay : app::ParamWidget {
 		}
 		nvgLineJoin(vg, NVG_ROUND);
 		// In bypass, the curve is dim.
-		nvgStrokeColor(vg, bypassed ? nvgRGB(62, 84, 70) : EP_LCD_GREEN);
+		nvgStrokeColor(vg, bypassed ? ink.shade(0.4f) : ink.bright);
 		nvgStrokeWidth(vg, 1.3f);
 		nvgStroke(vg);
 		float restY = centerY - (bottom - top) / 2.f * math::clamp(growl::curveAt(frame, 0.f, shards) / range, -1.f, 1.f);
 		nvgBeginPath(vg);
 		nvgCircle(vg, centerX, restY, 1.8f);
-		nvgFillColor(vg, bypassed ? EP_LCD_DIM : nvgRGB(240, 240, 240));
+		nvgFillColor(vg, bypassed ? ink.dim : nvgRGB(240, 240, 240));
 		nvgFill(vg);
 		nvgRestore(vg);
 
@@ -373,7 +369,7 @@ struct GrowlDisplay : app::ParamWidget {
 		nvgLineTo(vg, box.size.x - 7.f, textY - 2.f);
 		nvgLineTo(vg, box.size.x - 10.5f, textY + 2.5f);
 		nvgClosePath(vg);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgFill(vg);
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
@@ -382,7 +378,7 @@ struct GrowlDisplay : app::ParamWidget {
 		nvgFontFaceId(vg, font->handle);
 		nvgFontSize(vg, 10);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, bypassed ? EP_LCD_DIM : EP_LCD_GREEN);
+		nvgFillColor(vg, bypassed ? ink.dim : ink.bright);
 		nvgText(vg, 7.f, textY, name.c_str(), nullptr);
 	}
 
@@ -480,6 +476,14 @@ struct GrowlWidget : ModuleWidget {
 		addInput(createInputCentered<EpInputJack>(Vec(x[0], GROWL_OUT_Y), module, Growl::IN_INPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[2], GROWL_OUT_Y), module, Growl::OUT_OUTPUT));
 		epAddScrews(this);
+	}
+
+	void appendContextMenu(Menu* menu) override {
+		if (auto* m = dynamic_cast<Growl*>(module)) {
+			menu->addChild(new MenuSeparator);
+			m->addPanelThemeMenu(menu);
+			m->addDisplayColorMenu(menu);
+		}
 	}
 };
 

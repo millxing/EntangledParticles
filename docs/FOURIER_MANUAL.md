@@ -456,7 +456,7 @@ All inputs are monophonic, except `CHORD`. On a polyphonic cable, Fourier uses o
 | **FUND output** | Sine or Square. |
 | **Resync phases** | Restarts all sine waves at phase 0. |
 
-The patch saves the number of voices and the `FUND` shape.
+Right-click the panel and choose **Panel theme** for Dark (default) or Light. Choose **Display color** to set the readout and text switch colour. The spectrum bars use their colours to show signal level. Rack saves both appearance settings with the number of voices and the `FUND` shape. [Panel and display examples](../README.md#panel-theme-and-display-color).
 
 ---
 

@@ -89,7 +89,7 @@ struct RippleElement {
 //   panel FORMANT A / B = element    panel FREQ = RATIO      panel RING = DAMP
 //   panel CHIRP = WARP               panel WAVE = SHAPE      panel BALANCE = MIX_AB (input BALANCE)
 //   panel BLEND = MIX_FUND (input BLEND)                     panel ENV A / B = IMP_A / IMP_B
-struct Ripple : Module {
+struct Ripple : EpDisplayModule {
 	enum ParamId {
 		PITCH, OCTAVE, PITCH_FM, GLOBAL_FM, MIX_AB, MIX_FUND,
 		RATIO_A, RATIO_B, DAMP_A, DAMP_B, WARP_A, WARP_B,
@@ -343,23 +343,27 @@ constexpr float trimY = 199.f, cvJackY = 224.f;
 constexpr float mixY = 274.f;
 constexpr float outLabelY = 315.f, outY = 339.f;
 
-struct RipplePanel : TransparentWidget {
+struct RipplePanel : EpPanelArtwork {
 	struct Label { float x, y, size; std::string text; int align; };
-	struct Box { float x, y, w, h, radius; int grey; };
+	enum class Surface { Group, CvStrip, Output };
+	struct Box { float x, y, w, h, radius; Surface surface; };
 	struct Line { float x0, x1, y; };
 	std::vector<Label> labels;
 	std::vector<Box> boxes;
 	std::vector<Line> lines;
 	Ripple* module = nullptr;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		auto font = epFont();
 		if (!font) return;
 		auto vg = args.vg;
 		for (const auto& b : boxes) {
 			nvgBeginPath(vg);
 			nvgRoundedRect(vg, b.x, b.y, b.w, b.h, b.radius);
-			nvgFillColor(vg, nvgRGB(b.grey, b.grey, b.grey));
+			NVGcolor fill = colors.group;
+			if (b.surface == Surface::CvStrip) fill = colors.cvStrip;
+			if (b.surface == Surface::Output) fill = colors.outputPlate;
+			nvgFillColor(vg, fill);
 			nvgFill(vg);
 		}
 		for (int i = 0; i < 3; ++i) {
@@ -367,6 +371,8 @@ struct RipplePanel : TransparentWidget {
 			nvgRoundedRect(vg, groupX[i], lcdTop, groupWidth[i], lcdHeight, 3);
 			nvgFillColor(vg, EP_LCD_BACK);
 			nvgFill(vg);
+			if (epDarkPanel(module))
+				epStrokeLcdBorder(vg, colors);
 		}
 		nvgStrokeColor(vg, nvgRGB(120, 120, 120));
 		nvgStrokeWidth(vg, 1.f);
@@ -378,7 +384,7 @@ struct RipplePanel : TransparentWidget {
 		}
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25,25,25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);  // the same title size as Hosking
 		nvgText(vg, box.size.x / 2.f, 14, "ripple", nullptr);
 		for (const auto& l : labels) {
@@ -415,7 +421,7 @@ struct RipplePanel : TransparentWidget {
 	// Each column shows the lowest and the highest level in its time slice, so a
 	// fast ripple shows as a solid shape and not as a false slow wave.
 	static void drawBurst(NVGcontext* vg, float x, float y, float w, float h,
-	                      float cycles, float decay, float warp, bool square) {
+	                      float cycles, float decay, float warp, bool square, NVGcolor color) {
 		const int columns = math::clamp(int(w * 2.f), 2, 512);
 		float low[512], high[512];
 		float fastest = cycles * (1.f + std::fabs(warp));
@@ -457,7 +463,7 @@ struct RipplePanel : TransparentWidget {
 		for (int c = columns - 1; c >= 0; --c)
 			nvgLineTo(vg, columnX(c), middle - low[c] * scale + 0.6f);
 		nvgClosePath(vg);
-		nvgFillColor(vg, EP_LCD_GREEN);
+		nvgFillColor(vg, color);
 		nvgFill(vg);
 	}
 
@@ -465,6 +471,7 @@ struct RipplePanel : TransparentWidget {
 		auto font = epFont();
 		if (layer != 1 || !font) return;
 		auto vg = args.vg;
+		const auto& ink = epDisplayInk(module);
 		// In the module browser there is no module: show the default settings.
 		float hz[3] = {referenceHz, 0.f, 0.f};
 		float shape[2][3];
@@ -490,26 +497,26 @@ struct RipplePanel : TransparentWidget {
 		for (int i = 0; i < 2; ++i) {
 			float left = groupX[i ? 2 : 0], width = groupWidth[i ? 2 : 0];
 			nvgFontSize(vg, 8);
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 			nvgText(vg, left + 7, lcdTop + 9, i ? "FORMANT B" : "FORMANT A", nullptr);
 			formatHz(text, sizeof(text), hz[i+1]);
 			nvgFontSize(vg, 9);
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 			nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 			nvgText(vg, left + width - 7, lcdTop + 9, text, nullptr);
 			drawBurst(vg, left + 7, lcdTop + 17, width - 14, lcdHeight - 21,
-			          shape[i][0], shape[i][1], shape[i][2], square[i]);
+			          shape[i][0], shape[i][1], shape[i][2], square[i], ink.bright);
 		}
 		// Centre display: fundamental frequency and nearest note.
 		float centre = groupX[1] + groupWidth[1] * 0.5f;
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFontSize(vg, 8);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgText(vg, centre, lcdTop + 9, "FUNDAMENTAL", nullptr);
 		formatHz(text, sizeof(text), hz[0]);
 		nvgFontSize(vg, 13);
-		nvgFillColor(vg, EP_LCD_GREEN);
+		nvgFillColor(vg, ink.bright);
 		nvgText(vg, centre, lcdTop + 25, text, nullptr);
 		formatNote(text, sizeof(text), hz[0]);
 		nvgFontSize(vg, 10);
@@ -540,8 +547,8 @@ struct RippleWidget : ModuleWidget {
 		auto label = [&](float x, float y, const char* name, float size = 9.f, int align = NVG_ALIGN_CENTER) {
 			plate->labels.push_back({x, y, size, name, align});
 		};
-		auto shade = [&](float x, float y, float w, float h, float radius, int grey) {
-			plate->boxes.push_back({x, y, w, h, radius, grey});
+		auto shade = [&](float x, float y, float w, float h, float radius, RipplePanel::Surface surface) {
+			plate->boxes.push_back({x, y, w, h, radius, surface});
 		};
 		auto textSwitch = [&](float x, int param, const char* const* names, int shown) {
 			auto button = createParam<EpTextSwitch>(Vec(x - 20, switchY), m, param);
@@ -554,7 +561,7 @@ struct RippleWidget : ModuleWidget {
 		// A trimmer and the CV jack that it scales, together in one light shape.
 		// It is light, not dark: the dark shade is only for the plates of the outputs (plugin rule).
 		auto cvStrip = [&](float x, int depth, int input) {
-			shade(x - 16, trimY - 14, 32, cvJackY - trimY + 31, 16, 228);
+			shade(x - 16, trimY - 14, 32, cvJackY - trimY + 31, 16, RipplePanel::Surface::CvStrip);
 			addParam(createParamCentered<Trimpot>(Vec(x, trimY), m, depth));
 			addInput(createInputCentered<EpInputJack>(Vec(x, cvJackY), m, input));
 		};
@@ -562,7 +569,7 @@ struct RippleWidget : ModuleWidget {
 		static const char* shape[] = {"SINE", "SQR"};
 		static const char* fmModes[] = {"EXP", "TZ"};
 		for (int i = 0; i < 3; ++i)
-			shade(groupX[i], groupTop, groupWidth[i], groupBottom - groupTop, 4, 211);
+			shade(groupX[i], groupTop, groupWidth[i], groupBottom - groupTop, 4, RipplePanel::Surface::Group);
 
 		for (int i = 0; i < 2; ++i) {
 			float x0 = elementX[i];
@@ -624,16 +631,24 @@ struct RippleWidget : ModuleWidget {
 			{S::FUND, elementX[1] + 2 * columnStep, "FUND"},
 		};
 		float boxTop = outLabelY - 9, boxHeight = outY + 19 - boxTop;
-		shade(outs[0].x - 18, boxTop, columnStep + 36, boxHeight, 4, 196);
-		shade(outs[2].x - 18, boxTop, 36, boxHeight, 4, 196);
-		shade(outs[3].x - 18, boxTop, columnStep + 36, boxHeight, 4, 196);
-		shade(outs[5].x - 18, boxTop, 36, boxHeight, 4, 196);
+		shade(outs[0].x - 18, boxTop, columnStep + 36, boxHeight, 4, RipplePanel::Surface::Output);
+		shade(outs[2].x - 18, boxTop, 36, boxHeight, 4, RipplePanel::Surface::Output);
+		shade(outs[3].x - 18, boxTop, columnStep + 36, boxHeight, 4, RipplePanel::Surface::Output);
+		shade(outs[5].x - 18, boxTop, 36, boxHeight, 4, RipplePanel::Surface::Output);
 		for (const auto& out : outs) {
 			label(out.x, outLabelY, out.name);
 			addOutput(createOutputCentered<EpOutputJack>(Vec(out.x, outY), m, out.id));
 		}
 
 		epAddScrews(this);
+	}
+
+	void appendContextMenu(Menu* menu) override {
+		if (auto* m = dynamic_cast<Ripple*>(module)) {
+			menu->addChild(new MenuSeparator);
+			m->addPanelThemeMenu(menu);
+			m->addDisplayColorMenu(menu);
+		}
 	}
 };
 } // namespace

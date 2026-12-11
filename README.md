@@ -1,9 +1,8 @@
 <h1 align="center">Entangled Particles</h1>
 
 <p align="center">
-  <b>Fourteen modules for VCV Rack 2</b><br>
-  A melody generator, a curve instrument, an envelope, a bouncing ball, two scale tools,<br>
-  two oscillators, a distortion, a magnifying glass, and a mirror of the MIDI Fighter Twister.
+  <b>Eighteen modules for VCV Rack 2</b><br>
+  Melody, modulation, pitch, oscillators, audio effects, and MIDI control.
 </p>
 
 <p align="center">
@@ -23,17 +22,17 @@
 
 <p align="center"><img src="docs/screenshots/EntangledParticles.png" alt="All Entangled Particles modules" width="100%"></p>
 
-<p align="center"><sub>All fourteen modules with their default settings. Author: Spunoza · License: MIT</sub></p>
+<p align="center"><sub>All 18 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
 
 ## Contents
 
 | Section | Go to |
 |---|---|
 | **Start** | [Install](#install) · [The modules](#the-modules) · [Common features](#common-features) |
-| **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) |
+| **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) · [Hosking Snap](#hosking-snap) |
 | **Modulation** | [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
-| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) · [Haas](#haas) |
+| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
 | **Tools** | [Nob](#nob) · [Loupe](#loupe) |
 | **Control** | [Spin](#spin) |
 | **Project** | [Build](#build) · [Versions](#versions) |
@@ -64,6 +63,7 @@ Entangled Particles is not in the VCV Library.
 | [Hosking](#hosking) | 28&nbsp;HP | Four-track melody generator. A statistical process (ARFIMA) makes the pitches. The tracks can be variations of one theme. | Mono, or up to 8 channels for each track |
 | [Hosking CV](#hosking-cv) | 6&nbsp;HP | Expander. Voltage control of the ten values of one Hosking track. | – |
 | [Hosking MIDI](#hosking-midi) | 20&nbsp;HP | Expander. Piano roll of the notes of all four Hosking tracks. | – |
+| [Hosking Snap](#hosking-snap) | 8&nbsp;HP | Expander. Saves the values in use of all four Hosking tracks in eight slots, and plays the slots back. | – |
 | **Modulation** | | | |
 | [SplineLab](#splinelab) | 16&nbsp;HP | LFO, oscillator, envelope, and sequencer. You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
 | [Impulse](#impulse) | 8&nbsp;HP | Attack-decay envelope with a VCA. | Up to 16 voices |
@@ -77,6 +77,7 @@ Entangled Particles is not in the VCV Library.
 | [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator: a sine wave with two decaying formants. | Up to 16 voices |
 | [Growl](#growl) | 8&nbsp;HP | Distortion. One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
 | [Haas](#haas) | 4&nbsp;HP | Haas effect. A mono input gives a wide stereo pair: R is L after a delay of 0 to 50 ms. | Up to 16 voices |
+| [Squish](#squish) | 8&nbsp;HP | Compressor with a sidechain input and dry/wet mix. | Up to 16 channels |
 | **Tools** | | | |
 | [Nob](#nob) | 6&nbsp;HP | One large knob that gives a constant voltage, in four ranges. | Mono, or 2 to 16 channels (right-click menu) |
 | [Loupe](#loupe) | 3&nbsp;HP | Shows the module below the mouse pointer at a larger size. | – |
@@ -85,16 +86,23 @@ Entangled Particles is not in the VCV Library.
 
 ## Common features
 
-All modules have the same panel style: a light grey panel, labels in one font, and green displays.
+### Panel theme and display color
+
+Right-click the panel of any module and choose **Panel theme → Dark** or **Light**. New modules start in **Dark**. The charcoal panel has off-white labels, a thin grey border around each dark LCD, and a solid grey outer ring on the jacks. Rack saves the theme for each module. Older patches that have no saved theme open in **Light**.
+
+<p align="center"><img src="docs/screenshots/PanelThemes.png" alt="Squish in Dark and Light with the same green display" height="320"><br><em>Squish in Dark (left) and Light (right), with the same display colour.</em></p>
+
+Choose **Display color** to change the text, curve, or animation on the screen. The choices are **Green** (default), **Amber**, **Cyan**, **Magenta**, **White**, and **Red**. Rack saves this choice for each module, independently of its panel theme.
+
+Hosking, Hosking CV, Hosking MIDI, and Hosking Snap use fixed track colours. The other 14 modules have the **Display color** menu. Some indicators keep their own colours. For example, Fourier uses colour to show the level of its spectrum bars. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
 
 | Feature | Description |
 |---|---|
-| **Output plates** | Each output jack is on a darker grey plate. An input jack is not on a plate. Thus you can find the outputs of a module quickly. |
+| **Output plates** | Each output jack is on a grey plate. An input jack is not on a plate. Thus you can find the outputs of a module quickly. |
 | **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Ripple, Growl, and Haas, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
 | **CV depth knobs** | A small knob beside or above a CV input sets how much the voltage changes the value. It has the same polarity as the knob that it controls: 0 to 100 % for a knob that starts at one end, −100 % to +100 % for a knob with 0 in the centre (below 0 %, the CV moves the knob in the opposite direction). Each one is at 0 % (no effect) in a new module, so turn it up after you connect a cable. These knobs are on Haas, Fourier, and Ripple. On the other modules, a CV adds to its knob at full depth. |
-| **Text switches** | A small green display with a word is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
-| **Expanders** | Put an expander directly to the right of its main module. Hosking CV and Hosking MIDI go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz. |
-| **Cable lights** | On Bounce and Bounce View, a small light beside each jack comes on when a cable is connected. The light is red on an input and green on an output. |
+| **Text switches** | A small display with a word and position marks is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
+| **Expanders** | Put an expander directly to the right of its main module. Hosking CV, Hosking MIDI, and Hosking Snap go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz. |
 | **Screws** | The mark on each screw is a "spin pair". The two screws on a diagonal always point in opposite directions: they are entangled. Each time a panel is made, the pairs get a new random angle. |
 | **Knobs** | These are the standard Rack actions. Right-click a knob to type a value. Double-click a knob to reset it. Hold Cmd (Ctrl on Windows and Linux) while you turn a knob for fine adjustment. |
 | **Patches** | Each module saves its right-click menu settings with the patch. |
@@ -127,8 +135,9 @@ The display shows the values of all four tracks. Click a track column (the numbe
 - **Click the word `TRACK` to change all four tracks at the same time** (see "ALL mode" below).
 - The values of the selected track are bright. The values of the other tracks are dim. In ALL mode, the values of all four tracks are bright.
 - A white value is a value that a Hosking CV expander changes (see below).
+- Violet values are the values of a slot that a Hosking Snap expander plays (see [Hosking Snap](#hosking-snap)). The knobs do not change these values.
 
-Tracks 2 to 4 start with density 0. Increase `DENS` to hear them.
+Hosking starts in F minor (Aeolian). All four tracks start with `DENS` at 0.70.
 
 | Knob | Range | Function |
 |---|---|---|
@@ -189,7 +198,7 @@ A change of `TEMPO` or `STEPS` moves the track to the step where it would be if 
 
 ### Right-click menu
 
-- **Root note** and **Scale**: all tracks use the same root and scale.
+- **Root note** and **Scale** apply to all four tracks. The defaults are **F** and **Minor / Aeolian**.
 - **Poly channels**: mono to 8 channels, set for each track. Select **Track 1** to **Track 4**, or **All tracks** to set the four tracks together.
   - **Mono**: a new note replaces the previous note. Use this for a mono voice.
   - **2 channels** to **8 channels**: each new note goes to the next channel. Earlier notes continue on their own channels. Use this for a polyphonic voice.
@@ -270,12 +279,14 @@ Each track plays step 1 on the first clock of each bar. Send the reset pulse at 
 
 | Problem | Cause and solution |
 |---|---|
-| Track 2, 3, or 4 gives no gates. | These tracks start with `DENS` at 0. Increase `DENS`. |
+| A track gives no gates. | Check that the track is unmuted and that `DENS` is above 0. |
 | A track gives no gates and its values are grey. | The track is muted. The `M` has a red box. Click the `M` again. |
 | Nothing plays. | `CLK` has no clock. A clock pulse must go above 2 V. Hosking also plays nothing until the first clock after a reset. |
 | A turn of a knob changes all four tracks. | ALL mode is on. The display shows `ALL`. Click `ALL`, or turn off **Knobs change all tracks**. |
 | The knobs do not change the track that I hear. | The knobs change the selected track only. Click the column of the track that you want. |
 | A value on the display is white and does not agree with the knob. | A Hosking CV expander changes this value. The display shows the value in use (knob plus voltage). |
+| The values of a track are violet, and the knobs have no effect. | A Hosking Snap expander plays a slot on this track. Set `PLAY` on the expander to `LIVE`, or turn off the `TRACKS` button of this track on the expander. |
+| The root note or the scale in the menu is not the one that I hear. | A Hosking Snap slot gives the root note and the scale. The menu shows a line with the values in use. |
 | My mono voice plays only track 1 from `V1`. | **All tracks on V1 and G1** is on. `V1` has four channels, and a mono voice reads channel 1. Use a polyphonic voice, or select **One track for each jack**. |
 | **Poly channels** is grey in the menu. | **All tracks on V1 and G1** is on. Each track is mono in this mode. Select **One track for each jack** to use polyphonic channels. |
 | The notes are too low or too high. | The root note is at octave 3 (-1 V, with C4 at 0 V). Hosking has no octave setting. Use the octave control of the oscillator, or use `TRANS`. |
@@ -318,7 +329,7 @@ The knob marks show only for the track that is selected on Hosking.
 
 To change more than one track at the same time, put more than one Hosking CV in a row to the right of Hosking. If two expanders select the same track, their voltages add.
 
-Hosking reads up to eight expanders in a row. Hosking CV and Hosking MIDI modules can be in the same row, in any order.
+Hosking reads up to eight expanders in a row. Hosking CV, Hosking MIDI, and Hosking Snap modules can be in the same row, in any order.
 
 ### Patch ideas
 
@@ -341,7 +352,7 @@ At 0 V, the track plays the theme. When the voltage increases, more steps change
 #### Rhythm that builds up
 
 1. Set `TRACK` to 2.
-2. Set `DENS` to 0 on track 2 (the default).
+2. Set `DENS` to 0 on track 2.
 3. Connect a ramp or a slow envelope (0 to 10 V) to `DENS`.
 4. Connect `V2` and `G2` to a voice.
 
@@ -351,7 +362,8 @@ Track 2 is silent at 0 V. More gates come in when the voltage increases. Each hi
 
 | Problem | Cause and solution |
 |---|---|
-| The display shows `NO HOSKING`. | Hosking is not to the left. Only Hosking CV and Hosking MIDI modules can be between them. Hosking reads up to eight modules in a row. |
+| The display shows `NO HOSKING`. | Hosking is not to the left. Only Hosking expanders can be between them. Hosking reads up to eight modules in a row. |
+| An input has no effect, and the values of the track are violet on Hosking. | A Hosking Snap slot plays on this track. A slot replaces the knobs and the voltages. |
 | An input has no effect. | `TRACK` selects a different track from the one that you hear. Or the value is at the end of its range already. Select the correct track. |
 | I do not see the blue arc on a knob. | The marks show only for the track that is selected on Hosking. Click that track on Hosking. |
 | A polyphonic cable changes only one thing. | Hosking CV reads channel 1 only. Use a cable with one channel. |
@@ -372,7 +384,7 @@ Hosking MIDI (panel name: `hosking midi`) is an expander for Hosking (20 HP). It
 
 ### Basic use
 
-Put Hosking MIDI to the right of Hosking (Hosking CV modules can be between them). The display shows `NO HOSKING` if it does not find a Hosking.
+Put Hosking MIDI to the right of Hosking (other Hosking expanders can be between them). The display shows `NO HOSKING` if it does not find a Hosking.
 
 ### What the piano roll shows
 
@@ -382,7 +394,7 @@ Put Hosking MIDI to the right of Hosking (Hosking CV modules can be between them
 - If two tracks have the same note at the same place, each track is 1 pixel lower than the track before, so that you can see all of them.
 - A track with density 0 has no notes, so it is not on the roll.
 
-The roll calculates the notes from the settings, the same as Hosking does. When you change a setting, the roll changes immediately.
+The roll calculates the notes from the settings, the same as Hosking does. When you change a setting, the roll changes immediately. While a Hosking Snap slot plays, the roll shows the notes of the slot.
 
 ### Steps view (default)
 
@@ -414,10 +426,255 @@ The horizontal axis is time in clocks. This view shows which notes sound at the 
 
 | Problem | Cause and solution |
 |---|---|
-| The display shows `NO HOSKING`. | Hosking is not to the left of this module. Only Hosking CV and Hosking MIDI modules can be between them. Hosking reads up to eight modules in a row. |
+| The display shows `NO HOSKING`. | Hosking is not to the left of this module. Only Hosking expanders can be between them. Hosking reads up to eight modules in a row. |
 | A track is not on the roll. | The track has density 0, or you hid it. A hidden track has a grey number. Click the number to show the track. |
 | There is no playhead or white line. | The clock has not started, or a reset pulse stopped it. The playhead shows on the next clock. |
 | The notes of one track are dim. | The track is muted on Hosking. Click the `M` of that track on Hosking. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Hosking Snap
+
+<p align="center"><img src="docs/screenshots/HoskingSnap.png" alt="Hosking Snap panel" height="420"></p>
+
+<p align="center"><b>Slots for the values of Hosking</b><br><sub>8 HP · Expander for Hosking</sub></p>
+
+Hosking Snap (panel name: `hosking snap`) is an expander for Hosking (8 HP). It saves the values in use of all four tracks in a slot. There are eight slots. You can play a slot back, and a voltage or a trigger can select the slot.
+
+A slot holds the values that play at the moment of the save: the knob values plus the voltages of the Hosking CV expanders. The same values always give the same melody. Thus a slot is a complete four-track pattern, and it plays back exactly.
+
+### Basic use
+
+1. Put Hosking Snap to the right of Hosking. Other Hosking expanders can be between them. The display shows `NO HOSKING` if it does not find a Hosking.
+2. Click a slot button (`1` to `8`) to select a slot.
+3. When you hear something that you like, click `SAVE`. The display shows `SAVED`, and the number of the slot becomes bright.
+4. Change the knobs of Hosking, select a different slot, and click `SAVE` again.
+5. Click the `PLAY` switch. It changes from `LIVE` to `PLAY`, and Hosking plays the selected slot.
+6. Click a different slot button to play that slot. Click `PLAY` again to go back to `LIVE`.
+
+### LIVE and PLAY
+
+| `PLAY` switch | What Hosking uses |
+|---|---|
+| `LIVE` | The knobs of Hosking and the voltages of the Hosking CV expanders. |
+| `PLAY` | The values of the selected slot. The knobs and the voltages have no effect, and the knobs do not move. |
+
+- When you go from `PLAY` to `LIVE`, the music does not jump: Hosking continues from the slot. See [LIVE continues from the slot](#live-continues-from-the-slot).
+- An empty slot plays nothing. If you select an empty slot while `PLAY` is on, Hosking is live.
+- With a cable at `SLOT`, the voltage selects the slot that plays, not the slot buttons. The voltage goes only to slots with data. See [The SLOT voltage](#the-slot-voltage).
+- The tracks stay in time when the slot changes, because each track calculates its step from the clock count. No reset is necessary.
+- A slot does not hold the mutes and the poly channels. They stay as they are on Hosking.
+- If you bypass Hosking Snap, Hosking is live.
+
+### LIVE continues from the slot
+
+When a track goes from a slot to live, Hosking sets the knobs of that track to the values of the slot. Thus the track plays the same pattern as before, and you can change it from there with the knobs. The old knob positions are lost, but Rack undo (Cmd+Z) restores them.
+
+This occurs when you make the change by hand:
+
+| You do this | Result |
+|---|---|
+| Set the `PLAY` switch to `LIVE` | The knobs of all tracks that the slot played go to the slot values. The root note and the scale of the slot go to the menu of Hosking. |
+| Turn off a `TRACKS` button | The knobs of that track go to the slot values. |
+| Select an empty slot while `PLAY` is on | The same as `LIVE`: Hosking continues from the slot that played. Change the knobs and click `SAVE` to put a variation in the empty slot. |
+
+It does not occur in these conditions, and then Hosking goes back to the knob positions:
+
+- The gate at the `PLAY` input makes the change.
+- A voltage at `SLOT` goes to an empty slot.
+- You bypass or remove Hosking Snap.
+- The menu item **LIVE continues from the slot** is off.
+
+With a Hosking CV voltage on a knob, Hosking sets the knob to the slot value minus the voltage. The value in use is then the slot value, and the voltage continues to change it from there. If the knob cannot go far enough, it goes to the end of its range, and the value in use is different from the slot.
+
+### What a slot holds
+
+- The ten values of each of the four tracks (40 values). `SAVE` always saves all four tracks.
+- The root note and the scale.
+
+If you save while a slot plays, the new slot gets the values that play at that moment: the slot values for the tracks that the slot plays, and the live values for the other tracks.
+
+### Slot buttons and display
+
+| You see | Meaning |
+|---|---|
+| A dim number | The slot is empty. |
+| A bright number | The slot has data. |
+| A green frame | The selected slot. `SAVE` writes to this slot. |
+| A violet square | Hosking plays this slot at this moment. |
+| A frame that blinks | Hosking waits for the next clock pulse to change to this slot. The frame is violet if a voltage at `SLOT` selected the slot and it is not the selected slot. |
+
+The display shows the number of the slot in use, and one of the words below. The slot in use is the selected slot. With a cable at `SLOT`, it is the slot that the voltage selects.
+
+| Word | Meaning |
+|---|---|
+| `EMPTY` | The slot has no data. |
+| `SAVED` | A save was made. For a moment, the display shows the number of the slot that got the save. |
+| `WAIT` | Hosking waits for the next clock pulse to make a change. |
+| `PLAY` | Hosking plays the slot. |
+| `NO HOSKING` | The module did not find a Hosking to the left. |
+| `NOT IN USE` | A different Hosking Snap is nearer to Hosking. Hosking uses only the first one in a row. |
+
+### TRACKS buttons
+
+The four `TRACKS` buttons select the tracks that the slots play on. A bright button in the colour of the track means that the slots play on that track. Click a button to make its track live: that track then uses its knobs and its voltages while the other tracks play the slot. If the slot played on that track, the knobs of the track first go to the slot values (see [LIVE continues from the slot](#live-continues-from-the-slot)).
+
+For example, turn off buttons `3` and `4`. Then the slots change tracks 1 and 2, and you continue to play tracks 3 and 4 with the knobs.
+
+The buttons have an effect only during playback. `SAVE` always saves all four tracks.
+
+### What you see on Hosking
+
+- **On the display:** the values of a track that a slot plays are violet.
+- **On the knobs:** a ring shows the full travel. A blue arc goes from the knob setting to the slot value, and a blue dot shows the slot value. The knob marks show only for the track that is selected on Hosking.
+- **In the right-click menu:** if the slot gives the root note and the scale, a line below **Scale** shows the values in use.
+- **On Hosking MIDI:** the piano roll shows the notes of the slot.
+
+### Inputs
+
+| Input | Function |
+|---|---|
+| `PLAY` (below the switch) | Gate. While a cable is connected, the gate replaces the switch: above 2 V is `PLAY`, and 0 V is `LIVE`. The switch shows the condition of the gate. |
+| `SAVE` (below the button) | Trigger. Does the same as the `SAVE` button. |
+| `SLOT` | Voltage that selects the slot that plays. The range 0 V to 10 V is divided equally between the slots that have data. See [The SLOT voltage](#the-slot-voltage). |
+| `NEXT` | Trigger. Selects the next slot that has data. After the last one, it goes back to the first. |
+| `RST` | Trigger. Selects the first slot that has data. |
+
+A trigger must go above 2 V. If `RST` and `NEXT` get a pulse at the same time, the result is the first slot.
+
+### The SLOT voltage
+
+While a cable is connected to `SLOT`, the voltage selects the slot that plays. The range 0 V to 10 V is divided into equal bands, one band for each slot that has data. The lowest band is the slot with the lowest number. The voltage does not go to empty slots.
+
+For example, if slots 2, 4, and 7 have data:
+
+| Voltage | Slot |
+|---|---|
+| 0 V to 3.33 V | 2 |
+| 3.33 V to 6.67 V | 4 |
+| 6.67 V to 10 V | 7 |
+
+The width of a band depends on the number of slots that have data:
+
+| Slots with data | Width of each band |
+|---|---|
+| 1 | All voltages give this slot. |
+| 2 | 5 V |
+| 3 | 3.33 V |
+| 4 | 2.5 V |
+| 5 | 2 V |
+| 6 | 1.67 V |
+| 7 | 1.43 V |
+| 8 | 1.25 V |
+
+- **LFO or random voltage:** a voltage of 0 V to 10 V gives each slot with data the same part of the range.
+- **Slot buttons, `NEXT`, and `RST`:** while a cable is connected to `SLOT`, these do not change the slot that plays. They select the slot that `SAVE` writes to (the green frame), and that can be an empty slot. The display shows the slot that the voltage selects.
+- **Save or clear:** when you save to an empty slot or clear a slot, the number of bands changes. Then the same voltage can give a different slot. If a sequencer sends fixed voltages for specific slots, set its steps again, or turn off the menu item **NEXT, RST, and SLOT use only slots with data**. With that item off, there are always eight bands of 1.25 V, one for each slot: 0 V to 1.25 V is slot 1, and 8.75 V to 10 V is slot 8.
+- **Outside 0 V to 10 V:** the bands continue, and after the last slot comes the first. A negative voltage goes back from the last slot. Thus a voltage of -5 V to +5 V also goes through all the slots with data.
+- **Edge of a band:** at the edge between two bands, the slot stays where it is until the voltage is 0.125 V into the adjacent band. This prevents a jump between two slots when the voltage has noise. For a fixed slot, use a voltage near the middle of its band.
+- **No slot has data:** the voltage has no effect.
+
+### When a slot change occurs
+
+A change of the slot, of `PLAY`, or of a `TRACKS` button occurs at the next clock pulse of Hosking, before the step of that pulse plays. Thus a new slot always starts on a step. Until that pulse, the display shows `WAIT` and the frame of the slot blinks.
+
+- If the clock stopped, a change occurs immediately. Hosking finds that the clock stopped when no pulse comes for more than two times the clock interval.
+- While a Hosking Snap in this mode is connected, Hosking plays each clock pulse 8 samples late (0.17 ms at 48 kHz). Thus a slot change that comes at the same time as the clock pulse, or some samples after it, is in time for that pulse. You cannot hear this delay.
+- To make each change occur immediately, select **Slot change** → **Immediately** in the menu. Then there is no delay of the clock.
+
+### Right-click menu
+
+- **Slot change**: **At the next clock pulse of Hosking** (default) or **Immediately**.
+- **Slots set the root note and the scale** (default: on). When this is off, a slot changes only the track values, and Hosking uses the root note and the scale of its own menu. The root note and the scale are for all four tracks, also for the tracks that stay live.
+- **LIVE continues from the slot** (default: on). When a track goes from a slot to live, the knobs of Hosking go to the slot values. When this is off, the slots never move the knobs, and `LIVE` goes back to the knob positions. See [LIVE continues from the slot](#live-continues-from-the-slot).
+- **NEXT, RST, and SLOT use only slots with data** (default: on). When this is off, `NEXT` goes to each of the eight slots, `RST` goes to slot 1, and the `SLOT` voltage has eight bands of 1.25 V, one for each slot. Then an empty slot can be selected, and Hosking is live while it is.
+- **Copy slot N to the Hosking knobs**: sets the knobs of Hosking to the values of the selected slot, for the tracks that have their `TRACKS` button on. Use this when `PLAY` is at `LIVE` and you want the values of a slot on the knobs. If a Hosking CV voltage is connected, it adds to the knobs again, so the result can be different from the slot.
+- **Clear slot**: makes one slot, or all slots, empty.
+
+Rack undo restores a slot after a save with the `SAVE` button, after **Clear slot**, and it restores the knobs after **Copy slot N to the Hosking knobs** and after a change to live that moved the knobs. A save from the `SAVE` input makes no undo step.
+
+Rack saves the slots with the patch. **Initialize** makes all slots empty.
+
+### Patch ideas
+
+#### Catch a good moment
+
+1. Connect slow LFOs to some inputs of a Hosking CV expander, so that the melody changes all the time.
+2. Leave `PLAY` at `LIVE`. Each time that you hear a pattern that you like, select an empty slot and click `SAVE`.
+3. Set `PLAY` to `PLAY` and click the slots to hear the patterns again.
+
+#### Variation of a slot
+
+1. Set `PLAY` to `PLAY` and select the slot that you want to change.
+2. Click an empty slot. Hosking is live, and it continues to play the pattern of the first slot.
+3. Change the knobs of Hosking.
+4. Click `SAVE`. The empty slot now has the variation, and the first slot is not changed.
+
+To change a slot and keep its number, set `PLAY` to `LIVE`, change the knobs, and click `SAVE`.
+
+#### Song with sections
+
+1. Save a pattern in each of slots 1 to 4.
+2. Connect a pulse for each 16 or 32 clocks (from a clock divider) to `NEXT`.
+3. Connect your reset pulse to `RST`, and set `PLAY` to `PLAY`.
+
+Each pulse starts the next section. The sections play in the order 1, 2, 3, 4, and again.
+
+#### Slots in an order of your choice
+
+1. Save all the slots that you want to use.
+2. Connect the pitch output of a step sequencer to `SLOT`.
+3. Turn the knob of each step until the display of Hosking Snap shows the slot that you want (see [The SLOT voltage](#the-slot-voltage)).
+4. Clock the sequencer one time for each bar.
+
+If you save one more slot later, the bands change. Then set the steps again.
+
+#### Slots in a random order
+
+1. Save some slots.
+2. Connect a random voltage of 0 V to 10 V (for example, from a sample and hold) to `SLOT`, and set `PLAY` to `PLAY`.
+3. Clock the random source one time for each bar.
+
+Each slot with data has the same probability. Empty slots do not play.
+
+#### Fixed bass, melody that changes
+
+1. Turn off the `TRACKS` button of the bass track.
+2. Play slots as in the ideas above. The bass track stays live, and the slots change the other tracks.
+
+#### The same pattern in a different key
+
+1. Save slot 1.
+2. Change **Root note** or **Scale** in the menu of Hosking, and save slot 2.
+
+The two slots have the same track values, so they play the same pattern in two keys.
+
+#### Frozen and live sections
+
+1. Connect a slow gate to the `PLAY` input.
+2. While the gate is high, Hosking plays the slot. While the gate is low, Hosking is live, and the Hosking CV voltages change the melody again.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The display shows `NO HOSKING`. | Hosking is not to the left of this module. Only Hosking expanders can be between them. Hosking reads up to eight modules in a row. |
+| The display shows `NOT IN USE`. | There is a different Hosking Snap between this module and Hosking. Hosking uses only the first one. Remove one of them. |
+| `PLAY` is on, but the knobs of Hosking still change the melody. | The selected slot is empty (the display shows `EMPTY`), or the `TRACKS` button of that track is off. |
+| The knobs of Hosking have no effect. | A slot plays on that track (violet values on Hosking). Set `PLAY` to `LIVE`, or turn off the `TRACKS` button of the track. |
+| The knobs of Hosking moved when I set `PLAY` to `LIVE`. | This is **LIVE continues from the slot**: the knobs go to the slot values, so that the music does not jump. Rack undo (Cmd+Z) restores the old positions. To stop this, turn off the menu item. |
+| The pattern changed when I set `PLAY` to `LIVE`. | **LIVE continues from the slot** is off, or the gate at the `PLAY` input made the change. Or a Hosking CV voltage is so large that the knob cannot compensate for it. |
+| The slot does not change when I click a button. | The change waits for the next clock pulse (`WAIT`). If you want an immediate change, select **Slot change** → **Immediately**. |
+| `NEXT` does nothing. | No slot has data, or only one slot has data. `NEXT` goes only to slots with data. To change this, turn off **NEXT, RST, and SLOT use only slots with data**. |
+| The `PLAY` switch does not change when I click it. | A cable is connected to the `PLAY` input. The gate replaces the switch. |
+| The key changes when a slot plays. | The slot holds the root note and the scale of the moment of the save. Turn off **Slots set the root note and the scale**. |
+| A slot does not sound the same as at the save. | A slot does not hold the mutes and the poly channels. Or the `TRACKS` button of a track is off, so that track is live. |
+| The slot that plays is not the slot that I clicked. | A cable is connected to `SLOT`. The voltage selects the slot that plays. The slot buttons select only the slot that `SAVE` writes to (the green frame). |
+| The `SLOT` voltage gives a different slot after a save or a clear. | The voltage range is divided between the slots that have data, so the bands changed. See [The SLOT voltage](#the-slot-voltage). |
+| The `SLOT` voltage has no effect. | No slot has data, or only one slot has data. |
+| I saved on top of a slot that I wanted to keep. | Use Rack undo (Cmd+Z). This works for a save with the button. |
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -450,7 +707,9 @@ The display shows time from left to right (one cycle) and voltage from bottom to
 - **Hold Cmd while you drag** to snap the node to the grid. If "Snap nodes to grid" is on in the menu, Cmd stops the snap.
 - Rack undo (Cmd+Z) works for each change of the curve.
 
-Node colours: a green node gives a trigger, an amber node gives a gate, and a hollow node gives no gate.
+Right-click the panel and choose **Display color** to change the curve and its nodes together. Right-click an individual node to set its gate mode.
+
+<p align="center"><img src="docs/screenshots/SplineLabNodes.png" alt="Cyan SplineLab curve with a filled circle, a square at the peak, and a hollow circle at the trough" width="440"><br><em>A filled circle sends a trigger. A filled square holds the gate high until the next node. A hollow circle sends no gate.</em></p>
 
 ### Knobs
 
@@ -643,7 +902,7 @@ When **Loop** is on (see the right-click menu), a circle with an arrow shows bet
 
 | Knob | Range | Function |
 |---|---|---|
-| `ATTACK` | 1 ms to 10 s | Time of the attack stage. Default: 2 ms. |
+| `ATTACK` | 1 ms to 10 s | Time of the attack stage. Default: 1 ms. |
 | `DECAY` | 35 ms to 10 s | Time of the decay stage. 108 ms is at 20 % of the knob. Default: 300 ms. |
 | `SHAPE` | 0 to 1 | Shape of the two stages. At 0 the stages are almost straight lines. At 1 they are steep exponential curves. Default: 0.5. |
 
@@ -691,7 +950,7 @@ Rack's Randomize does not change the options of the right-click menu.
 
 1. Connect a clock or a sequencer gate to `TRIG`.
 2. Connect an oscillator to `IN`. Connect `OUT` to your mixer.
-3. Keep `ATTACK` at 2 ms. Set `DECAY` to about 20 % (108 ms) for a short pluck.
+3. Keep `ATTACK` at 1 ms. Set `DECAY` to about 20 % (108 ms) for a short pluck.
 4. Turn `SHAPE` up to about 0.8. The decay falls fast and has a long tail.
 5. Connect `ENV` to the cutoff CV of a filter. The sound is then bright at the start.
 
@@ -762,7 +1021,7 @@ To use separate channels for effects, keep **Sum OUT to mono** off.
 
 Bounce simulates a ball that bounces in a half-circle bowl (6 HP). The ball has no friction and loses no energy, so it bounces for ever. The module sends the left-to-right position of the ball as a voltage on `X`.
 
-The start position sets the whole path. The same start position always gives the same path.
+The start position sets the whole path. Leave `INITIAL` unplugged for a random start. Save the patch to keep that start for each channel. When you reopen it, each ball begins its path again. With a cable in `INITIAL`, the incoming voltage sets the start.
 
 ### Basic use
 
@@ -781,11 +1040,11 @@ The start position sets the whole path. The same start position always gives the
 | `OUT` | The output range of `X` (for example `0–10 V`). |
 | `INIT` | The start position of channel 1, from 0 to 10000. |
 
+The three-line LCD sits above `SPEED` and `INITIAL`. Below them, `S&H` is on the left and `RESET` is on the right. Choose **Display color** to change the readout.
+
 0 is the left rim of the bowl. 10000 is the right rim. 5000 is the centre.
 
 A ball that starts at 5000 falls straight down and straight up. It stays in the centre, so `X` does not change. Any other start position gives a more complex path.
-
-A small light at the right of each jack comes on when a cable is connected.
 
 ### Knob
 
@@ -815,14 +1074,16 @@ If an `S&H` pulse and a `RESET` pulse come at the same time, `X` gets the positi
 - **Output range**: the voltage range of `X`: 0–10 V, 0–5 V, 0–3 V, 0–2 V, 0–1 V, ±10 V, ±5 V, ±3 V, ±2 V, or ±1 V. Default: 0–10 V. The `Y` output of Bounce View uses the same range.
 - **Polyphony (when Initial unpatched)**: 1 to 16 channels. The module uses this setting only when `INITIAL` has no cable.
 
-The patch saves the range and the polyphony. It does not save the position of the ball. When you load a patch, the ball starts again.
+The patch saves the range, polyphony, panel theme, and display colour along with the random start positions.
 
 ### Polyphony
 
 - With a cable at `INITIAL`, the module has as many channels as the cable. Each channel is a separate ball with its own start position.
-- Without a cable at `INITIAL`, the **Polyphony** setting gives the number of channels. Each channel gets a random start position.
+- Without a cable at `INITIAL`, the **Polyphony** setting gives the number of channels. Each channel gets its own random start position.
 
 ### Repeat a path that you like
+
+To repeat the path in the same patch, send a pulse to `RESET`. To use channel 1’s path in a different patch, copy its starting voltage as follows.
 
 1. Read the number at `INIT` on the display.
 2. Divide it by 1000. For example, 4821 gives 4.821 V.
@@ -880,7 +1141,7 @@ The mono clock holds all four channels at the same time. Each pulse gives a four
 |---|---|
 | `X` does not change. | `SPEED` is 0, or the start position is near 5000. Turn up `SPEED`. Use a different start position. |
 | The module has only one channel. | A mono cable is at `INITIAL`. The cable sets the number of channels, and the **Polyphony** menu has no effect. Use a polyphonic cable, or remove the cable. |
-| The path is different each time that I load the patch. | Without a cable at `INITIAL`, the start position is random. Read `INIT` and send that number divided by 1000 (in volts) to `INITIAL`. |
+| An older patch opens with a different start position. | Older versions did not save random start positions. Save the patch again to keep the new positions. If you know the original `INIT` number, send that number divided by 1000 (in volts) to `INITIAL`. |
 | The ball starts again and again. | The voltage at `INITIAL` is not steady. Each change of 1 mV or more drops the ball. Use a steady voltage, or a sample-and-hold module. |
 | `S&H` does not give new values. | The pulse must go above 1 V, and then below 0.1 V before the next pulse. Check the level of the clock. |
 | The melody is not the same at each bar. | The pulses for `RESET` and `S&H` come from different sources, or `SPEED` changed. Use one clock source for both. Keep `SPEED` constant. |
@@ -903,15 +1164,15 @@ Put Bounce View directly to the right of Bounce. The two modules must touch. Bou
 ### Basic use
 
 1. Put Bounce View directly to the right of Bounce. The display shows the ball and its path.
-2. When Bounce has more than one channel, turn `CH` to see a different ball.
+2. Turn `SMOOTH` up to smooth both `X` (on Bounce) and `Y` (on Bounce View).
 3. Connect `Y` or `HIT` to other modules.
-4. To change the colour, right-click the module and select **Animation color**.
+4. Right-click the module to select **Channel shown** (when Bounce has more than one channel) or **Display color**.
 
 ### Display
 
 The display shows the bowl as a half circle. The picture is turned by 90 degrees to fit the narrow panel. The bottom of the bowl is on the left, so the ball falls to the left. Only the picture is turned. The motion of the ball is the same.
 
-The ball is a bright dot with a glow. The trail behind the ball fades over the last four bounces. The trail starts again when you change `CH`, or when the ball drops again (a `RESET` pulse, or a new voltage at `INITIAL`).
+The ball, its trail, and the bowl use Bounce View’s **Display color**. You can give Bounce’s text and Bounce View’s animation different colours. The ball is a bright dot with a glow. The trail behind the ball fades over the last four bounces. The trail starts again when you change **Channel shown**, or when the ball drops again (a `RESET` pulse, or a new voltage at `INITIAL`).
 
 `CH` and a number at the top left of the display show the channel that you see.
 
@@ -921,9 +1182,9 @@ When no Bounce is at the left, the display shows the empty bowl without the ball
 
 | Knob | Range | Function |
 |---|---|---|
-| `CH` | 1 to 16 | The channel that the display shows. Default: 1. |
+| `SMOOTH` | 0 to 100 % | Smooths both the `X` output on Bounce and the `Y` output on Bounce View (2-pole low-pass with automatic range compensation; 0 % = off, 100 % = 2.5 s). Default: 0 %. |
 
-If `CH` is higher than the number of channels of Bounce, the display shows the last channel. `CH` does not change the outputs.
+`SMOOTH` does not change `HIT` or the display. Removing Bounce View from Bounce turns smoothing off on `X`.
 
 ### Inputs and outputs
 
@@ -938,7 +1199,8 @@ Without Bounce at the left, both outputs have one channel at 0 V.
 
 ### Right-click menu
 
-- **Animation color**: the colour of the display: **Green** (default), **Amber**, **Cyan**, **Magenta**, **White**, or **Red**.
+- **Channel shown**: 1 to 16 (default: 1). The channel that the display shows. If it is higher than the number of channels of Bounce, the display shows the last channel. It does not change the outputs.
+- **Display color**: the colour of the display: **Green** (default), **Amber**, **Cyan**, **Magenta**, **White**, or **Red**.
 
 ### Patch ideas
 
@@ -962,7 +1224,7 @@ A bounce near the rim gives a louder hit than a bounce near the bottom.
 
 1. Set **Polyphony (when Initial unpatched)** on Bounce to 4.
 2. Connect `HIT` to a polyphonic envelope, or split it into four cables for four drums.
-3. Turn `CH` to see each ball on the display.
+3. Right-click Bounce View and change **Channel shown** to see each ball on the display.
 
 Each ball has its own `HIT` channel.
 
@@ -972,8 +1234,8 @@ Each ball has its own `HIT` channel.
 |---|---|
 | The display has no ball. `Y` and `HIT` are 0 V. | Bounce is not directly at the left. Move Bounce View so that the two modules touch. No other module can be between them. |
 | `HIT` gives fewer pulses than I expect. | Very small hops near the rim do not count. Also, `SPEED` on Bounce can be 0. |
-| `CH` does not change the picture. | Bounce has one channel. Increase the number of channels on Bounce with a polyphonic cable at `INITIAL`, or with the **Polyphony** menu. |
-| The trail is short, or it disappears. | The trail shows only the last four bounces. It starts again when you change `CH` or when the ball drops again. |
+| **Channel shown** does not change the picture. | Bounce has one channel. Increase the number of channels on Bounce with a polyphonic cable at `INITIAL`, or with the **Polyphony** menu. |
+| The trail is short, or it disappears. | The trail shows only the last four bounces. It starts again when you change **Channel shown** or when the ball drops again. |
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -999,7 +1261,7 @@ With the Quantizz Convert expander, it changes its function: it converts notes f
 
 The display shows the root, the scale, and the number of notes of the scale. `TR` is the setting of the `TRANS` knob.
 
-The small keyboard shows one octave, from C to B: C#, D#, F#, G#, and A# in the top row, and C, D, E, F, G, A, and B in the bottom row. The notes of the scale are green. The root is white. Click a key to add or remove that note (see "Custom scale" below).
+The small keyboard shows one octave, from C to B: C#, D#, F#, G#, and A# in the top row, and C, D, E, F, G, A, and B in the bottom row. The notes of the scale use the selected display colour. The first note is white with a dark centre mark, so you can still find it when **White** is selected. Click a key to add or remove that note (see "Custom scale" below).
 
 The first line shows `QUANTIZE`. While a Quantizz Convert is connected, it shows `ORIGINAL`, and the name above the knobs changes in the same way.
 
@@ -1390,7 +1652,7 @@ The curve is that of voice 1, with the CV voltages included. Click the display t
 | `DRIVE` | −24 dB to +24 dB | Level of the signal before `TONE` and the curve. More level gives more distortion. Default: 0 dB. |
 | `TONE` | −100 % to +100 % | Tilt filter before the curve. Above 0 %, the highs get louder and the lows get quieter (9 dB each at 100 %), so the curve distorts the highs more. Below 0 %, the opposite. At 0 %, the filter is off. Default: 0 %. |
 | `HZ` | 80 Hz to 2000 Hz | The frequency where `TONE` divides the lows from the highs. It has no effect while `TONE` is at 0 %, and only a small effect while the `COMP` switch is off (see below). This is not a filter cutoff. Default: 180 Hz. |
-| `AMOUNT` | 0 % to 100 % | How much the curve changes the signal. The function is different for each curve (see the table below). Default: 25 %. |
+| `AMOUNT` | 0 % to 100 % | How much the curve changes the signal. The function is different for each curve (see the table below). Default: 0 %. |
 | `BIAS` | −100 % to +100 % | Moves the signal up or down on the curve, so the top half and the bottom half of the wave get a different shape. This adds even harmonics. Near the two ends, a 5 V signal is fully on the flat part of some curves, so the sound stops. Default: 0 %. |
 | `MIX` | 0 % to 100 % | Dry/wet. 0 % is the clean signal only. 100 % is the effect only. Default: 100 %. |
 
@@ -1527,6 +1789,18 @@ To hear all voices in stereo, use a mixer that adds the channels of a polyphonic
 | The sound is not wide. | The delay is 0 ms, or a negative CV decreases it to 0 ms. Look at the display. |
 | The sound is thin in mono. | See the note on the comb filter above. |
 | The CV does nothing. | The CV depth knob is at 0 % (the default). Turn it up. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Squish
+
+<p align="center"><img src="docs/screenshots/Squish.png" alt="Squish compressor with the Dark panel and Green display" height="420"></p>
+
+Squish is an 8 HP compressor for up to 16 channels. Connect audio to `IN` and connect `OUT` to your mixer. Lower `THRESH` to compress more of the signal. The screen shows how much gain Squish removes. Use `MAKEUP` to raise the compressed level and `MIX` to blend it with the dry input.
+
+To make a kick drum control the level of another sound, connect that sound to `IN`, connect the kick to `SC`, and click **SC OFF** to select **SC ON**. Click **ACTIVE** to compare the result with **BYPASS**. The right-click menu includes **Ratio**, **Knee**, **Attack**, **Release**, **Polyphony link**, and **Sidechain HPF (80 Hz)**.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -1791,9 +2065,17 @@ The first number of the plugin version is always 2, because Rack 2 loads only pl
 
 ### After 0.8 (not in a release yet)
 
+- All 18 modules start with the **Dark** panel. The LCDs have grey borders and the jacks have solid grey outer rings. **Panel theme** also offers **Light**.
+- **Display color** changes screen text and graphics on all modules except Hosking and its three expanders. In **SplineLab**, the curve and nodes share the selected colour. Circle, square, and hollow circle identify trigger, held gate, and gate off.
+- **Hosking** starts in F minor with density 0.70 on each track. **Growl** starts with Amount at 0%. **Impulse** starts with Attack at 1 ms and Decay at 300 ms. Existing patches keep their saved settings.
+- **Bounce** has a larger three-line LCD with smaller text than the first enlarged version. The Speed knob and Initial jack sit below it. S&H and Reset share a row. Bounce and **Bounce View** both use jacks without red/green indicator lights.
+- **Bounce** saves each channel’s random start when Initial is unplugged. Reopening a patch repeats the paths from their starts. Older patches acquire saved starts the next time you save them.
+
+- New module: **Hosking Snap**, an expander for Hosking. It saves the values in use of all four tracks (knobs plus Hosking CV voltages) in eight slots and plays the slots back. A voltage or a trigger can select the slot.
+- **Hosking** shows the values of a track that a slot plays in violet.
 - **Fourier** has new names on the panel: `STRETCH` (was `TENSION`), `NOTCHES` (was `DENSITY`), `SKEW` (was `WARP`), `RES` (was `PEAKING`), `SPLIT` (was `BANK`), `MULT` (was `FACTOR`), `DETUNE` (was `SPREAD`), `UNISON` (was `VOICES`), `OUT A` and `OUT B` (were `ODD` and `EVEN`). `UNISON` is now a text switch that shows the number of voices.
 - **Ripple** has new names on the panel: `FORMANT A` and `FORMANT B` (were `ELEMENT A` and `ELEMENT B`), `FREQ` (was `RATIO`), `RING` (was `DAMP`), `CHIRP` (was `WARP`), `WAVE` (was `SHAPE`), `BALANCE` (was `A/B MIX`), `BLEND` (was `FUND/ELEM`), `ENV A` and `ENV B` (were `IMP A` and `IMP B`).
-- The functions and the sound are the same. Patches load with no change.
+- The Fourier and Ripple label changes preserve the sound and settings of existing patches.
 - **Hosking**: **Poly channels** is now a setting for each track. Thus one track can be mono and a different track can be polyphonic. A patch from 0.8 or earlier gives its one setting to all four tracks.
 
 ### 0.8 (plugin version 2.0.8)

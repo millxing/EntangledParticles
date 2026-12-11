@@ -22,6 +22,9 @@ static const int MIN_TRANSPOSE = -7;
 static const int MAX_TRANSPOSE = 7;
 static const int TEMPO_COUNT = 5;
 static const double MAX_AR = 0.9;
+static const int DEFAULT_ROOT = 5;         // F
+static const int DEFAULT_SCALE_INDEX = 5;  // Minor / Aeolian
+static constexpr double DEFAULT_DENSITY = 0.7;
 
 // Gate length as a fraction of one step.
 static const double GATE_FRACTION = 0.5;
@@ -131,7 +134,7 @@ static inline double randomNormal(int seed, uint64_t step, int salt) {
 struct TrackSettings {
 	int seed = 5000;
 	int steps = 16;
-	double density = 0.7;     // gate probability, 0 to 1
+	double density = DEFAULT_DENSITY;     // gate probability, 0 to 1
 	double difference = 0.5;  // fractional difference d, -1 to 1
 	double ar = 0.0;          // AR(1) coefficient, -0.9 to 0.9
 	double dispersion = 0.5;  // pitch range, 0 to 1
@@ -167,8 +170,8 @@ inline bool operator!=(const TrackSettings& a, const TrackSettings& b) {
 }
 
 struct GlobalSettings {
-	int root = 0;        // 0 = C
-	int scaleIndex = 0;
+	int root = DEFAULT_ROOT;
+	int scaleIndex = DEFAULT_SCALE_INDEX;
 
 	GlobalSettings clamped() const {
 		GlobalSettings g = *this;
@@ -402,8 +405,6 @@ public:
 	Engine() {
 		muted.fill(false);
 		voiceCounts.fill(1);
-		for (int t = 1; t < TRACK_COUNT; ++t)
-			tracks[t].density = 0.0;
 		clearTransport();
 		for (int t = 0; t < TRACK_COUNT; ++t)
 			regenerate(t);

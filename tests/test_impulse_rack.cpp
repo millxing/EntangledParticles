@@ -633,7 +633,14 @@ static void testBadVoltages() {
 	}
 }
 
+static void testDefaults() {
+	Impulse m;
+	CHECK(closeTo(1000.f * impulse::attackSeconds(m.params[Impulse::ATTACK_PARAM].getValue()), 1.f));
+	CHECK(closeTo(1000.f * impulse::decaySeconds(m.params[Impulse::DECAY_PARAM].getValue()), 300.f));
+}
+
 int main() {
+	testDefaults();
 	testNoCables();
 	testEnvelopeAndVca();
 	testCycleTimeAndShape();

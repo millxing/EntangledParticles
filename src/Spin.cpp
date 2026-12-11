@@ -383,7 +383,7 @@ static SpinHub spinHub;
 // Module
 // ---------------------------------------------------------------------------
 
-struct Spin : Module {
+struct Spin : EpDisplayModule {
 	enum ParamId {
 		ENUMS(KNOB_PARAM, spin::KNOBS),  // position of each knob, 0 to 1
 		PARAMS_LEN
@@ -567,9 +567,10 @@ struct Spin : Module {
 		return spin::faceIsLight(face) ? 1 : 0;
 	}
 
+	using EpDisplayModule::onReset;
 	void onReset(const ResetEvent& e) override {
 		resetSettings();
-		Module::onReset(e);
+		EpDisplayModule::onReset(e);
 	}
 
 	// What the Twister must show for one knob.
@@ -680,7 +681,7 @@ struct Spin : Module {
 	}
 
 	json_t* dataToJson() override {
-		json_t* root = json_object();
+		json_t* root = EpDisplayModule::dataToJson();
 		json_object_set_new(root, "bank", json_integer(joined ? bank : wantedBank));
 		json_object_set_new(root, "resolution", json_integer(resolution));
 		json_object_set_new(root, "speedSensitive", json_boolean(speedSensitive));
@@ -707,6 +708,7 @@ struct Spin : Module {
 	}
 
 	void dataFromJson(json_t* root) override {
+		EpDisplayModule::dataFromJson(root);
 		loaded = true;
 		json_t* j = json_object_get(root, "bank");
 		if (j) {
@@ -1155,10 +1157,10 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 }
 
 // The parts of the panel that are not controls: title, the dark plate, labels, and the names of the knobs.
-struct SpinFace : TransparentWidget {
+struct SpinFace : EpPanelArtwork {
 	Spin* module = nullptr;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		NVGcontext* vg = args.vg;
 		// The dark plate behind the knobs.
 		nvgBeginPath(vg);
@@ -1198,16 +1200,16 @@ struct SpinFace : TransparentWidget {
 		// A block plate starts above its label and ends 4 px below its last row of jacks.
 		const float jackLeft = SPIN_JACK_X, jackRight = SPIN_JACK_X + 3.f * SPIN_JACK_DX;
 		const float blockHeight = EP_PLATE_TOP + SPIN_BLOCK_LABEL_DY + 3.f * SPIN_JACK_DY + 13.f + 4.f;
-		epDrawOutputPlate(vg, jackLeft, jackRight, SPIN_CV_Y - SPIN_BLOCK_LABEL_DY, blockHeight);
-		epDrawOutputPlate(vg, jackLeft, jackRight, SPIN_GATE_Y - SPIN_BLOCK_LABEL_DY, blockHeight);
-		epDrawOutputPlate(vg, jackLeft, jackRight, SPIN_POLY_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, jackLeft, jackRight, SPIN_CV_Y - SPIN_BLOCK_LABEL_DY, blockHeight);
+		epDrawOutputPlate(vg, colors.outputPlate, jackLeft, jackRight, SPIN_GATE_Y - SPIN_BLOCK_LABEL_DY, blockHeight);
+		epDrawOutputPlate(vg, colors.outputPlate, jackLeft, jackRight, SPIN_POLY_LABEL_Y);
 
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);  // the same title size as Hosking
 		nvgText(vg, box.size.x / 2.f, SPIN_TITLE_Y, "spin", nullptr);
 		nvgFontSize(vg, 10);
@@ -1269,18 +1271,13 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 	Spin* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (layer == 1 && font) {
+			const auto& ink = epDisplayInk(module);
 			int bank = module ? module->bank : 0;
 			bool active = !module || module->isActive();
 			SpinStatus status = spinStatus(module);
@@ -1293,7 +1290,7 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 			nvgFontFaceId(args.vg, font->handle);
 			nvgFontSize(args.vg, 10);
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(args.vg, !twister ? EP_LCD_DIM : (active ? EP_LCD_GREEN : nvgRGB(62, 84, 70)));
+			nvgFillColor(args.vg, !twister ? ink.dim : (active ? ink.bright : ink.shade(0.4f)));
 			nvgText(args.vg, box.size.x / 2.f, box.size.y / 2.f, text.c_str(), nullptr);
 
 			nvgBeginPath(args.vg);
@@ -1436,6 +1433,8 @@ struct SpinWidget : ModuleWidget {
 					}));
 			}));
 		}));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

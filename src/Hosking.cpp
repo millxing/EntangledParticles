@@ -10,6 +10,8 @@
 // randomize work for all four tracks.
 // Hosking CV expanders directly to the right can change the values of a track with voltages.
 // Hosking MIDI expanders show the notes on a piano roll.
+// A Hosking Snap expander saves the values in use in slots. While a slot plays, its values
+// replace the knobs and the voltages (see HoskingOverride in HoskingShared.hpp).
 
 // Tells Hosking that a track control changed. See Hosking::applyToAllTracks().
 static void hoskingControlChanged(engine::Module* module, int paramId, float before);
@@ -92,7 +94,7 @@ struct Hosking : HoskingHostBase {
 	static constexpr float UNITS = 20.f;
 
 	static int paramId(int track, int which) {
-		return track * PARAMS_PER_TRACK + which;
+		return hoskingParamId(track, which);
 	}
 
 	// The engine is in HoskingHostBase, so the expanders can read it.
@@ -101,8 +103,7 @@ struct Hosking : HoskingHostBase {
 	dsp::ClockDivider settingsDivider;
 
 	// Set from the menu and the display (interface thread), read in process() (audio thread).
-	std::atomic<int> root{0};
-	std::atomic<int> scaleIndex{0};
+	// The root note and the scale (root, scaleIndex) are in HoskingHostBase.
 	// Poly channels of each track. 1 = mono.
 	std::atomic<int> voiceCount[hosking::TRACK_COUNT];
 	std::atomic<int> selectedTrack{0};
@@ -124,10 +125,19 @@ struct Hosking : HoskingHostBase {
 	std::atomic<bool> allUndoLogged[hosking::TRACK_COUNT][PARAMS_PER_TRACK];
 	std::atomic<bool> allUndoPending{false};
 
-	// Written in process() (audio thread), read by the display and the knobs.
-	// inUse = knob value + expander voltage, in knob units. modulated = an expander input changes this value.
-	std::atomic<float> inUse[hosking::TRACK_COUNT][PARAMS_PER_TRACK];
-	std::atomic<bool> modulated[hosking::TRACK_COUNT][PARAMS_PER_TRACK];
+	// The values in use (inUse, modulated, and the Hosking Snap items) are in HoskingHostBase.
+
+	// Hosking Snap (audio thread only). `wantedSlot` is what the Snap asked for, and `playedSlot`
+	// is what plays. They are different while Hosking waits for the next clock.
+	HoskingOverride wantedSlot;
+	HoskingOverride playedSlot;
+	// A clock pulse that waits for its HOSKING_SNAP_CLOCK_DELAY. 0 = none.
+	int clockDelay = 0;
+	// To find out if the clock runs: samples since the last clock pulse, and from the pulse before to the last pulse.
+	bool clockSeen = false;
+	float sinceClock = 0.f;
+	float clockPeriod = 0.f;
+	float sampleRate = 48000.f;
 
 	Hosking() {
 		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
@@ -135,7 +145,7 @@ struct Hosking : HoskingHostBase {
 			std::string track = string::f("Track %d ", t + 1);
 			snap(configParam<TrackQuantity>(paramId(t, SEED), hosking::MIN_SEED, hosking::MAX_SEED, 5000.f, track + "seed"));
 			snap(configParam<TrackQuantity>(paramId(t, STEPS), 1.f, hosking::MAX_STEPS, 16.f, track + "steps"));
-			snap(configParam<TrackQuantity>(paramId(t, DENSITY), 0.f, UNITS, t == 0 ? 14.f : 0.f, track + "density", "", 0.f, 1.f / UNITS));
+			snap(configParam<TrackQuantity>(paramId(t, DENSITY), 0.f, UNITS, hosking::DEFAULT_DENSITY * UNITS, track + "density", "", 0.f, 1.f / UNITS));
 			snap(configParam<TrackQuantity>(paramId(t, DIFFERENCE), -UNITS, UNITS, 10.f, track + "difference", "", 0.f, 1.f / UNITS));
 			snap(configParam<TrackQuantity>(paramId(t, AR), -18.f, 18.f, 0.f, track + "AR", "", 0.f, 1.f / UNITS));
 			snap(configParam<TrackQuantity>(paramId(t, DISPERSION), 0.f, UNITS, 10.f, track + "dispersion", "", 0.f, 1.f / UNITS));
@@ -269,45 +279,175 @@ struct Hosking : HoskingHostBase {
 		}
 	}
 
+	// True if clock pulses come in at this time. If the clock stopped, a slot change of the
+	// Hosking Snap must not wait for a clock.
+	bool clockRuns() const {
+		if (!clockSeen)
+			return false;
+		// With one pulse only, the rate is not known: wait 2 seconds.
+		float limit = clockPeriod > 0.f ? 2.f * clockPeriod + 0.05f * sampleRate : 2.f * sampleRate;
+		return sinceClock < limit;
+	}
+
+	// Read what the Hosking Snap asks for, and find out if it plays now.
+	// `atClock` is true when a clock pulse is about to play.
+	void readSnap(bool atClock) {
+		HoskingSnapBase* snap = hoskingFindSnap(this);
+		if (!snap) {
+			wantedSlot = HoskingOverride();
+			keptPending = false;  // only the panel of a Snap takes the undo data
+		}
+		else
+			snap->wanted.read(wantedSlot);  // if a write is in progress, this keeps the last value
+		bool same = wantedSlot == playedSlot;
+		if (!same && (atClock || !wantedSlot.atClock || !clockRuns())) {
+			playedSlot = wantedSlot;
+			same = true;
+		}
+		slotWaits = !same;
+	}
+
 	// Send the knob, expander, and menu values to the engine. The engine makes a new sequence
 	// only for a track that changed.
-	void syncSettings() {
+	// `atClock` is true when a clock pulse is about to play.
+	// The knob value that gives `units` in use when the Hosking CV voltage adds `offset`.
+	// Without a voltage, this is `units`. The result is a whole number in the range of the knob.
+	static float knobFor(int units, float offset, const ParamQuantity* quantity) {
+		const float nearest = math::clamp(std::round(units - offset), quantity->minValue, quantity->maxValue);
+		const float tries[3] = {nearest, nearest - 1.f, nearest + 1.f};
+		for (float knob : tries) {
+			if (knob >= quantity->minValue && knob <= quantity->maxValue && std::round(knob + offset) == units)
+				return knob;
+		}
+		return nearest;
+	}
+
+	// A track went from a Snap slot to live, and the Snap asks to continue from the slot
+	// (HoskingOverride::keep). Set the knobs of that track to the values of the slot, so that
+	// the track plays the same values as before. If no slot plays after the change, the root
+	// note and the scale of the slot also go to the menu settings.
+	// `before` is what played until now. `offset` is the Hosking CV voltage for each knob.
+	void keepSlot(const HoskingOverride& before, const float offset[hosking::TRACK_COUNT][PARAMS_PER_TRACK]) {
+		if (before.slot < 0 || !playedSlot.keep)
+			return;
+		const bool slotOn = playedSlot.slot >= 0;
+		// If the panel did not take the last undo data yet, do not write new undo data.
+		const bool record = !keptPending;
+		bool changed = false;
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			const bool kept = before.track[t] && !(slotOn && playedSlot.track[t]);
+			for (int i = 0; i < PARAMS_PER_TRACK; ++i) {
+				const int id = paramId(t, i);
+				const float oldValue = params[id].getValue();
+				float newValue = oldValue;
+				if (kept)
+					newValue = knobFor(before.units[t][i], offset[t][i], paramQuantities[id]);
+				if (record) {
+					keptOld[t][i] = oldValue;
+					keptNew[t][i] = newValue;
+				}
+				if (newValue != oldValue) {
+					params[id].setValue(newValue);
+					changed = true;
+				}
+			}
+		}
+		const int oldRoot = root;
+		const int oldScale = scaleIndex;
+		int newRoot = oldRoot;
+		int newScale = oldScale;
+		if (before.key && !slotOn) {
+			newRoot = hosking::clampValue(before.root, 0, 11);
+			newScale = hosking::clampValue(before.scaleIndex, 0, (int) hosking::scaleDefinitions().size() - 1);
+			root = newRoot;
+			scaleIndex = newScale;
+			changed = changed || newRoot != oldRoot || newScale != oldScale;
+		}
+		if (record && changed) {
+			keptOldRoot = oldRoot;
+			keptOldScale = oldScale;
+			keptNewRoot = newRoot;
+			keptNewScale = newScale;
+			keptPending = true;
+		}
+	}
+
+	void syncSettings(bool atClock = false) {
+		const HoskingOverride before = playedSlot;
+		readSnap(atClock);
+		float offset[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
+		bool active[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
+		readExpanders(offset, active);
+		keepSlot(before, offset);
+		const bool slotOn = playedSlot.slot >= 0;
+		const bool slotKey = slotOn && playedSlot.key;
+
 		hosking::GlobalSettings global;
-		global.root = root;
-		global.scaleIndex = scaleIndex;
+		global.root = slotKey ? playedSlot.root : root.load();
+		global.scaleIndex = slotKey ? playedSlot.scaleIndex : scaleIndex.load();
+		global = global.clamped();
 		engine.setGlobal(global);
+		rootInUse = global.root;
+		scaleInUse = global.scaleIndex;
+		slotInUse = playedSlot.slot;
+		keyFromSlot = slotKey;
 		// With all tracks on V1 and G1, each track is mono: one channel is one track.
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
 			engine.setVoiceCount(t, mergedOutput ? 1 : voiceCount[t].load());
 
-		float offset[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
-		bool active[hosking::TRACK_COUNT][PARAMS_PER_TRACK] = {};
-		readExpanders(offset, active);
-
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			// A slot that plays on this track replaces the knobs and the voltages of the track.
+			const bool fromSlot = slotOn && playedSlot.track[t];
+			slotPlays[t] = fromSlot;
 			int units[PARAMS_PER_TRACK];
 			for (int i = 0; i < PARAMS_PER_TRACK; ++i) {
 				ParamQuantity* quantity = paramQuantities[paramId(t, i)];
-				float value = params[paramId(t, i)].getValue() + offset[t][i];
+				float value = fromSlot ? (float) playedSlot.units[t][i] : params[paramId(t, i)].getValue() + offset[t][i];
 				value = math::clamp(std::round(value), quantity->minValue, quantity->maxValue);
 				units[i] = (int) value;
 				inUse[t][i] = value;
-				modulated[t][i] = active[t][i];
+				modulated[t][i] = active[t][i] && !fromSlot;
 			}
 			engine.setTrack(t, trackSettings(units));
 			engine.setMuted(t, params[MUTE_PARAM + t].getValue() > 0.5f);
 		}
 	}
 
+	// Play one clock pulse. A slot change of the Hosking Snap that waited for the clock occurs
+	// here, before the step plays.
+	void playClock() {
+		syncSettings(true);
+		engine.clockPulse();
+	}
+
 	void process(const ProcessArgs& args) override {
+		sampleRate = args.sampleRate;
 		if (settingsDivider.process())
 			syncSettings();
 		engine.processTime(args.sampleTime);
 
 		if (resetTrigger.process(inputs[RESET_INPUT].getVoltage(), 0.1f, 2.f))
 			engine.resetPulse();
-		if (clockTrigger.process(inputs[CLOCK_INPUT].getVoltage(), 0.1f, 2.f))
-			engine.clockPulse();
+		sinceClock = std::min(sinceClock + 1.f, 1e9f);
+		if (clockTrigger.process(inputs[CLOCK_INPUT].getVoltage(), 0.1f, 2.f)) {
+			// The time between two pulses is known only if the clock did not stop between them.
+			clockPeriod = clockRuns() ? sinceClock : 0.f;
+			clockSeen = true;
+			sinceClock = 0.f;
+			// With a Hosking Snap that changes slots at the clock, play the pulse a moment later
+			// (see HOSKING_SNAP_CLOCK_DELAY). The wait is the same for each pulse.
+			bool late = false;
+			if (HoskingSnapBase* snap = hoskingFindSnap(this)) {
+				HoskingOverride asked;
+				late = snap->wanted.read(asked) ? asked.atClock : wantedSlot.atClock;
+			}
+			clockDelay = late ? HOSKING_SNAP_CLOCK_DELAY : 0;
+			if (!late)
+				playClock();
+		}
+		else if (clockDelay > 0 && --clockDelay == 0) {
+			playClock();
+		}
 
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 			int channels = engine.voiceCounts[t];
@@ -339,8 +479,8 @@ struct Hosking : HoskingHostBase {
 		allSuspended = true;
 		Module::onReset(e);
 		allSuspended = false;
-		root = 0;
-		scaleIndex = 0;
+		root = hosking::DEFAULT_ROOT;
+		scaleIndex = hosking::DEFAULT_SCALE_INDEX;
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
 			voiceCount[t] = 1;
 		selectedTrack = 0;
@@ -356,7 +496,7 @@ struct Hosking : HoskingHostBase {
 	}
 
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpPanelModule::dataToJson();
 		json_object_set_new(rootJ, "root", json_integer(root));
 		json_object_set_new(rootJ, "scaleIndex", json_integer(scaleIndex));
 		json_t* voicesJ = json_array();
@@ -371,6 +511,7 @@ struct Hosking : HoskingHostBase {
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpPanelModule::dataFromJson(rootJ);
 		if (!rootJ)
 			return;
 		json_t* value = NULL;
@@ -452,20 +593,20 @@ static inline Vec hoskingJackPos(int slot) {
 	return Vec(HOSKING_JACK_X + slot * HOSKING_JACK_STEP, HOSKING_JACK_Y);
 }
 
-struct HoskingLabels : TransparentWidget {
+struct HoskingLabels : EpPanelArtwork {
 	Hosking* module = nullptr;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = hoskingFont();
 		if (!font)
 			return;
 
 		// Plate behind the eight outputs (the same as on the other modules of the plugin).
-		epDrawOutputPlate(args.vg, hoskingJackPos(hoskingVoctSlot(0)).x, hoskingJackPos(HOSKING_JACK_SLOTS - 1).x, HOSKING_JACK_LABEL_Y);
+		epDrawOutputPlate(args.vg, colors.outputPlate, hoskingJackPos(hoskingVoctSlot(0)).x, hoskingJackPos(HOSKING_JACK_SLOTS - 1).x, HOSKING_JACK_LABEL_Y);
 
 		nvgFontFaceId(args.vg, font->handle);
 		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(args.vg, nvgRGB(25, 25, 25));
+		nvgFillColor(args.vg, colors.label);
 		nvgFontSize(args.vg, 15);
 		nvgText(args.vg, box.size.x / 2.f, 20, "hosking", nullptr);
 		nvgFontSize(args.vg, 10);
@@ -495,8 +636,8 @@ struct HoskingLabels : TransparentWidget {
 };
 
 // Knob of one track. The pointer has the colour of the track.
-// While an expander input changes the value, a blue arc goes from the knob setting to the
-// value in use (knob + voltage), over a faint line of the full travel.
+// While an expander input changes the value, or a Hosking Snap slot plays on the track, a blue
+// arc goes from the knob setting to the value in use, over a faint line of the full travel.
 struct HoskingKnob : EpColorKnob {
 	int track = 0;
 	int which = 0;
@@ -543,7 +684,7 @@ struct HoskingKnob : EpColorKnob {
 		float used = 0.f;
 		Hosking* m = dynamic_cast<Hosking*>(module);
 		ParamQuantity* quantity = getParamQuantity();
-		if (m && quantity && quantity->getRange() != 0.f && m->modulated[track][which]) {
+		if (m && quantity && quantity->getRange() != 0.f && (m->modulated[track][which] || m->slotPlays[track])) {
 			float lo = quantity->getMinValue();
 			float hi = quantity->getMaxValue();
 			setting = math::clamp((quantity->getValue() - lo) / (hi - lo), 0.f, 1.f);
@@ -568,6 +709,7 @@ struct HoskingKnob : EpColorKnob {
 // Click the M beside a track number to mute the track (see HoskingMuteSwitch).
 // Click the word TRACK to start or stop ALL mode: the knobs then change all four tracks.
 // Each track has its own colour. A value that an expander changes is white, and the display shows the value in use.
+// The values of a track that a Hosking Snap slot plays are violet.
 struct HoskingDisplay : Widget {
 	Hosking* module = nullptr;
 
@@ -604,9 +746,7 @@ struct HoskingDisplay : Widget {
 		};
 		return sample[track][which];
 #endif
-		static const float defaults[Hosking::PARAMS_PER_TRACK] = {5000, 16, 0, 10, 0, 10, 2, 0, 0, 0};
-		if (which == Hosking::DENSITY && track == 0)
-			return 14.f;
+		static const float defaults[Hosking::PARAMS_PER_TRACK] = {5000, 16, hosking::DEFAULT_DENSITY * Hosking::UNITS, 10, 0, 10, 2, 0, 0, 0};
 		return defaults[which];
 	}
 
@@ -627,13 +767,7 @@ struct HoskingDisplay : Widget {
 	}
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, nvgRGB(15, 19, 17));
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 		Widget::draw(args);
 	}
 
@@ -744,6 +878,12 @@ struct HoskingDisplay : Widget {
 				nvgFillColor(args.vg, bright);
 				nvgFill(args.vg);
 			}
+			// A Hosking Snap slot plays on this track: the values are from the slot, not from the knobs.
+			bool fromSlot = module && module->slotPlays[t];
+#ifdef HOSKING_PREVIEW_SLOT
+			// Build with -DHOSKING_PREVIEW_SLOT to see the slot colour in a Rack screenshot (no module).
+			fromSlot = fromSlot || (!module && t < 2);
+#endif
 			for (int i = 0; i < Hosking::PARAMS_PER_TRACK; ++i) {
 				bool changed = module && module->modulated[t][i];
 #ifdef HOSKING_PREVIEW_MOD
@@ -751,6 +891,8 @@ struct HoskingDisplay : Widget {
 #endif
 				if (muted)
 					nvgFillColor(args.vg, grey);
+				else if (fromSlot)
+					nvgFillColor(args.vg, hoskingShade(HOSKING_SLOT_ON_DISPLAY, edited ? 1.f : 0.62f));
 				else if (changed)
 					nvgFillColor(args.vg, HOSKING_MOD_ON_DISPLAY);
 				else
@@ -979,6 +1121,12 @@ struct HoskingWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem("Scale", scaleLabels,
 			[=]() { return (size_t) m->scaleIndex.load(); },
 			[=](size_t index) { m->scaleIndex = (int) index; }));
+		// While a Hosking Snap slot gives the root note and the scale, the two items above are not in use.
+		if (m->keyFromSlot) {
+			std::string key = hosking::rootNames()[hosking::clampValue(m->rootInUse.load(), 0, 11)] + " "
+				+ scaleLabels[hosking::clampValue(m->scaleInUse.load(), 0, (int) scaleLabels.size() - 1)];
+			menu->addChild(createMenuLabel(string::f("In use, from Hosking Snap slot %d: %s", m->slotInUse.load() + 1, key.c_str())));
+		}
 
 		std::vector<std::string> voiceLabels;
 		voiceLabels.push_back("Mono");
@@ -1031,6 +1179,7 @@ struct HoskingWidget : ModuleWidget {
 				copyTrack(m, from, others);
 			}));
 		}));
+		m->addPanelThemeMenu(menu);
 	}
 };
 

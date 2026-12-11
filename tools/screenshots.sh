@@ -3,7 +3,7 @@
 #
 #   tools/screenshots.sh
 #
-# Each picture shows a module with its default settings (the same as after Initialize).
+# The panel pictures use the module defaults. A second capture shows the Cyan display option.
 # The script does not change your Rack folder and does not change the normal build:
 #   1. It copies the source to a temporary folder and builds it there with -DEP_SCREENSHOTS
 #      (see src/plugin.cpp).
@@ -29,17 +29,20 @@ rsync -a --exclude build --exclude dist --exclude .git --exclude plugin.dylib --
 
 mkdir -p "$WORK/user/plugins-mac-arm64"
 cp -R "$WORK/src/dist/EntangledParticles" "$WORK/user/plugins-mac-arm64/"
-# The screenshot build has one extra picture (Quantizz with its expander). Rack loads a plugin
-# only if each of its modules is in plugin.json.
+# Rack requires a manifest entry for each screenshot-only model.
 python3 - "$WORK/user/plugins-mac-arm64/EntangledParticles/plugin.json" <<'PY'
 import json, sys
 path = sys.argv[1]
 manifest = json.load(open(path))
-manifest["modules"].append({"slug": "QuantizzWithConvert", "name": "QuantizzWithConvert", "description": "", "tags": []})
+for slug in ("QuantizzWithConvert", "SquishLight"):
+    manifest["modules"].append({"slug": slug, "name": slug, "description": "", "tags": []})
 json.dump(manifest, open(path, "w"), indent=2)
 PY
 echo '{"autoCheckUpdates": false, "showTipsOnLaunch": false}' > "$WORK/user/settings.json"
 
 "$RACK_APP/Contents/MacOS/Rack" -u "$WORK/user" -t 2 > "$WORK/rack.log" 2>&1 || { tail -30 "$WORK/user/log.txt"; exit 1; }
 
-python3 "$REPO/tools/compose_screenshots.py" "$WORK/user/screenshots/EntangledParticles" "$REPO/docs/screenshots"
+mv "$WORK/user/screenshots/EntangledParticles" "$WORK/default-panels"
+EP_SCREENSHOT_CYAN=1 "$RACK_APP/Contents/MacOS/Rack" -u "$WORK/user" -t 2 > "$WORK/rack-cyan.log" 2>&1 || { tail -30 "$WORK/user/log.txt"; exit 1; }
+
+python3 "$REPO/tools/compose_screenshots.py" "$WORK/default-panels" "$WORK/user/screenshots/EntangledParticles" "$REPO/docs/screenshots"

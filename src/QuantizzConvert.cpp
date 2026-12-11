@@ -101,15 +101,15 @@ static const int QUANTIZZ_EXAMPLE_ORIGINAL_SCALE = 1;
 static const int QUANTIZZ_EXAMPLE_TARGET_ROOT = 5;
 static const int QUANTIZZ_EXAMPLE_TARGET_SCALE = 0;
 
-struct QuantizzConvertLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct QuantizzConvertLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		NVGcontext* vg = args.vg;
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "convert", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -136,7 +136,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 	QuantizzConvert* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		quantizzLcdBack(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -146,6 +146,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 	}
 
 	void drawContents(NVGcontext* vg) {
+		const auto& ink = epDisplayInk(module);
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
@@ -153,7 +154,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 		nvgFontSize(vg, 9);
 		if (module && !module->linked) {
 			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgText(vg, box.size.x / 2.f, box.size.y / 2.f, "NO QUANTIZZ", nullptr);
 			return;
 		}
@@ -166,7 +167,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 		const float left = QUANTIZZ_LCD_PAD_X;
 		const float right = box.size.x - QUANTIZZ_LCD_PAD_X;
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgText(vg, left, 10.f, "MAP", nullptr);
 		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 		nvgText(vg, right, 10.f, "SEMI", nullptr);
@@ -190,13 +191,13 @@ struct QuantizzMapDisplay : TransparentWidget {
 			int to = from + interval;
 
 			nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgText(vg, left + 11.f, y, string::f("%d", d + 1).c_str(), nullptr);
 			nvgText(vg, right, y, string::f("%+d", interval).c_str(), nullptr);
 			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, nvgRGB(79, 138, 92));
+			nvgFillColor(vg, ink.shade(0.62f));
 			nvgText(vg, left + 20.f, y, quantizz::roots[from % 12], nullptr);
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 			nvgText(vg, left + 48.f, y, quantizz::roots[((to % 12) + 12) % 12], nullptr);
 			// Arrow from the original note to the target note.
 			nvgBeginPath(vg);
@@ -204,7 +205,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 			nvgLineTo(vg, left + 41.5f, y);
 			nvgLineTo(vg, left + 37.f, y + 2.5f);
 			nvgClosePath(vg);
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgFill(vg);
 		}
 	}
@@ -266,6 +267,8 @@ struct QuantizzConvertWidget : ModuleWidget {
 					disabled));
 			}
 		}));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

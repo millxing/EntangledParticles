@@ -18,7 +18,7 @@
 // The track continues to play. Hold the mouse on a note to see its track, step, and pitch.
 // The module has no jacks. It does not send MIDI data.
 
-struct HoskingMidi : Module {
+struct HoskingMidi : EpPanelModule {
 	enum ParamId {
 		PARAMS_LEN
 	};
@@ -55,7 +55,7 @@ struct HoskingMidi : Module {
 	}
 
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpPanelModule::dataToJson();
 		json_object_set_new(rootJ, "view", json_integer(view));
 		json_t* hiddenJ = json_array();
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
@@ -65,6 +65,7 @@ struct HoskingMidi : Module {
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpPanelModule::dataFromJson(rootJ);
 		if (!rootJ)
 			return;
 		json_t* value = json_object_get(rootJ, "view");
@@ -81,14 +82,14 @@ struct HoskingMidi : Module {
 	}
 };
 
-struct HoskingMidiLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct HoskingMidiLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = hoskingFont();
 		if (!font)
 			return;
 		nvgFontFaceId(args.vg, font->handle);
 		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(args.vg, nvgRGB(25, 25, 25));
+		nvgFillColor(args.vg, colors.label);
 		nvgFontSize(args.vg, 15);
 		nvgText(args.vg, box.size.x / 2.f, 20, "hosking midi", nullptr);
 	}
@@ -173,13 +174,7 @@ struct HoskingMidiDisplay : Widget {
 	}
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, nvgRGB(15, 19, 17));
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -509,6 +504,7 @@ struct HoskingMidiWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem("View", {"Steps (a playhead for each track)", "Time (one playhead)"},
 			[=]() { return (size_t) m->view.load(); },
 			[=](size_t index) { m->view = (int) index; }));
+		m->addPanelThemeMenu(menu);
 	}
 };
 

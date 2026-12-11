@@ -12,7 +12,7 @@
 // To change more than one track at the same time, put more Hosking CV modules in a row.
 // Hosking MIDI expanders can be in the same row, in any order.
 
-struct HoskingCV : Module {
+struct HoskingCV : EpPanelModule {
 	enum ParamId {
 		TRACK_PARAM = HOSKING_CV_TRACK_PARAM,
 		PARAMS_LEN
@@ -52,14 +52,14 @@ struct HoskingCV : Module {
 static const float HOSKING_CV_JACK_Y = 152.f;  // first row
 static const float HOSKING_CV_ROW = 48.f;
 
-struct HoskingCVLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct HoskingCVLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = hoskingFont();
 		if (!font)
 			return;
 		nvgFontFaceId(args.vg, font->handle);
 		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(args.vg, nvgRGB(25, 25, 25));
+		nvgFillColor(args.vg, colors.label);
 		nvgFontSize(args.vg, 13);
 		nvgText(args.vg, box.size.x / 2.f, 29, "hosking cv", nullptr);  // low: space below the screws
 		nvgFontSize(args.vg, 10);
@@ -76,13 +76,7 @@ struct HoskingCVDisplay : TransparentWidget {
 	HoskingCV* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, nvgRGB(15, 19, 17));
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -146,6 +140,13 @@ struct HoskingCVWidget : ModuleWidget {
 		}
 
 		epAddScrews(this);
+	}
+
+	void appendContextMenu(Menu* menu) override {
+		if (auto* m = dynamic_cast<HoskingCV*>(module)) {
+			menu->addChild(new MenuSeparator);
+			m->addPanelThemeMenu(menu);
+		}
 	}
 };
 

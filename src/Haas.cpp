@@ -17,7 +17,7 @@
 
 static const int HAAS_VOICES = 16;
 
-struct Haas : Module {
+struct Haas : EpDisplayModule {
 	enum ParamId {
 		DELAY_PARAM,
 		DEPTH_PARAM,
@@ -81,6 +81,7 @@ struct Haas : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		for (int c = 0; c < HAAS_VOICES; ++c)
 			lines[c].reset();
 		levelMatch.reset();
@@ -161,18 +162,18 @@ static const float HAAS_IN_Y = 217.f;
 static const float HAAS_OUT_LABEL_Y[2] = {266.f, 313.f};
 static const float HAAS_OUT_Y[2] = {287.f, 334.f};
 
-struct HaasLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct HaasLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		NVGcontext* vg = args.vg;
 		// Plate behind the two outputs (plugin rule: only outputs are on the plate).
-		epDrawOutputPlate(vg, HAAS_CENTER_X, HAAS_CENTER_X, HAAS_OUT_LABEL_Y[0], 2.f * EP_PLATE_HEIGHT);
+		epDrawOutputPlate(vg, colors.outputPlate, HAAS_CENTER_X, HAAS_CENTER_X, HAAS_OUT_LABEL_Y[0], 2.f * EP_PLATE_HEIGHT);
 
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "haas", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -202,7 +203,7 @@ struct HaasDisplay : TransparentWidget {
 	Haas* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		epDrawTextSwitchBody(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -215,7 +216,7 @@ struct HaasDisplay : TransparentWidget {
 				nvgFontFaceId(vg, font->handle);
 				nvgFontSize(vg, 11);
 				nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-				nvgFillColor(vg, EP_LCD_GREEN);
+				nvgFillColor(vg, epDisplayInk(module).bright);
 				nvgText(vg, box.size.x / 2.f, box.size.y / 2.f + 0.5f, text.c_str(), nullptr);
 			}
 		}
@@ -246,6 +247,14 @@ struct HaasWidget : ModuleWidget {
 		addOutput(createOutputCentered<EpOutputJack>(Vec(HAAS_CENTER_X, HAAS_OUT_Y[0]), module, Haas::LEFT_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(HAAS_CENTER_X, HAAS_OUT_Y[1]), module, Haas::RIGHT_OUTPUT));
 		epAddScrews(this);
+	}
+
+	void appendContextMenu(Menu* menu) override {
+		if (auto* m = dynamic_cast<Haas*>(module)) {
+			menu->addChild(new MenuSeparator);
+			m->addPanelThemeMenu(menu);
+			m->addDisplayColorMenu(menu);
+		}
 	}
 };
 

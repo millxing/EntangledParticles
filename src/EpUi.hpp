@@ -1,5 +1,5 @@
 #pragma once
-#include "plugin.hpp"
+#include "EpDisplayColor.hpp"
 
 // Shared panel parts for Entangled Particles modules (same style as Bounce).
 
@@ -17,7 +17,10 @@ struct EpJack : app::PortWidget {
         // Outer metal bezel.
         nvgBeginPath(vg);
         nvgCircle(vg,13,13,12.5f);
-        nvgFillPaint(vg,nvgLinearGradient(vg,3,3,23,23,nvgRGB(200,200,200),nvgRGB(70,70,70)));
+        if (epDarkPanel(module))
+            nvgFillColor(vg, nvgRGB(148, 148, 148));
+        else
+            nvgFillPaint(vg, nvgLinearGradient(vg, 3, 3, 23, 23, nvgRGB(200, 200, 200), nvgRGB(70, 70, 70)));
         nvgFill(vg);
         // Black body.
         nvgBeginPath(vg);
@@ -47,22 +50,21 @@ struct EpOutputJack : EpJack {};
 
 // Plate behind output jacks. Rule of the plugin: each output jack (with its label) is on a plate of
 // this shade, and no input jack is on this shade. Thus you can find the outputs of a module quickly.
-static const NVGcolor EP_OUT_PLATE = nvgRGB(196, 196, 196);
 static const float EP_PLATE_SIDE = 18.f;    // from the centre of the first or last jack to the edge of the plate
 static const float EP_PLATE_TOP = 9.f;      // from the centre of the label up to the top of the plate
 static const float EP_PLATE_HEIGHT = 47.f;  // one row: a label, and a jack 21 px below the label
 
-static inline void epDrawPlate(NVGcontext* vg, float left, float top, float width, float height) {
+static inline void epDrawPlate(NVGcontext* vg, NVGcolor color, float left, float top, float width, float height) {
 	nvgBeginPath(vg);
 	nvgRoundedRect(vg, left, top, width, height, 4.f);
-	nvgFillColor(vg, EP_OUT_PLATE);
+	nvgFillColor(vg, color);
 	nvgFill(vg);
 }
 
 // Plate for one row of output jacks. `firstX` and `lastX` are the centres of the first and last jack,
 // `labelY` is the centre of the labels above the jacks.
-static inline void epDrawOutputPlate(NVGcontext* vg, float firstX, float lastX, float labelY, float height = EP_PLATE_HEIGHT) {
-	epDrawPlate(vg, firstX - EP_PLATE_SIDE, labelY - EP_PLATE_TOP, lastX - firstX + 2.f * EP_PLATE_SIDE, height);
+static inline void epDrawOutputPlate(NVGcontext* vg, NVGcolor color, float firstX, float lastX, float labelY, float height = EP_PLATE_HEIGHT) {
+	epDrawPlate(vg, color, firstX - EP_PLATE_SIDE, labelY - EP_PLATE_TOP, lastX - firstX + 2.f * EP_PLATE_SIDE, height);
 }
 
 
@@ -95,35 +97,38 @@ static const NVGcolor EP_LCD_GREEN = nvgRGB(143, 227, 160);
 static const NVGcolor EP_LCD_DIM = nvgRGB(128, 136, 131);
 static const NVGcolor EP_LCD_BACK = nvgRGB(15, 19, 17);
 
-// The two parts of a text switch (a small LCD that shows a setting as text). A switch that is not
-// an EpTextSwitch can use them to get the same look.
-static inline void epDrawTextSwitchBody(NVGcontext* vg, math::Vec size) {
+// Draw the border on the current LCD outline. Ripple also uses this for its three inset screens.
+static inline void epStrokeLcdBorder(NVGcontext* vg, const EpPanelColors& colors) {
+	nvgStrokeColor(vg, colors.lcdBorder);
+	nvgStrokeWidth(vg, colors.lcdBorderWidth);
+	nvgStroke(vg);
+}
+
+static inline void epDrawLcdBody(NVGcontext* vg, math::Vec size, const Module* module, NVGcolor background = EP_LCD_BACK) {
 	nvgBeginPath(vg);
 	nvgRoundedRect(vg, 0, 0, size.x, size.y, 3);
-	nvgFillColor(vg, EP_LCD_BACK);
+	nvgFillColor(vg, background);
 	nvgFill(vg);
-	nvgStrokeColor(vg, nvgRGB(136, 136, 136));
-	nvgStrokeWidth(vg, 0.8f);
-	nvgStroke(vg);
+	epStrokeLcdBorder(vg, epPanelColors(epDarkPanel(module)));
 }
 
 // The text, and one mark for each setting. The bright mark is the setting in use (`current`).
 // With `current` at -1, no mark is bright.
-static inline void epDrawTextSwitchText(NVGcontext* vg, math::Vec size, const char* text, int markCount, int current) {
+static inline void epDrawTextSwitchText(NVGcontext* vg, math::Vec size, const char* text, int markCount, int current, NVGcolor ink = EP_LCD_GREEN) {
 	std::shared_ptr<window::Font> font = epFont();
 	if (!font)
 		return;
 	nvgFontFaceId(vg, font->handle);
 	nvgFontSize(vg, 10);
 	nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-	nvgFillColor(vg, EP_LCD_GREEN);
+	nvgFillColor(vg, ink);
 	nvgText(vg, size.x / 2.f, 8.f, text, nullptr);
 	float markWidth = 7.f;
 	float left = size.x / 2.f - (markCount * markWidth + (markCount - 1) * 3.f) / 2.f;
 	for (int i = 0; i < markCount; ++i) {
 		nvgBeginPath(vg);
 		nvgRect(vg, left + i * (markWidth + 3.f), 15.f, markWidth, 1.6f);
-		nvgFillColor(vg, i == current ? EP_LCD_GREEN : nvgRGB(52, 66, 58));
+		nvgFillColor(vg, i == current ? ink : nvgRGB(52, 66, 58));
 		nvgFill(vg);
 	}
 }
@@ -146,21 +151,18 @@ struct EpTextSwitch : app::Switch {
 	}
 
 	void draw(const DrawArgs& args) override {
-		epDrawTextSwitchBody(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer == 1 && labels) {
 			int current = index();
-			epDrawTextSwitchText(args.vg, box.size, labels[current], labelCount, current);
+			epDrawTextSwitchText(args.vg, box.size, labels[current], labelCount, current, epDisplayInk(module).bright);
 		}
 		Widget::drawLayer(args, layer);
 	}
 };
 
-
-// Colour for a value that a voltage changes at this moment (blue, on the light panel).
-static const NVGcolor EP_MOD_ON_PANEL = nvgRGB(0x16, 0x5c, 0xa8);
 
 // Modulation marks around a knob: a faint ring of the full travel, a blue arc from the knob
 // setting to the value in use (knob + voltage), and a blue dot at the value in use.
@@ -168,6 +170,7 @@ static const NVGcolor EP_MOD_ON_PANEL = nvgRGB(0x16, 0x5c, 0xa8);
 // `gap` is the distance from the edge of the knob to the ring.
 static inline void epDrawKnobModulation(NVGcontext* vg, app::Knob* knob, float setting, float used, float gap = 3.2f) {
 	// The same travel as the knob. NanoVG angles start at 3 o'clock.
+	const NVGcolor modulation = epPanelColors(epDarkPanel(knob->module)).modulation;
 	const float a0 = knob->minAngle - 0.5f * M_PI;
 	const float a1 = knob->maxAngle - 0.5f * M_PI;
 	const float radius = knob->box.size.x / 2.f + gap;
@@ -182,14 +185,14 @@ static inline void epDrawKnobModulation(NVGcontext* vg, app::Knob* knob, float s
 	if (std::fabs(used - setting) > 0.004f) {
 		nvgBeginPath(vg);
 		nvgArc(vg, 0, 0, radius, a0 + (a1 - a0) * std::min(setting, used), a0 + (a1 - a0) * std::max(setting, used), NVG_CW);
-		nvgStrokeColor(vg, EP_MOD_ON_PANEL);
+		nvgStrokeColor(vg, modulation);
 		nvgStroke(vg);
 	}
 	// The end mark stays visible when the voltage is zero.
 	float end = a0 + (a1 - a0) * used;
 	nvgBeginPath(vg);
 	nvgCircle(vg, radius * std::cos(end), radius * std::sin(end), 1.8f);
-	nvgFillColor(vg, EP_MOD_ON_PANEL);
+	nvgFillColor(vg, modulation);
 	nvgFill(vg);
 	nvgRestore(vg);
 }

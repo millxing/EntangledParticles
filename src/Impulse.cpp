@@ -11,13 +11,13 @@
 // The number of voices is the number of channels at TRIG.
 // The engine is in ImpulseCore.hpp.
 
-static const float IMPULSE_DEFAULT_ATTACK = 0.0753f;  // 2 ms
-static const float IMPULSE_DEFAULT_DECAY = 0.3799f;   // 300 ms
+static const float IMPULSE_DEFAULT_ATTACK = 0.f;  // 1 ms
+static const float IMPULSE_DEFAULT_DECAY = std::log(0.300f / impulse::DECAY_MIN_TIME) / std::log(impulse::MAX_TIME / impulse::DECAY_MIN_TIME);
 static const float IMPULSE_DEFAULT_SHAPE = 0.5f;
 static constexpr std::array<float, 3> IMPULSE_ENV_PEAKS = {{2.5f, 5.f, 10.f}};
 static constexpr int IMPULSE_DEFAULT_ENV_RANGE = 2;
 
-struct Impulse : Module {
+struct Impulse : EpDisplayModule {
 	enum ParamId {
 		ATTACK_PARAM,
 		DECAY_PARAM,
@@ -96,6 +96,7 @@ struct Impulse : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		loop = false;
 		monophonic = false;
 		sumOut = false;
@@ -221,7 +222,7 @@ struct Impulse : Module {
 	}
 
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpDisplayModule::dataToJson();
 		json_object_set_new(rootJ, "loop", json_boolean(loop.load()));
 		json_object_set_new(rootJ, "monophonic", json_boolean(monophonic.load()));
 		json_object_set_new(rootJ, "sumOut", json_boolean(sumOut.load()));
@@ -246,6 +247,7 @@ struct Impulse : Module {
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpDisplayModule::dataFromJson(rootJ);
 		// No "loop" key: a patch from the first version. The setting from paramsFromJson stays.
 		json_t* loopJ = json_object_get(rootJ, "loop");
 		if (loopJ)
@@ -271,19 +273,19 @@ static const float IMPULSE_CONTROL_Y[3] = {156.f, 218.f, 280.f};
 static const float IMPULSE_OUT_LABEL_Y = 325.f;
 static const float IMPULSE_OUT_Y = 346.f;
 
-struct ImpulseLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct ImpulseLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the three outputs.
-		epDrawOutputPlate(vg, IMPULSE_COLUMN_X[0], IMPULSE_COLUMN_X[2], IMPULSE_OUT_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, IMPULSE_COLUMN_X[0], IMPULSE_COLUMN_X[2], IMPULSE_OUT_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "impulse", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -362,13 +364,7 @@ struct ImpulseDisplay : TransparentWidget {
 	static constexpr int POINTS = 48;  // points of the line for each stage
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	static void line(NVGcontext* vg, Vec a, Vec b, NVGcolor color, float width) {
@@ -387,6 +383,7 @@ struct ImpulseDisplay : TransparentWidget {
 	}
 
 	void drawContents(NVGcontext* vg) {
+		const auto& ink = epDisplayInk(module);
 		float attackKnobTime = module ? module->shownAttack : impulse::attackSeconds(IMPULSE_DEFAULT_ATTACK);
 		float decayKnobTime = module ? module->shownDecay : impulse::decaySeconds(IMPULSE_DEFAULT_DECAY);
 		// The curve in use by voice 1 (SHAPE knob + CV).
@@ -418,7 +415,7 @@ struct ImpulseDisplay : TransparentWidget {
 			nvgLineTo(vg, split + (right - split) * part, bottom - (bottom - top) * level);
 		}
 		nvgLineJoin(vg, NVG_ROUND);
-		nvgStrokeColor(vg, EP_LCD_GREEN);
+		nvgStrokeColor(vg, ink.bright);
 		nvgStrokeWidth(vg, 1.3f);
 		nvgStroke(vg);
 
@@ -454,16 +451,16 @@ struct ImpulseDisplay : TransparentWidget {
 		nvgFontFaceId(vg, font->handle);
 		nvgFontSize(vg, 9);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		float next = nvgText(vg, 7.f, textY, "A ", nullptr);
-		nvgFillColor(vg, EP_LCD_GREEN);
+		nvgFillColor(vg, ink.bright);
 		nvgText(vg, next, textY, impulseTimeText(attackTime).c_str(), nullptr);
 		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 		std::string decayText = impulseTimeText(decayTime);
 		nvgText(vg, box.size.x - 7.f, textY, decayText.c_str(), nullptr);
 		float bounds[4];
 		nvgTextBounds(vg, box.size.x - 7.f, textY, decayText.c_str(), nullptr, bounds);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgText(vg, bounds[0], textY, "D ", nullptr);
 
 		// Loop mark between the two times: a circle with an arrow. Only when Loop is on.
@@ -477,7 +474,7 @@ struct ImpulseDisplay : TransparentWidget {
 			float r = 3.4f;
 			nvgBeginPath(vg);
 			nvgArc(vg, cx, cy, r, 0.f, 1.5f * M_PI, NVG_CW);
-			nvgStrokeColor(vg, EP_LCD_GREEN);
+			nvgStrokeColor(vg, ink.bright);
 			nvgStrokeWidth(vg, 1.1f);
 			nvgStroke(vg);
 			nvgBeginPath(vg);
@@ -485,7 +482,7 @@ struct ImpulseDisplay : TransparentWidget {
 			nvgLineTo(vg, cx - 0.2f, cy - r - 2.3f);
 			nvgLineTo(vg, cx - 0.2f, cy - r + 2.3f);
 			nvgClosePath(vg);
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 			nvgFill(vg);
 		}
 	}
@@ -548,6 +545,8 @@ struct ImpulseWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem("ENV output range", {"0–2.5 V", "0–5 V", "0–10 V"},
 			[=]() { return m->envRange.load(); },
 			[=](int range) { m->envRange = range; }));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

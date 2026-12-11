@@ -133,10 +133,10 @@ static bool quantizzShowsConvert(Quantizz* m) {
 	return m && m->converting;
 }
 
-struct QuantizzLabels : TransparentWidget {
+struct QuantizzLabels : EpPanelArtwork {
 	Quantizz* module = nullptr;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
@@ -144,11 +144,11 @@ struct QuantizzLabels : TransparentWidget {
 		const float* x = QUANTIZZ_COLUMN_X;
 
 		// Plate behind the output.
-		epDrawOutputPlate(vg, x[1], x[1], QUANTIZZ_JACK_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, x[1], x[1], QUANTIZZ_JACK_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, box.size.x / 2.f, 29, "quantizz", nullptr);  // low: space below the screws
 		nvgFontSize(vg, 10);
@@ -225,6 +225,8 @@ struct QuantizzWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem(converting ? "Original scale" : "Scale", names,
 			[=]() { return m->scaleKnob(); },
 			[=](int i) { m->getParamQuantity(Quantizz::SCALE_PARAM)->setValue((float) i); }));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

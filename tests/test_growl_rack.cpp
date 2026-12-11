@@ -115,7 +115,7 @@ static void testDefaults() {
 	growl::Settings s = growlSettings(0, used, false);
 	CHECK(closeTo(s.driveDb, 0.f) && closeTo(s.tone, 0.f) && closeTo(s.bias, 0.f) && closeTo(s.mix, 1.f));
 	CHECK(closeTo(s.toneHz, 180.f, 0.1f));
-	CHECK(closeTo(s.amount, 0.25f));
+	CHECK(closeTo(s.amount, 0.f));
 	// The ends of the knobs.
 	const float low[GROWL_KNOBS] = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 	const float high[GROWL_KNOBS] = {1.f, 1.f, 1.f, 1.f, 1.f, 1.f};
@@ -399,9 +399,25 @@ static void testToneFrequencyHasAnEffect() {
 }
 
 static void testSaveAndLoad() {
-	// The module has no settings out of its knobs and switches: Rack saves all of them with the patch.
+	// Panel theme and display colour can be restored independently.
 	Harness h;
-	CHECK(h.m.dataToJson() == nullptr);
+	h.m.color = 2;
+	CHECK(h.m.darkPanel);
+	json_t* data = h.m.dataToJson();
+	Harness restored;
+	restored.m.dataFromJson(data);
+	CHECK(restored.m.darkPanel && restored.m.color == 2);
+	json_object_set_new(data, "darkPanel", json_false());
+	restored.m.dataFromJson(data);
+	CHECK(!restored.m.darkPanel && restored.m.color == 2);
+	restored.m.darkPanel = true;
+	json_object_del(data, "darkPanel");
+	restored.m.dataFromJson(data);
+	CHECK(!restored.m.darkPanel && restored.m.color == 2);
+	json_object_del(data, "color");
+	restored.m.dataFromJson(data);
+	CHECK(restored.m.color == 0);
+	json_decref(data);
 	// Initialize stops the sound of the old signal.
 	h.patch(Growl::IN_INPUT, 0.f);
 	h.sine(5.f);

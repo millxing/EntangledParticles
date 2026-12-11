@@ -433,7 +433,7 @@ static void testKeyboardClicks() {
 
 	// A left click on B removes B from C major. A click that is not on a key does nothing.
 	widget::EventContext context;
-	Widget::ButtonEvent click;
+	Widget::ButtonEvent click{};
 	click.context = &context;
 	click.action = GLFW_PRESS;
 	click.button = GLFW_MOUSE_BUTTON_LEFT;

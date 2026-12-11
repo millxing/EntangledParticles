@@ -21,7 +21,7 @@ static inline int quantizzKnob(Module* m, int id, int limit) {
 
 // A module with a ROOT knob, a SCALE knob, and a custom scale. Quantizz and Quantizz Convert are
 // both of this type, so each module can read the scale of the other module.
-struct QuantizzScaleModule : Module {
+struct QuantizzScaleModule : EpDisplayModule {
 	// Notes of the custom scale. Bit i is the note i semitones above the ROOT knob, so ROOT moves a custom
 	// scale the same as it moves a scale of the list. The custom scale is in use while the SCALE knob is
 	// at its last position. The UI thread writes this value. The audio thread reads it.
@@ -61,19 +61,21 @@ struct QuantizzScaleModule : Module {
 		return true;
 	}
 
+	using EpDisplayModule::onReset;
 	void onReset(const ResetEvent& e) override {
-		Module::onReset(e);
+		EpDisplayModule::onReset(e);
 		customMask = quantizz::allNotes;
 	}
 
 	// The custom scale is always in the patch, also while a scale of the list is in use.
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpDisplayModule::dataToJson();
 		json_object_set_new(rootJ, "customMask", json_integer(customMask));
 		return rootJ;
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpDisplayModule::dataFromJson(rootJ);
 		json_t* maskJ = json_object_get(rootJ, "customMask");
 		if (!maskJ)
 			return;
@@ -160,17 +162,6 @@ static const float QUANTIZZ_KNOB_Y = 172.f;
 
 // Space between the left or right edge of an LCD and its contents.
 static const float QUANTIZZ_LCD_PAD_X = 7.f;
-
-// Dark background of an LCD.
-static inline void quantizzLcdBack(NVGcontext* vg, Vec size) {
-	nvgBeginPath(vg);
-	nvgRoundedRect(vg, 0, 0, size.x, size.y, 3);
-	nvgFillColor(vg, EP_LCD_BACK);
-	nvgFill(vg);
-	nvgStrokeColor(vg, nvgRGB(136, 136, 136));
-	nvgStrokeWidth(vg, 0.8f);
-	nvgStroke(vg);
-}
 
 // Name of a group of knobs on the panel: text in the centre, with a thin line at each side.
 static inline void quantizzGroupName(NVGcontext* vg, float panelWidth, float y, const char* text) {
@@ -274,7 +265,7 @@ struct QuantizzScaleDisplay : Widget {
 	}
 
 	void draw(const DrawArgs& args) override {
-		quantizzLcdBack(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -283,22 +274,30 @@ struct QuantizzScaleDisplay : Widget {
 		Widget::drawLayer(args, layer);
 	}
 
-	void drawKey(NVGcontext* vg, float x, float y, float w, float h, int pitchClass, bool inScale[12], int firstClass) {
+	void drawKey(const EpDisplayInk& ink, NVGcontext* vg, float x, float y, float w, float h, int pitchClass, bool inScale[12], int firstClass) {
 		nvgBeginPath(vg);
 		nvgRoundedRect(vg, x, y, w, h, 1.f);
 		if (pitchClass == firstClass)
 			nvgFillColor(vg, nvgRGB(240, 240, 240));
 		else if (inScale[pitchClass])
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 		else
 			nvgFillColor(vg, nvgRGB(50, 62, 56));
 		nvgFill(vg);
+		// A dark centre mark identifies the first note even with white keys.
+		if (pitchClass == firstClass) {
+			nvgBeginPath(vg);
+			nvgCircle(vg, x + w / 2.f, y + h - 3.f, 1.4f);
+			nvgFillColor(vg, EP_LCD_BACK);
+			nvgFill(vg);
+		}
 	}
 
 	void drawContents(NVGcontext* vg) {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
+		const auto& ink = epDisplayInk(module);
 		int rootClass = module ? module->root() : exampleRoot;
 		bool custom = module ? module->isCustom() : exampleCustomMask != 0;
 		const quantizz::Scale s = module ? module->scale()
@@ -311,28 +310,28 @@ struct QuantizzScaleDisplay : Widget {
 		// Top line.
 		nvgFontSize(vg, 9);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgText(vg, QUANTIZZ_LCD_PAD_X, 10.f, title(), nullptr);
 		std::string cornerLabel, cornerValue;
 		corner(cornerLabel, cornerValue);
 		if (!cornerValue.empty()) {
 			nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 			nvgText(vg, right, 10.f, cornerValue.c_str(), nullptr);
 			float bounds[4];
 			nvgTextBounds(vg, right, 10.f, cornerValue.c_str(), nullptr, bounds);
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgText(vg, bounds[0] - 4.f, 10.f, cornerLabel.c_str(), nullptr);
 		}
 
 		// Root, and the number of notes. A custom scale shows CUSTOM, not the root.
 		nvgFontSize(vg, 16);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, EP_LCD_GREEN);
+		nvgFillColor(vg, ink.bright);
 		nvgText(vg, QUANTIZZ_LCD_PAD_X, 25.f, custom ? "CUSTOM" : quantizz::roots[rootClass], nullptr);
 		nvgFontSize(vg, 9);
 		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, EP_LCD_DIM);
+		nvgFillColor(vg, ink.dim);
 		nvgText(vg, right, 26.f, string::f(s.count == 1 ? "%d NOTE" : "%d NOTES", s.count).c_str(), nullptr);
 
 		int required = requiredCount();
@@ -350,7 +349,7 @@ struct QuantizzScaleDisplay : Widget {
 			float nameWidth = nvgTextBounds(vg, 0, 0, s.name, nullptr, nullptr);
 			if (nameWidth > width)
 				nvgFontSize(vg, size * width / nameWidth);
-			nvgFillColor(vg, EP_LCD_GREEN);
+			nvgFillColor(vg, ink.bright);
 			nvgText(vg, QUANTIZZ_LCD_PAD_X, 40.f, s.name, nullptr);
 		}
 
@@ -362,8 +361,8 @@ struct QuantizzScaleDisplay : Widget {
 		static const int whiteClass[7] = {0, 2, 4, 5, 7, 9, 11};
 		static const int blackClass[5] = {1, 3, 6, 8, 10};
 		for (int i = 0; i < 7; ++i)
-			drawKey(vg, QUANTIZZ_LCD_PAD_X + i * keyWidth(), QUANTIZZ_WHITE_TOP, keyWidth() - 1.5f, QUANTIZZ_WHITE_HEIGHT, whiteClass[i], inScale, firstClass);
+			drawKey(ink, vg, QUANTIZZ_LCD_PAD_X + i * keyWidth(), QUANTIZZ_WHITE_TOP, keyWidth() - 1.5f, QUANTIZZ_WHITE_HEIGHT, whiteClass[i], inScale, firstClass);
 		for (int i = 0; i < 5; ++i)
-			drawKey(vg, blackCentre(i) - QUANTIZZ_BLACK_WIDTH / 2.f, QUANTIZZ_BLACK_TOP, QUANTIZZ_BLACK_WIDTH, QUANTIZZ_BLACK_HEIGHT, blackClass[i], inScale, firstClass);
+			drawKey(ink, vg, blackCentre(i) - QUANTIZZ_BLACK_WIDTH / 2.f, QUANTIZZ_BLACK_TOP, QUANTIZZ_BLACK_WIDTH, QUANTIZZ_BLACK_HEIGHT, blackClass[i], inScale, firstClass);
 	}
 };

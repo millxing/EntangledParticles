@@ -14,7 +14,7 @@
 //   panel OUT A = ODD          panel OUT B = EVEN
 // The engine is in FourierCore.hpp.
 
-struct Fourier : Module {
+struct Fourier : EpDisplayModule {
 	enum ParamId {
 		COARSE_PARAM,
 		FINE_PARAM,
@@ -139,8 +139,8 @@ struct Fourier : Module {
 		getParamQuantity(FACTOR_PARAM)->snapEnabled = true;
 		getParamQuantity(TILT_PARAM)->description = "-100% = dull (nearly a sine), 0% = sawtooth, +100% = flat spectrum.";
 		getParamQuantity(TENSION_PARAM)->description = "0% = harmonic. Above: partials spread apart (metallic). Below: partials crowd together (noisy cluster).";
-		getParamQuantity(BANK_PARAM)->description = "0 = both outputs have all partials. Else: groups of this many partials go to EVEN and ODD in turn. The sign selects the bank that HARMONIC FACTOR changes (+ = EVEN, - = ODD).";
-		getParamQuantity(FACTOR_PARAM)->description = "Multiplies the frequencies of the partials (not the fundamental) of one bank.";
+		getParamQuantity(BANK_PARAM)->description = "0 = both outputs have all partials. Else: groups of this many partials go to OUT B and OUT A in turn. The sign selects the output that MULT changes (+ = OUT B, - = OUT A).";
+		getParamQuantity(FACTOR_PARAM)->description = "Multiplies the frequencies of the partials (not the fundamental) of one output. The sign of SPLIT selects the output.";
 
 		configInput(PITCH_INPUT, "Pitch (1 V/oct)");
 		configInput(EXP_FM_INPUT, "Exponential FM");
@@ -162,6 +162,7 @@ struct Fourier : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		voiceMode = 0;
 		fundSquare = false;
 		engine.reset();
@@ -302,13 +303,14 @@ struct Fourier : Module {
 	}
 
 	json_t* dataToJson() override {
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpDisplayModule::dataToJson();
 		json_object_set_new(rootJ, "voiceMode", json_integer(voiceMode.load()));
 		json_object_set_new(rootJ, "fundSquare", json_boolean(fundSquare.load()));
 		return rootJ;
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpDisplayModule::dataFromJson(rootJ);
 		json_t* modeJ = json_object_get(rootJ, "voiceMode");
 		if (json_is_integer(modeJ))
 			voiceMode = math::clamp((int) json_integer_value(modeJ), 0, 2);
@@ -335,8 +337,8 @@ static inline float fourierJackX(int column) {
 }
 static const Vec FOURIER_PARTIALS_POS = Vec(180.f, 140.f);
 
-struct FourierLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct FourierLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
@@ -345,7 +347,7 @@ struct FourierLabels : TransparentWidget {
 		// Plate behind the three outputs.
 		// The jacks of this module are 19 px below their labels (21 px on the other modules), so the
 		// plate is 2 px lower in height. The space below the jacks is the same.
-		epDrawOutputPlate(vg, fourierJackX(6), fourierJackX(8), FOURIER_JACK_LABEL[0], EP_PLATE_HEIGHT - 2.f);
+		epDrawOutputPlate(vg, colors.outputPlate, fourierJackX(6), fourierJackX(8), FOURIER_JACK_LABEL[0], EP_PLATE_HEIGHT - 2.f);
 
 		// Lines between the three groups of knobs: pitch, spectrum, comb.
 		for (float x : {120.f, 240.f}) {
@@ -359,7 +361,7 @@ struct FourierLabels : TransparentWidget {
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);  // the same title size as Hosking
 		nvgText(vg, FOURIER_WIDTH / 2.f, 13.f, "fourier", nullptr);
 
@@ -416,7 +418,7 @@ struct FourierUnisonSwitch : app::Switch {
 	}
 
 	void draw(const DrawArgs& args) override {
-		epDrawTextSwitchBody(args.vg, box.size);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -425,7 +427,7 @@ struct FourierUnisonSwitch : app::Switch {
 			int voices = m ? m->shownVoices : 1;
 			bool chord = m && m->inputs[Fourier::CHORD_INPUT].isConnected();
 			int mode = m ? math::clamp(m->voiceMode.load(), 0, 2) : 0;
-			epDrawTextSwitchText(args.vg, box.size, string::f("%d", voices).c_str(), 3, chord ? -1 : mode);
+			epDrawTextSwitchText(args.vg, box.size, string::f("%d", voices).c_str(), 3, chord ? -1 : mode, epDisplayInk(m).bright);
 		}
 		Widget::drawLayer(args, layer);
 	}
@@ -436,13 +438,7 @@ struct FourierDisplay : TransparentWidget {
 	Fourier* module = nullptr;
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
@@ -473,10 +469,10 @@ struct FourierDisplay : TransparentWidget {
 	}
 
 	// Text with a dim name and a bright value. Returns the x after the text.
-	static float field(NVGcontext* vg, float x, float y, const char* name, const std::string& value) {
-		nvgFillColor(vg, EP_LCD_DIM);
+	static float field(const EpDisplayInk& ink, NVGcontext* vg, float x, float y, const char* name, const std::string& value) {
+		nvgFillColor(vg, ink.dim);
 		x = nvgText(vg, x, y, name, nullptr);
-		nvgFillColor(vg, EP_LCD_GREEN);
+		nvgFillColor(vg, ink.bright);
 		return nvgText(vg, x, y, value.c_str(), nullptr);
 	}
 
@@ -484,6 +480,7 @@ struct FourierDisplay : TransparentWidget {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
+		const auto& ink = epDisplayInk(module);
 		float hz = module ? module->shownHz : fourier::C4;
 		float partials = module ? module->shownPartials : 512.f;
 		int voices = module ? module->shownVoices : 1;
@@ -496,12 +493,12 @@ struct FourierDisplay : TransparentWidget {
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		float y = 10.f;
 		float x = 8.f;
-		x = field(vg, x, y, "", hzText(hz)) + 14.f;
-		x = field(vg, x, y, "P ", partials < 10.f ? string::f("%.1f", partials) : string::f("%.0f", partials)) + 14.f;
-		x = field(vg, x, y, "U ", string::f("%d", voices)) + 14.f;
-		x = field(vg, x, y, "STR ", string::f("%+.0f%%", 100.f * tension)) + 14.f;
-		x = field(vg, x, y, "SPLIT ", bank > 0 ? string::f("+%d", bank) : string::f("%d", bank)) + 14.f;
-		field(vg, x, y, "MULT ", factor < 0 ? string::f("1:%d", 1 - factor) : string::f("x%d", factor + 1));
+		x = field(ink, vg, x, y, "", hzText(hz)) + 14.f;
+		x = field(ink, vg, x, y, "P ", partials < 10.f ? string::f("%.1f", partials) : string::f("%.0f", partials)) + 14.f;
+		x = field(ink, vg, x, y, "U ", string::f("%d", voices)) + 14.f;
+		x = field(ink, vg, x, y, "STR ", string::f("%+.0f%%", 100.f * tension)) + 14.f;
+		x = field(ink, vg, x, y, "SPLIT ", bank > 0 ? string::f("+%d", bank) : string::f("%d", bank)) + 14.f;
+		field(ink, vg, x, y, "MULT ", factor < 0 ? string::f("1:%d", 1 - factor) : string::f("x%d", factor + 1));
 
 		// Spectrum bars.
 		static const char* const bandNames[fourier::BANDS] = {"25", "47", "84", "150", "270", "490", "890", "1.6K", "2.9K", "5.2K", "9.3K", "17K"};
@@ -526,7 +523,7 @@ struct FourierDisplay : TransparentWidget {
 				nvgFillColor(vg, s < lit ? bandColor(db) : nvgRGB(30, 38, 34));
 				nvgFill(vg);
 			}
-			nvgFillColor(vg, EP_LCD_DIM);
+			nvgFillColor(vg, ink.dim);
 			nvgText(vg, bx + barWidth / 2.f, box.size.y - 6.f, bandNames[b], nullptr);
 		}
 	}
@@ -595,6 +592,8 @@ struct FourierWidget : ModuleWidget {
 			[=]() { return m->fundSquare.load() ? 1 : 0; },
 			[=](int shape) { m->fundSquare = shape == 1; }));
 		menu->addChild(createMenuItem("Resync phases", "", [=]() { m->resyncRequest = true; }));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

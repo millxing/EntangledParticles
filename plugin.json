@@ -45,6 +45,16 @@
       ]
     },
     {
+      "slug": "HoskingSnap",
+      "name": "Hosking Snap",
+      "description": "Expander for Hosking: saves the values in use of all four tracks in eight slots and plays the slots back. The slot can be selected with a voltage or a trigger. Put it to the right of Hosking.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#hosking-snap",
+      "tags": [
+        "Expander",
+        "Sequencer"
+      ]
+    },
+    {
       "slug": "SplineLab",
       "name": "SplineLab",
       "description": "Curve instrument. Draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
@@ -152,6 +162,17 @@
       "tags": [
         "Delay",
         "Utility",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Squish",
+      "name": "Squish",
+      "description": "Polyphonic feed-forward RMS compressor with threshold, makeup gain, parallel mix, sidechain input, clickless bypass, and a live transfer-curve and gain-reduction display. Ratio, knee, attack/release envelopes, polyphony linking, and an 80 Hz sidechain HPF are in the right-click menu.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#squish",
+      "tags": [
+        "Compressor",
+        "Dynamics",
         "Polyphonic"
       ]
     },

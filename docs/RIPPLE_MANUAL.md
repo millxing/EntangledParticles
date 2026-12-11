@@ -181,7 +181,9 @@ Each group has its display above it. In a polyphonic patch, the displays and the
 
 ### FORMANT A and FORMANT B
 
-Each formant display shows one burst as a green line, from the start of the burst to the start of the next burst. The grey lines show the decay envelope. The picture changes when you turn a knob of that formant, click its `WAVE` switch, or send a voltage to one of its CV jacks.
+Right-click the panel and choose **Display color** for the waveform and readouts. Green is the default. **Panel theme** selects Dark (default) or Light. Rack saves both choices with the patch. [Panel and display examples](../README.md#panel-theme-and-display-color).
+
+Each formant display shows one burst, from the start of the burst to the start of the next burst. The grey lines show the decay envelope. The picture changes when you turn a knob of that formant, click its `WAVE` switch, or send a voltage to one of its CV jacks.
 
 | You change | You see |
 |---|---|

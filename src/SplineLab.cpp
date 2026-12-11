@@ -18,12 +18,10 @@ static const char* const SPLINELAB_PLAY_LABELS[2] = {"ONCE", "LOOP"};
 static const char* const SPLINELAB_CURVE_LABELS[3] = {"SPLINE", "LINEAR", "STEP"};
 static const float SPLINELAB_VCO_BASE = 261.6256f;  // C4, with the FREQ knob at the centre
 
-static const NVGcolor SPLINELAB_GREEN = nvgRGB(143, 227, 160);
-static const NVGcolor SPLINELAB_AMBER = nvgRGB(255, 176, 64);
 static const NVGcolor SPLINELAB_DIM = nvgRGB(128, 136, 131);
 static const NVGcolor SPLINELAB_LCD = nvgRGB(15, 19, 17);
 
-struct SplineLab : Module {
+struct SplineLab : EpDisplayModule {
 	enum ParamId {
 		FREQ_PARAM,
 		TENSION_PARAM,
@@ -189,6 +187,7 @@ struct SplineLab : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		setCurve(splinelab::Curve());
 		setLevelCvMode(LEVEL_CV_ADD);
 		clipMode = splinelab::CLIP_HARD;
@@ -370,7 +369,7 @@ struct SplineLab : Module {
 
 	json_t* dataToJson() override {
 		splinelab::Curve curve = getCurve();
-		json_t* rootJ = json_object();
+		json_t* rootJ = EpDisplayModule::dataToJson();
 		json_t* nodesJ = json_array();
 		for (int i = 0; i < curve.count; ++i) {
 			json_t* nodeJ = json_object();
@@ -398,6 +397,7 @@ struct SplineLab : Module {
 	}
 
 	void dataFromJson(json_t* rootJ) override {
+		EpDisplayModule::dataFromJson(rootJ);
 		json_t* nodesJ = json_object_get(rootJ, "nodes");
 		if (nodesJ && json_is_array(nodesJ) && json_array_size(nodesJ) >= (size_t) splinelab::MIN_NODES) {
 			splinelab::Curve curve;
@@ -438,19 +438,19 @@ static const float SPLINELAB_JACK_X[6] = {24.f, 62.f, 101.f, 139.f, 178.f, 216.f
 static const float SPLINELAB_JACK_LABEL_Y = 325.f;
 static const float SPLINELAB_JACK_Y = 346.f;
 
-struct SplineLabLabels : TransparentWidget {
-	void draw(const DrawArgs& args) override {
+struct SplineLabLabels : EpPanelArtwork {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
 		NVGcontext* vg = args.vg;
 
 		// Plate behind the four outputs.
-		epDrawOutputPlate(vg, SPLINELAB_JACK_X[2], SPLINELAB_JACK_X[5], SPLINELAB_JACK_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, SPLINELAB_JACK_X[2], SPLINELAB_JACK_X[5], SPLINELAB_JACK_LABEL_Y);
 
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);
 		nvgText(vg, box.size.x / 2.f, 20, "splinelab", nullptr);
 		nvgFontSize(vg, 10);
@@ -844,13 +844,7 @@ struct SplineLabDisplay : OpaqueWidget {
 	// ----- Drawing -----
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, SPLINELAB_LCD);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 		Widget::draw(args);
 	}
 
@@ -882,6 +876,7 @@ struct SplineLabDisplay : OpaqueWidget {
 
 	void drawCurve(const DrawArgs& args) {
 		NVGcontext* vg = args.vg;
+		const auto& ink = epDisplayInk(module);
 		// With no module (module browser), show the default settings.
 		splinelab::Curve curve;
 		int curveType = splinelab::CURVE_SPLINE;
@@ -948,29 +943,28 @@ struct SplineLabDisplay : OpaqueWidget {
 				nvgLineTo(vg, pos.x, pos.y);
 		}
 		nvgLineJoin(vg, NVG_ROUND);
-		nvgStrokeColor(vg, SPLINELAB_GREEN);
+		nvgStrokeColor(vg, ink.bright);
 		nvgStrokeWidth(vg, 1.4f);
 		nvgStroke(vg);
 
 		// Playhead.
 		if (phase >= 0.f) {
 			float x = left + phase * (right - left);
-			line(vg, Vec(x, top), Vec(x, bottom), nvgRGBA(240, 240, 240, 150), 0.9f);
+			line(vg, Vec(x, top), Vec(x, bottom), nvgTransRGBA(nvgLerpRGBA(ink.bright, nvgRGB(255, 255, 255), 0.6f), 150), 0.9f);
 			float volts = splinelab::clip(level * curve.eval(phase, curveType, tension, continuity, bias), clipMode);
 			Vec pos = toPixel(phase, volts);
 			nvgBeginPath(vg);
 			nvgCircle(vg, pos.x, pos.y, 2.2f);
-			nvgFillColor(vg, nvgRGB(240, 240, 240));
+			nvgFillColor(vg, nvgLerpRGBA(ink.bright, nvgRGB(255, 255, 255), 0.6f));
 			nvgFill(vg);
 		}
 		nvgRestore(vg);
 
-		// Nodes. Hollow = no gate. Green = trigger. Amber = gate.
+		// Node shape identifies the gate mode in every display colour.
 		int marked = dragNode >= 0 ? dragNode : hoverNode;
 		for (int i = 0; i < curve.count; ++i) {
 			Vec pos = toPixel(curve.nodes[i].x, curve.nodes[i].y);
 			int mode = curve.nodes[i].gate;
-			NVGcolor color = mode == splinelab::GATE_HOLD ? SPLINELAB_AMBER : SPLINELAB_GREEN;
 			if (i == marked) {
 				nvgBeginPath(vg);
 				nvgCircle(vg, pos.x, pos.y, NODE_RADIUS + 3.f);
@@ -979,10 +973,13 @@ struct SplineLabDisplay : OpaqueWidget {
 				nvgStroke(vg);
 			}
 			nvgBeginPath(vg);
-			nvgCircle(vg, pos.x, pos.y, NODE_RADIUS);
-			nvgFillColor(vg, mode == splinelab::GATE_OFF ? SPLINELAB_LCD : color);
+			if (mode == splinelab::GATE_HOLD)
+				nvgRect(vg, pos.x - NODE_RADIUS, pos.y - NODE_RADIUS, 2.f * NODE_RADIUS, 2.f * NODE_RADIUS);
+			else
+				nvgCircle(vg, pos.x, pos.y, NODE_RADIUS);
+			nvgFillColor(vg, mode == splinelab::GATE_OFF ? SPLINELAB_LCD : ink.bright);
 			nvgFill(vg);
-			nvgStrokeColor(vg, i == playNode && gate ? nvgRGB(255, 255, 255) : color);
+			nvgStrokeColor(vg, i == playNode && gate ? nvgRGB(255, 255, 255) : ink.bright);
 			nvgStrokeWidth(vg, 1.3f);
 			nvgStroke(vg);
 		}
@@ -996,7 +993,7 @@ struct SplineLabDisplay : OpaqueWidget {
 		nvgFontFaceId(vg, font->handle);
 		nvgFontSize(vg, 9);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, SPLINELAB_GREEN);
+		nvgFillColor(vg, ink.bright);
 		std::string rate = clocked ? std::string("CLK ") + splinelab::ratio(ratioIndex).label : frequencyText(frequency);
 		// With more than one voice, show the number of voices. The rate is that of voice 1.
 		bool nodeInfo = marked >= 0 && marked < curve.count;
@@ -1014,7 +1011,7 @@ struct SplineLabDisplay : OpaqueWidget {
 				float volts = node.y / splinelab::Y_LIMIT * splinelab::stepRangeVolts(stepRange);
 				info += "  " + splinelab::voltsToNote(splinelab::quantize(volts, scale, root));
 			}
-			nvgFillColor(vg, nvgRGB(240, 240, 240));
+			nvgFillColor(vg, nvgLerpRGBA(ink.bright, nvgRGB(255, 255, 255), 0.6f));
 		}
 		else {
 			// Number of nodes, with a "-" and a "+" button.
@@ -1022,11 +1019,11 @@ struct SplineLabDisplay : OpaqueWidget {
 				math::Rect r = buttonRect(direction);
 				bool possible = direction > 0 ? curve.count < splinelab::MAX_NODES : curve.count > splinelab::MIN_NODES;
 				bool lit = possible && module && hoverButton == direction;
-				NVGcolor color = !possible ? nvgRGB(58, 64, 60) : lit ? nvgRGB(240, 240, 240) : SPLINELAB_GREEN;
+				NVGcolor color = !possible ? nvgRGB(58, 64, 60) : lit ? nvgRGB(240, 240, 240) : ink.bright;
 				nvgBeginPath(vg);
 				nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, 2.f);
 				if (lit) {
-					nvgFillColor(vg, nvgRGBA(143, 227, 160, 50));
+					nvgFillColor(vg, nvgTransRGBA(ink.bright, 50));
 					nvgFill(vg);
 				}
 				nvgStrokeColor(vg, color);
@@ -1039,7 +1036,7 @@ struct SplineLabDisplay : OpaqueWidget {
 					line(vg, Vec(c.x, c.y - 3.f), Vec(c.x, c.y + 3.f), color, 1.2f);
 			}
 			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(vg, SPLINELAB_GREEN);
+			nvgFillColor(vg, ink.bright);
 			info = string::f("%d NODES", curve.count);
 			nvgText(vg, buttonRect(1).pos.x - COUNT_WIDTH / 2.f, textY, info.c_str(), nullptr);
 			return;
@@ -1171,6 +1168,8 @@ struct SplineLabWidget : ModuleWidget {
 					[=]() { m->grid = divisions; }));
 			}
 		}));
+		m->addPanelThemeMenu(menu);
+		m->addDisplayColorMenu(menu);
 	}
 };
 

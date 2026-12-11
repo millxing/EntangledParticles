@@ -10,3 +10,9 @@ struct BounceLink {
     double x[16]={}, y[16]={};
     uint32_t impacts[16]={}, drops[16]={};
 };
+
+// Message from Bounce View back to Bounce, one per audio sample.
+// Bounce View writes it; Bounce reads it.
+struct BounceViewLink {
+    float smooth=0.f; // 0 to 1
+};

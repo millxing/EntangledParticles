@@ -12,7 +12,7 @@
 // The module has no audio function. All the work is in LoupeOverlay, an invisible widget that
 // Loupe puts on top of the rack view.
 
-struct Loupe : Module {
+struct Loupe : EpDisplayModule {
 	enum ParamId {
 		FACTOR_PARAM,
 		ICON_PARAM,  // 1: the circle shows on the modules; 0: no circle (Loupe does nothing)
@@ -42,16 +42,18 @@ struct Loupe : Module {
 	}
 
 	void onReset() override {
+		EpDisplayModule::onReset();
 		leftClick = true;
 	}
 
 	json_t* dataToJson() override {
-		json_t* root = json_object();
+		json_t* root = EpDisplayModule::dataToJson();
 		json_object_set_new(root, "leftClick", json_boolean(leftClick));
 		return root;
 	}
 
 	void dataFromJson(json_t* root) override {
+		EpDisplayModule::dataFromJson(root);
 		json_t* value = json_object_get(root, "leftClick");
 		if (json_is_boolean(value))
 			leftClick = json_is_true(value);
@@ -452,10 +454,10 @@ static const float LOUPE_ICON_SWITCH_Y = 179.f;  // top edge of the ICON switch
 static const float LOUPE_ZOOM_LABEL_Y = 244.f;
 static const float LOUPE_SELECTOR_Y = 254.f;  // top edge of the zoom selector
 
-struct LoupeLabels : TransparentWidget {
+struct LoupeLabels : EpPanelArtwork {
 	Loupe* module = nullptr;
 
-	void draw(const DrawArgs& args) override {
+	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
 			return;
@@ -463,7 +465,7 @@ struct LoupeLabels : TransparentWidget {
 		const float cx = box.size.x / 2.f;
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 13);
 		nvgText(vg, cx, LOUPE_TITLE_Y, "loupe", nullptr);
 
@@ -475,7 +477,7 @@ struct LoupeLabels : TransparentWidget {
 		nvgRestore(vg);
 		nvgFontFaceId(vg, font->handle);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, nvgRGB(25, 25, 25));
+		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 10);
 		nvgText(vg, cx, LOUPE_BUTTON_Y + 24.f, (!module || module->leftClick) ? "LEFT" : "RIGHT", nullptr);
 		nvgText(vg, cx, LOUPE_BUTTON_Y + 36.f, "CLICK", nullptr);
@@ -503,19 +505,14 @@ struct LoupeZoomSelector : app::ParamWidget {
 	}
 
 	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0, 0, box.size.x, box.size.y, 3);
-		nvgFillColor(args.vg, EP_LCD_BACK);
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, nvgRGB(136, 136, 136));
-		nvgStrokeWidth(args.vg, 0.8f);
-		nvgStroke(args.vg);
+		epDrawLcdBody(args.vg, box.size, module);
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
 		std::shared_ptr<window::Font> font = epFont();
 		if (layer == 1 && font) {
 			NVGcontext* vg = args.vg;
+			const auto& ink = epDisplayInk(module);
 			const int current = index();
 			nvgFontFaceId(vg, font->handle);
 			nvgFontSize(vg, 10);
@@ -525,14 +522,14 @@ struct LoupeZoomSelector : app::ParamWidget {
 				if (i == current) {
 					nvgBeginPath(vg);
 					nvgRoundedRect(vg, 3.f, top + 1.f, box.size.x - 6.f, ROW - 2.f, 2.f);
-					nvgFillColor(vg, nvgRGB(31, 48, 38));
+					nvgFillColor(vg, ink.shade(0.21f));
 					nvgFill(vg);
 					nvgBeginPath(vg);
 					nvgRect(vg, 3.f, top + 3.f, 1.6f, ROW - 6.f);
-					nvgFillColor(vg, EP_LCD_GREEN);
+					nvgFillColor(vg, ink.bright);
 					nvgFill(vg);
 				}
-				nvgFillColor(vg, i == current ? EP_LCD_GREEN : EP_LCD_DIM);
+				nvgFillColor(vg, i == current ? ink.bright : ink.dim);
 				nvgText(vg, box.size.x / 2.f + 1.f, top + ROW / 2.f, LOUPE_FACTOR_LABELS[i], nullptr);
 			}
 		}
@@ -628,6 +625,8 @@ struct LoupeWidget : ModuleWidget {
 		menu->addChild(createIndexSubmenuItem("Open the image with", {"Left-click", "Right-click"},
 			[=]() { return loupe->leftClick ? 0 : 1; },
 			[=](int index) { loupe->leftClick = index == 0; }));
+		loupe->addPanelThemeMenu(menu);
+		loupe->addDisplayColorMenu(menu);
 	}
 };
 

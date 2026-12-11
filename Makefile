@@ -28,6 +28,8 @@ test:
 	./build/test_spin_core
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_haas_core.cpp -o build/test_haas_core
 	./build/test_haas_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_squish_core.cpp -o build/test_squish_core
+	./build/test_squish_core
 
 # Tests of the Rack modules (knobs, clock, outputs, patch save and load).
 .PHONY: test-rack
@@ -56,6 +58,8 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_haas_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_nob_rack.cpp -L $(RACK_DIR) -lRack -o build/test_nob_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_nob_rack
+	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_squish_rack.cpp -L $(RACK_DIR) -lRack -o build/test_squish_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_squish_rack
 
 ifeq ($(filter test test-rack,$(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk

@@ -43,12 +43,11 @@ static void clock(Engine& engine, double seconds = 1.0) {
 
 static void testDefaults() {
 	Engine engine;
-	for (int t = 0; t < TRACK_COUNT; ++t)
-		CHECK(engine.voiceCounts[t] == 1);
-	CHECK(engine.tracks[0].density == 0.7);
-	for (int t = 1; t < TRACK_COUNT; ++t)
-		CHECK(engine.tracks[t].density == 0.0);
+	CHECK(rootNames()[engine.global.root] == "F");
+	CHECK(std::string(scaleDefinitions()[engine.global.scaleIndex].name) == "Minor / Aeolian");
 	for (int t = 0; t < TRACK_COUNT; ++t) {
+		CHECK(engine.voiceCounts[t] == 1);
+		CHECK(engine.tracks[t].density == 0.7);
 		CHECK(engine.tracks[t].seed == 5000);
 		CHECK(engine.tracks[t].steps == 16);
 		CHECK(engine.positions[t] == -1);
@@ -707,7 +706,7 @@ static void testRootChangeMovesNotes() {
 	Engine engine;
 	int before = midiNoteForDegree(engine.global, engine.sequences[0][5].degree);
 	GlobalSettings global = engine.global;
-	global.root = 5;
+	global.root += 5;
 	engine.setGlobal(global);
 	int after = midiNoteForDegree(engine.global, engine.sequences[0][5].degree);
 	CHECK(after == before + 5);

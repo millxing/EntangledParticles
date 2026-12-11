@@ -2,6 +2,9 @@
 Plugin* pluginInstance;
 
 #ifdef EP_SCREENSHOTS
+#include "EpDisplayColor.hpp"
+#include "SplineCore.hpp"
+#include <cstdlib>
 // Build for the pictures of the manual (see tools/screenshots.sh). Do not install this build.
 //
 // The screenshot mode of Rack (Rack -t) makes each panel with no module, as in the module browser.
@@ -60,6 +63,21 @@ struct ShotModel : plugin::Model {
 			return inner->createModuleWidget(m);
 		m = inner->createModule();
 		m->id = 1;
+		if (slug == "SquishLight")
+			static_cast<EpDisplayModule*>(m)->darkPanel = false;
+		// The second gallery shows the display colour option and SplineLab's three gate symbols.
+		if (std::getenv("EP_SCREENSHOT_CYAN")) {
+			if (auto* display = dynamic_cast<EpDisplayModule*>(m))
+				display->color = 2;  // Cyan in the Display color menu.
+			if (inner == modelSplineLab) {
+				json_t* data = m->dataToJson();
+				json_t* nodes = json_object_get(data, "nodes");
+				json_object_set_new(json_array_get(nodes, 1), "gate", json_integer(splinelab::GATE_HOLD));
+				json_object_set_new(json_array_get(nodes, 3), "gate", json_integer(splinelab::GATE_OFF));
+				m->dataFromJson(data);
+				json_decref(data);
+			}
+		}
 		engine::Module* sides[2] = {nullptr, nullptr};
 		if (left) {
 			sides[0] = left->createModule();
@@ -76,6 +94,14 @@ struct ShotModel : plugin::Model {
 			sides[1]->leftExpander.moduleId = m->id;
 			m->rightExpander.module = sides[1];
 			m->rightExpander.moduleId = sides[1]->id;
+		}
+		// Use the same example start on Bounce and its separately captured expander.
+		if (inner == modelBounce || left == modelBounce) {
+			Module* bounce = inner == modelBounce ? m : sides[0];
+			json_t* data = bounce->dataToJson();
+			json_object_set_new(data, "randomStarts", json_pack("[i]", 4821));
+			bounce->dataFromJson(data);
+			json_decref(data);
 		}
 		// In the order of the rack: left to right.
 		engine::Module* all[3] = {sides[0], m, sides[1]};
@@ -95,11 +121,12 @@ struct ShotModel : plugin::Model {
 			if (each->rightExpander.module)
 				each->onExpanderChange(expanderEvent);
 		}
-		// 0.5 s of audio.
+		// Let Bounce View collect a trail at the default speed.
 		engine::Module::ProcessArgs args;
 		args.sampleRate = 48000.f;
 		args.sampleTime = 1.f / 48000.f;
-		for (int64_t frame = 0; frame < 24000; ++frame) {
+		const int frames = inner == modelBounceView ? 48000 * 16 : 24000;
+		for (int64_t frame = 0; frame < frames; ++frame) {
 			args.frame = frame;
 			for (engine::Module* each : all)
 				if (each)
@@ -149,6 +176,7 @@ void init(Plugin* p) {
 	addShot(p, "Hosking", modelHosking);
 	addShot(p, "HoskingCV", modelHoskingCV, modelHosking);
 	addShot(p, "HoskingMidi", modelHoskingMidi, modelHosking);
+	addShot(p, "HoskingSnap", modelHoskingSnap, modelHosking);
 	addShot(p, "SplineLab", modelSplineLab);
 	addShot(p, "Impulse", modelImpulse);
 	addShot(p, "Bounce", modelBounce);
@@ -159,6 +187,8 @@ void init(Plugin* p) {
 	addShot(p, "Ripple", modelRipple);
 	addShot(p, "Growl", modelGrowl);
 	addShot(p, "Haas", modelHaas);
+	addShot(p, "Squish", modelSquish);
+	addShot(p, "SquishLight", modelSquish);
 	addShot(p, "Nob", modelNob);
 	addShot(p, "Loupe", modelLoupe);
 	addShot(p, "Spin", modelSpin);
@@ -173,6 +203,7 @@ void init(Plugin* p) {
 	p->addModel(modelHosking);
 	p->addModel(modelHoskingCV);
 	p->addModel(modelHoskingMidi);
+	p->addModel(modelHoskingSnap);
 	p->addModel(modelSplineLab);
 	p->addModel(modelImpulse);
 	p->addModel(modelBounce);
@@ -183,6 +214,7 @@ void init(Plugin* p) {
 	p->addModel(modelRipple);
 	p->addModel(modelGrowl);
 	p->addModel(modelHaas);
+	p->addModel(modelSquish);
 	p->addModel(modelNob);
 	p->addModel(modelLoupe);
 	p->addModel(modelSpin);
