@@ -2,6 +2,7 @@
 #include "EpUi.hpp"
 #include "SplineCore.hpp"
 
+#include <array>
 #include <atomic>
 #include <mutex>
 
@@ -134,8 +135,41 @@ struct SplineLab : EpDisplayModule {
 	bool shownClocked = false;
 	int shownVoices = 1;
 
+	static const std::array<int, 6>& gridChoices() {
+		static const std::array<int, 6> grids = {{4, 8, 12, 16, 24, 32}};
+		return grids;
+	}
+
+	void configureCurveCommands();
+
 	SplineLab() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		Labels clips, scales, roots, grids, gates;
+		for (int i = 0; i < splinelab::CLIP_MODES; ++i) clips.emplace_back(splinelab::clipModeName(i));
+		for (int i = 0; i < splinelab::SCALE_COUNT; ++i) scales.emplace_back(splinelab::scaleDefinition(i).name);
+		for (int i = 0; i < 12; ++i) roots.emplace_back(splinelab::noteName(i));
+		for (int n : gridChoices()) grids.push_back(std::to_string(n));
+		for (int i = 0; i < splinelab::GATE_MODES; ++i) gates.emplace_back(splinelab::gateModeName(i));
+		menuChoice("Clipping (above 5 V)", clipMode, clips);
+		menuSetting("LEVEL CV input", 0, 1, [this]() { return levelCvMode.load(); },
+			[this](int v) { setLevelCvMode(v); }, {"Adds to the knob", "VCA"});
+		menuChoice("STEP output range", stepRange, {"±1 V", "±2 V", "±5 V"});
+		menuChoice("STEP quantizer scale", scale, scales);
+		menuChoice("STEP quantizer root note", root, roots);
+		menuToggle("Snap nodes to grid", snap);
+		// A legacy patch can contain a division count outside the menu list.
+		grids.push_back("Custom");
+		menuSetting("Grid divisions", 0, gridChoices().size(), [this]() {
+			int n = grid.load();
+			const auto& list = gridChoices();
+			return int(std::find(list.begin(), list.end(), n) - list.begin());
+		}, [this](int v) { if (v < int(gridChoices().size())) grid = gridChoices()[v]; }, grids);
+		for (int i = 0; i < splinelab::MAX_NODES; ++i) {
+			menuSetting(string::f("Node %d gate", i + 1), 0, splinelab::GATE_MODES - 1,
+				[this, i]() { return getCurve().nodes[i].gate; },
+				[this, i](int v) { changeGate(i, v); }, gates);
+		}
+		configureCurveCommands();
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam<FreqQuantity>(FREQ_PARAM, -6.f, 6.f, 0.f, "Frequency");
 		configParam(TENSION_PARAM, -1.f, 1.f, 0.f, "Tension");
 		configParam(CONTINUITY_PARAM, -1.f, 1.f, 0.f, "Continuity");
@@ -174,6 +208,13 @@ struct SplineLab : EpDisplayModule {
 		std::lock_guard<std::mutex> lock(curveMutex);
 		curveUi = curve;
 		curveDirty = true;
+	}
+
+	void changeGate(int index, int mode) {
+		auto curve = getCurve();
+		if (index >= curve.count) return;
+		curve.nodes[index].gate = mode;
+		setCurve(curve);
 	}
 
 	void setLevelCvMode(int mode) {
@@ -819,8 +860,7 @@ struct SplineLabDisplay : OpaqueWidget {
 		if (index >= curve.count)
 			return;
 		undo.begin(this);
-		curve.nodes[index].gate = mode;
-		module->setCurve(curve);
+		module->changeGate(index, mode);
 		undo.commit("change SplineLab node gate");
 	}
 
@@ -1054,7 +1094,7 @@ constexpr float SplineLabDisplay::BUTTON_WIDTH;
 constexpr float SplineLabDisplay::BUTTON_HEIGHT;
 constexpr float SplineLabDisplay::COUNT_WIDTH;
 
-struct SplineLabWidget : ModuleWidget {
+struct SplineLabWidget : EpModuleWidget {
 	SplineLabDisplay* display = nullptr;
 
 	SplineLabWidget(SplineLab* module) {
@@ -1159,10 +1199,8 @@ struct SplineLabWidget : ModuleWidget {
 		menu->addChild(createBoolMenuItem("Snap nodes to grid", RACK_MOD_CTRL_NAME "+drag",
 			[=]() { return m->snap.load(); },
 			[=](bool on) { m->snap = on; }));
-		static const int grids[6] = {4, 8, 12, 16, 24, 32};
 		menu->addChild(createSubmenuItem("Grid divisions", string::f("%d", m->grid.load()), [=](Menu* submenu) {
-			for (int i = 0; i < 6; ++i) {
-				int divisions = grids[i];
+			for (int divisions : SplineLab::gridChoices()) {
 				submenu->addChild(createCheckMenuItem(string::f("%d", divisions), "",
 					[=]() { return m->grid.load() == divisions; },
 					[=]() { m->grid = divisions; }));
@@ -1172,5 +1210,26 @@ struct SplineLabWidget : ModuleWidget {
 		m->addDisplayColorMenu(menu);
 	}
 };
+
+void SplineLab::configureCurveCommands() {
+	Labels shapes, nodes, counts = {"No change"};  // 0 idle, 1 invalid, 2–16 actual count
+	for (int i = 0; i < splinelab::SHAPE_COUNT; ++i) shapes.emplace_back(splinelab::shapeName(i));
+	shapes.push_back("Random");
+	for (int i = 1; i <= splinelab::MAX_NODES; ++i) nodes.push_back(string::f("Node %d", i));
+	for (int n = splinelab::MIN_NODES; n <= splinelab::MAX_NODES; ++n) counts.push_back(std::to_string(n));
+	// Use the editor so a reduction in node count is undoable with its original positions.
+	menuCommand("Load shape", shapes, [this](ModuleWidget* w, int v) {
+		static_cast<SplineLabWidget*>(w)->loadShape(this, v > splinelab::SHAPE_COUNT ? -1 : v - 1);
+	});
+	menuCommand("Number of nodes", counts, [](ModuleWidget* w, int v) {
+		if (v >= splinelab::MIN_NODES) static_cast<SplineLabWidget*>(w)->display->setCount(v);
+	});
+	menuCommand("Space nodes evenly in time", {"Space"}, [](ModuleWidget* w, int) {
+		static_cast<SplineLabWidget*>(w)->display->spaceEvenly();
+	});
+	menuCommand("Delete node", nodes, [this](ModuleWidget* w, int v) {
+		if (v <= getCurve().count) static_cast<SplineLabWidget*>(w)->display->deleteNode(v - 1);
+	});
+}
 
 Model* modelSplineLab = createModel<SplineLab, SplineLabWidget>("SplineLab");

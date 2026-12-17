@@ -7,7 +7,7 @@
 // Ableton does not publish the math of Roar. All curves in this file are new designs.
 //
 // Signal path of one voice (one sample):
-//   in -> DRIVE gain -> TONE tilt -> shaper (AMOUNT, BIAS) -> DC blocker -> mirrored TONE (optional) -> MIX with in
+//   in -> DRIVE gain -> TONE tilt -> shaper (AMOUNT, BIAS) -> DC blocker -> mirrored TONE (optional) -> COMP (optional) -> MIX with in
 //
 // Levels: 1.0 is 5 V. The module calls process() at the oversampled rate.
 
@@ -54,6 +54,15 @@ static const float SHARD_DEPTH = 3.f;       // at full AMOUNT, the slope of a pi
 static const float NOISE_LEVEL = 0.2f;      // at full AMOUNT, the noise before the curve is 20 % of the signal level
 static const float NOISE_FLUTTER = 0.06f;   // at full AMOUNT, the noise also moves the output level by 6 %
 static const float FRACTAL_LIMIT = 1.2f;    // the folds of Fractal stop at 6 V
+static const float COMP_ATTACK_SEC = 0.006f;   // 6 ms punch attack lets transients snap through before clamping
+static const float COMP_RELEASE_SEC = 0.035f;  // 35 ms fast release brings up body and weight
+static const float COMP_KNEE_DB = 10.f;        // smooth 10 dB quadratic soft knee
+static const float COMP_MAX_THRESH_DROP_DB = 24.f;
+static const float COMP_MAKEUP_RATIO = 0.85f;
+static const float COMP_SOFT_CEIL = 1.6f;      // linear up to 8 V, softly rounds hot transient spikes toward 10 V
+static const float COMP_SOFT_HEADROOM = 0.4f;  // 8 V + 2 V = 10 V ceiling
+static const float LN10_OVER_20 = 0.1151292546497022842f;
+static const float TWENTY_OVER_LN10 = 8.685889638065036553f;
 
 template <typename T>
 inline T clampValue(T value, T low, T high) {
@@ -242,10 +251,12 @@ struct Settings {
 	float bias = 0.f;                 // -1 to +1
 	float mix = 1.f;                  // 0 (dry) to 1 (wet)
 	bool compensate = false;          // mirrored TONE filter after the shaper
+	float compress = 0.f;             // 0 (off) to 1 (post-shaper punch compressor)
 
 	bool operator==(const Settings& other) const {
 		return type == other.type && driveDb == other.driveDb && tone == other.tone && toneHz == other.toneHz
-			&& amount == other.amount && bias == other.bias && mix == other.mix && compensate == other.compensate;
+			&& amount == other.amount && bias == other.bias && mix == other.mix && compensate == other.compensate
+			&& compress == other.compress;
 	}
 };
 
@@ -269,6 +280,15 @@ struct Frame {
 	float envAttack = 1.f;      // NOISE: the noise level follows the signal level
 	float envRelease = 1.f;
 	float sampleTime = 1.f / 48000.f;
+	// Post-shaper punch compressor.
+	float compAmount = 0.f;
+	float compBlend = 0.f;
+	float compThreshDb = 0.f;
+	float compSlope = -0.75f;   // (1/ratio) - 1
+	float compMakeupLin = 1.f;
+	float compAtkCoef = 1.f;    // 4x fast asymmetric peak-power follower
+	float compRelCoef = 1.f;
+	float compSmoothCoef = 1.f; // 1x attack smoothing LPF
 
 	Frame() {}
 	Frame(const Settings& s, float sampleRate) {
@@ -297,6 +317,18 @@ struct Frame {
 		diodeCoef = 1.f - std::exp(-2.f * PI * DIODE_LOWPASS_HZ * sampleTime);
 		envAttack = 1.f - std::exp(-sampleTime / 0.001f);
 		envRelease = 1.f - std::exp(-sampleTime / 0.05f);
+
+		compAmount = clampValue(finiteOr(s.compress, 0.f), 0.f, 1.f);
+		compBlend = clampValue(compAmount / 0.05f, 0.f, 1.f);
+		compThreshDb = -COMP_MAX_THRESH_DROP_DB * compAmount;
+		float ratio = 4.f + 4.f * compAmount;
+		float invRatio = 1.f / ratio;
+		compSlope = invRatio - 1.f;
+		float makeupDb = COMP_MAKEUP_RATIO * (-compThreshDb) * (1.f - invRatio);
+		compMakeupLin = dbToGain(makeupDb);
+		compAtkCoef = 1.f - std::exp(-sampleTime / (0.25f * COMP_ATTACK_SEC));
+		compRelCoef = 1.f - std::exp(-sampleTime / COMP_RELEASE_SEC);
+		compSmoothCoef = 1.f - std::exp(-sampleTime / COMP_ATTACK_SEC);
 	}
 };
 
@@ -312,6 +344,9 @@ struct Voice {
 	float dc = 0.f;          // the DC level that the DC blocker removes
 	float diodeLow = 0.f;
 	float env = 0.f;         // signal level, for NOISE
+	float compPower = 0.f;   // squared-signal peak-power follower for post-shaper compressor
+	float compSmooth = 0.f;  // smooth 1x attack LPF stage
+	float compGrDb = 0.f;    // last gain reduction in dB (<= 0), for the display meter
 	uint32_t random = 1;
 	Shards shards;
 
@@ -321,6 +356,7 @@ struct Voice {
 
 	void reset(int channel) {
 		toneLow = mirrorLow = dc = diodeLow = env = 0.f;
+		compPower = compSmooth = compGrDb = 0.f;
 		random = 0x9E3779B9u * (uint32_t) (channel + 1);
 		shards.seed((uint32_t) channel + 1);
 	}
@@ -386,9 +422,48 @@ struct Voice {
 			mirrorLow = y;
 		}
 
+		// Post-shaper punch compressor with auto-makeup.
+		if (f.compAmount > 0.f) {
+			float p = y * y;
+			float coef = p > compPower ? f.compAtkCoef : f.compRelCoef;
+			compPower += coef * (p - compPower);
+			if (compPower < 1e-18f)
+				compPower = 0.f;
+			compSmooth += f.compSmoothCoef * (compPower - compSmooth);
+			if (compSmooth < 1e-18f)
+				compSmooth = 0.f;
+
+			float rms = std::sqrt(compSmooth);
+			float levelDb = TWENTY_OVER_LN10 * std::log(rms > 1e-9f ? rms : 1e-9f);
+			float over = levelDb - f.compThreshDb;
+			float halfW = 0.5f * COMP_KNEE_DB;
+			float grDb = 0.f;
+			if (over >= halfW) {
+				grDb = f.compSlope * over;
+			} else if (over > -halfW) {
+				float kx = over + halfW;
+				grDb = f.compSlope * (kx * kx) / (2.f * COMP_KNEE_DB);
+			}
+			compGrDb = grDb * f.compBlend;
+			float gain = std::exp(grDb * LN10_OVER_20) * f.compMakeupLin;
+			float yComp = y * gain;
+			float ay = std::fabs(yComp);
+			if (ay > COMP_SOFT_CEIL) {
+				float excess = (ay - COMP_SOFT_CEIL) / COMP_SOFT_HEADROOM;
+				float limited = COMP_SOFT_CEIL + COMP_SOFT_HEADROOM * std::tanh(excess);
+				yComp = yComp < 0.f ? -limited : limited;
+			}
+			y += f.compBlend * (yComp - y);
+		} else {
+			compPower = 0.f;
+			compSmooth = 0.f;
+			compGrDb = 0.f;
+		}
+
 		y = clampValue(y, -OUTPUT_LIMIT, OUTPUT_LIMIT);
 		if (!std::isfinite(y)) {
 			toneLow = mirrorLow = dc = diodeLow = env = 0.f;
+			compPower = compSmooth = compGrDb = 0.f;
 			y = 0.f;
 		}
 		return in + f.mix * (y - in);

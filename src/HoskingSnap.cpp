@@ -102,8 +102,16 @@ struct HoskingSnap : HoskingSnapBase {
 	int nextIgnore = 0;      // samples that NEXT has no effect after a pulse at RST
 	HoskingOverride published;
 
+	void configureMenuCommands();
+
 	HoskingSnap() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		menuSetting("Slot change", 0, 1, [this]() { return !atClock.load(); },
+			[this](int v) { atClock = v == 0; }, {"At the next clock pulse of Hosking", "Immediately"});
+		menuToggle("Slots set the root note and the scale", setsKey);
+		menuToggle("LIVE continues from the slot", keepOnLive);
+		menuToggle("NEXT, RST, and SLOT use only slots with data", skipEmpty);
+		configureMenuCommands();
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int s = 0; s < HOSKING_SNAP_SLOTS; ++s) {
 			configButton(SLOT_PARAM + s, string::f("Slot %d", s + 1));
 			slotUsed[s] = false;
@@ -117,7 +125,7 @@ struct HoskingSnap : HoskingSnapBase {
 		// Randomize must not change what plays, and must not save.
 		for (int i = 0; i < PARAMS_LEN; ++i)
 			getParamQuantity(i)->randomizeEnabled = false;
-		configInput(SLOT_INPUT, "Slot CV (0 V to 10 V goes through the slots with data)");
+		configInput(SLOT_INPUT, "Slot CV (0 V to 10 V goes through the slots with data; only in PLAY)");
 		configInput(NEXT_INPUT, "Next slot trigger");
 		configInput(RESET_INPUT, "First slot trigger");
 		configInput(PLAY_INPUT, "Play gate (replaces the PLAY switch)");
@@ -217,16 +225,36 @@ struct HoskingSnap : HoskingSnapBase {
 		const bool inUse = host && first;
 		link = !host ? LINK_NONE : (first ? LINK_FIRST : LINK_SECOND);
 
+		// PLAY: the switch, or the gate if a cable is connected.
+		bool play = params[PLAY_PARAM].getValue() > 0.5f;
+		if (inputs[PLAY_INPUT].isConnected()) {
+			float volts = inputs[PLAY_INPUT].getVoltage();
+			if (volts >= 2.f)
+				playGate = true;
+			else if (volts <= 0.1f)
+				playGate = false;
+			play = playGate;
+		}
+		else {
+			playGate = false;
+		}
+		playOn = play;
+
+		// The RST, NEXT, and SLOT inputs have an effect only in PLAY. In LIVE you change the knobs
+		// and save, and the slot that SAVE writes to must not change below your hands.
+		// The triggers still read their inputs in LIVE, so that a pulse that started in LIVE
+		// does not count when PLAY comes on.
 		// RST, then NEXT. For 1 ms after a pulse at RST, NEXT has no effect. Thus a pulse at
 		// both inputs at the same time gives the first slot.
-		if (resetTrigger.process(inputs[RESET_INPUT].getVoltage(), 0.1f, 2.f)) {
+		const bool reset = resetTrigger.process(inputs[RESET_INPUT].getVoltage(), 0.1f, 2.f);
+		const bool next = nextTrigger.process(inputs[NEXT_INPUT].getVoltage(), 0.1f, 2.f);
+		if (reset && play) {
 			selected = firstSlot();
 			nextIgnore = (int) (0.001f * args.sampleRate) + 1;
 		}
-		bool next = nextTrigger.process(inputs[NEXT_INPUT].getVoltage(), 0.1f, 2.f);
 		if (nextIgnore > 0)
 			nextIgnore--;
-		else if (next)
+		else if (next && play)
 			selected = slotAfter(selected);
 
 		for (int s = 0; s < HOSKING_SNAP_SLOTS; ++s) {
@@ -241,9 +269,10 @@ struct HoskingSnap : HoskingSnapBase {
 		// voltage is clearly in a different band, so a voltage with a little noise at the edge of
 		// a band does not make the slot jump.
 		// While the voltage selects the slot, the selected slot is only the slot that SAVE writes to.
+		// In LIVE the voltage has no effect: the slot in use is the selected slot.
 		int slot = selected;
 		int count = 0;
-		if (inputs[SLOT_INPUT].isConnected()) {
+		if (play && inputs[SLOT_INPUT].isConnected()) {
 			int list[HOSKING_SNAP_SLOTS];
 			for (int s = 0; s < HOSKING_SNAP_SLOTS; ++s) {
 				if (!skipEmpty || slotUsed[s])
@@ -277,21 +306,6 @@ struct HoskingSnap : HoskingSnapBase {
 			this->save(selected, host, save, args.sampleRate);
 		if (savedFlash > 0)
 			savedFlash--;
-
-		// PLAY: the switch, or the gate if a cable is connected.
-		bool play = params[PLAY_PARAM].getValue() > 0.5f;
-		if (inputs[PLAY_INPUT].isConnected()) {
-			float volts = inputs[PLAY_INPUT].getVoltage();
-			if (volts >= 2.f)
-				playGate = true;
-			else if (volts <= 0.1f)
-				playGate = false;
-			play = playGate;
-		}
-		else {
-			playGate = false;
-		}
-		playOn = play;
 
 		// Tell Hosking what to play. An empty slot plays nothing: Hosking stays live.
 		HoskingOverride wantedNow;
@@ -338,6 +352,7 @@ struct HoskingSnap : HoskingSnapBase {
 	void onReset(const ResetEvent& e) override {
 		Module::onReset(e);
 		resetData();
+		refreshMenus();
 	}
 
 	// Initialize: all slots become empty, and the menu settings go to their defaults.
@@ -693,7 +708,7 @@ struct HoskingSnapPlaySwitch : EpTextSwitch {
 	}
 };
 
-struct HoskingSnapWidget : ModuleWidget {
+struct HoskingSnapWidget : EpModuleWidget {
 	HoskingSnapWidget(HoskingSnap* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/HoskingSnap.svg")));
@@ -736,7 +751,7 @@ struct HoskingSnapWidget : ModuleWidget {
 			addSaveToUndo(m);
 		if (m && m->link == HoskingSnap::LINK_FIRST)
 			addKeepToUndo(m);
-		ModuleWidget::step();
+		EpModuleWidget::step();
 	}
 
 	// Hosking set its knobs to the values of a slot in process(), because a track went from the
@@ -906,5 +921,20 @@ struct HoskingSnapWidget : ModuleWidget {
 		m->addPanelThemeMenu(menu);
 	}
 };
+
+void HoskingSnap::configureMenuCommands() {
+	Labels slots;
+	for (int s = 1; s <= HOSKING_SNAP_SLOTS; ++s) slots.push_back(string::f("Slot %d", s));
+	menuCommand("Copy slot to the Hosking knobs", slots, [this](ModuleWidget*, int s) {
+		HoskingSnapWidget::copyToKnobs(this, s - 1);
+	});
+	slots.push_back("All slots");
+	menuCommand("Clear slot", slots, [this](ModuleWidget*, int s) {
+		std::vector<int> targets;
+		for (int i = 0; i < HOSKING_SNAP_SLOTS; ++i)
+			if (slotUsed[i] && (s == i + 1 || s > HOSKING_SNAP_SLOTS)) targets.push_back(i);
+		HoskingSnapWidget::clearSlots(this, targets);
+	});
+}
 
 Model* modelHoskingSnap = createModel<HoskingSnap, HoskingSnapWidget>("HoskingSnap");

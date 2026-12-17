@@ -40,7 +40,7 @@ struct QuantizzConvert : QuantizzScaleModule {
 	std::atomic<int> originalMask{quantizz::allNotes};  // notes of the original scale, as bits above its root
 
 	QuantizzConvert() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam<QuantizzRootQuantity>(ROOT_PARAM, 0.f, 11.f, 0.f, "Target root")->snapEnabled = true;
 		ParamQuantity* scale = configParam<QuantizzTargetScaleQuantity>(SCALE_PARAM, 0.f, quantizz::customIndex, 0.f, "Target scale");
 		scale->snapEnabled = true;
@@ -211,7 +211,7 @@ struct QuantizzMapDisplay : TransparentWidget {
 	}
 };
 
-struct QuantizzConvertWidget : ModuleWidget {
+struct QuantizzConvertWidget : EpModuleWidget {
 	QuantizzConvertWidget(QuantizzConvert* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/QuantizzConvert.svg")));

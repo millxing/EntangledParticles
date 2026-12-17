@@ -41,7 +41,8 @@ struct BounceView : EpDisplayModule {
     double lastSampleTime=0.;
 
     BounceView() {
-        config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, 0);
+        menuNumber("Channel shown", channel, 1, 16);
+        configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, 0);
         configParam(SMOOTH,0.f,1.f,0.f,"Smoothing","%",0.f,100.f);
         getParamQuantity(SMOOTH)->description="Smooths both X (on Bounce) and Y (on View) with automatic range compensation (0% = off, 100% = 2.5 s).";
         configOutput(Y,"Y position (height; same range as Bounce X)");
@@ -244,7 +245,7 @@ struct BounceViewLabels : EpPanelArtwork {
     }
 };
 
-struct BounceViewWidget : ModuleWidget {
+struct BounceViewWidget : EpModuleWidget {
     BounceViewWidget(BounceView* module) {
         setModule(module);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/BounceView.svg")));

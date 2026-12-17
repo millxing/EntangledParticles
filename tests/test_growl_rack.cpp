@@ -491,6 +491,26 @@ static void testBadVoltages() {
 	}
 }
 
+static void testCompressorParam() {
+	Harness off, on;
+	off.patch(Growl::IN_INPUT, 0.f);
+	on.patch(Growl::IN_INPUT, 0.f);
+	off.set(Growl::SHAPER_PARAM, growl::DIODE);
+	on.set(Growl::SHAPER_PARAM, growl::DIODE);
+	off.set(Growl::AMOUNT_PARAM, 0.3f);
+	on.set(Growl::AMOUNT_PARAM, 0.3f);
+	CHECK(off.m.params[Growl::COMPRESS_PARAM].getValue() == 0.f);
+	on.set(Growl::COMPRESS_PARAM, 0.75f);
+
+	off.sine(1.5f);
+	on.sine(1.5f);
+	CHECK(off.m.compGrDb.load() == 0.f);
+	CHECK(on.m.compGrDb.load() < -2.f);
+	// Auto-makeup makes mid-level driven Diode noticeably louder & punchier.
+	CHECK(on.rms() > off.rms() * 1.3f);
+	CHECK(on.peak[0] <= 12.5f);
+}
+
 int main() {
 	testNoCables();
 	testDefaults();
@@ -505,6 +525,7 @@ int main() {
 	testSaveAndLoad();
 	testSampleRates();
 	testBadVoltages();
+	testCompressorParam();
 	if (failures > 0) {
 		std::printf("%d check(s) failed\n", failures);
 		return 1;

@@ -43,11 +43,13 @@ struct HoskingMidi : EpPanelModule {
 	std::atomic<bool> hidden[hosking::TRACK_COUNT];
 
 	HoskingMidi() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		menuChoice("View", view, {"Steps", "Time"});
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
 			hidden[t] = false;
 	}
 
+	using EpPanelModule::onReset;
 	void onReset() override {
 		view = VIEW_STEPS;
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
@@ -478,7 +480,7 @@ constexpr float HoskingMidiDisplay::BOTTOM;
 constexpr float HoskingMidiDisplay::NUMBER_SPACING;
 constexpr float HoskingMidiDisplay::NUMBER_Y;
 
-struct HoskingMidiWidget : ModuleWidget {
+struct HoskingMidiWidget : EpModuleWidget {
 	HoskingMidiWidget(HoskingMidi* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/HoskingMidi.svg")));

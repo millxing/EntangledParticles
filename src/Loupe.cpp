@@ -20,7 +20,9 @@ struct Loupe : EpDisplayModule {
 	};
 
 	Loupe() {
-		config(PARAMS_LEN, 0, 0, 0);
+		menuSetting("Open the image with", 0, 1, [this]() { return !leftClick; },
+			[this](int v) { leftClick = v == 0; }, {"Left-click", "Right-click"});
+		configWithMenus(PARAMS_LEN, 0, 0, 0);
 		configSwitch(FACTOR_PARAM, 0.f, LOUPE_FACTOR_COUNT - 1, LOUPE_FACTOR_DEFAULT, "Zoom",
 			{"1.5x", "2x", "3x", "4x"});
 		getParamQuantity(FACTOR_PARAM)->randomizeEnabled = false;
@@ -571,7 +573,7 @@ struct LoupeIconSwitch : EpTextSwitch {
 };
 
 
-struct LoupeWidget : ModuleWidget {
+struct LoupeWidget : EpModuleWidget {
 	// The overlay stays alive while `users` is not 0, thus this pointer is safe.
 	LoupeOverlay* overlay = nullptr;
 
@@ -614,7 +616,7 @@ struct LoupeWidget : ModuleWidget {
 			overlay->factor = loupe->factor();
 			overlay->openButton = loupe->leftClick ? GLFW_MOUSE_BUTTON_LEFT : GLFW_MOUSE_BUTTON_RIGHT;
 		}
-		ModuleWidget::step();
+		EpModuleWidget::step();
 	}
 
 	void appendContextMenu(Menu* menu) override {

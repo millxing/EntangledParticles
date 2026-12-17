@@ -1,7 +1,7 @@
 <h1 align="center">Entangled Particles</h1>
 
 <p align="center">
-  <b>Eighteen modules for VCV Rack 2</b><br>
+  <b>Twenty modules for VCV Rack 2</b><br>
   Melody, modulation, pitch, oscillators, audio effects, and MIDI control.
 </p>
 
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/screenshots/EntangledParticles.png" alt="All Entangled Particles modules" width="100%"></p>
 
-<p align="center"><sub>All 18 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
+<p align="center"><sub>All 22 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
 
 ## Contents
 
@@ -30,9 +30,10 @@
 |---|---|
 | **Start** | [Install](#install) · [The modules](#the-modules) · [Common features](#common-features) |
 | **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) · [Hosking Snap](#hosking-snap) |
+| **Arrangement** | [Songz](docs/SONGZ.md) |
 | **Modulation** | [SplineLab](#splinelab) · [Impulse](#impulse) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
-| **Sound** | [Fourier](#fourier) · [Ripple](#ripple) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
+| **Sound** | [Spool](#spool) · [Fourier](#fourier) · [Fourier 2](docs/FOURIER2_MANUAL.md) · [Ripple](#ripple) · [Ripple 2](docs/RIPPLE2_MANUAL.md) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
 | **Tools** | [Nob](#nob) · [Loupe](#loupe) |
 | **Control** | [Spin](#spin) |
 | **Project** | [Build](#build) · [Versions](#versions) |
@@ -41,7 +42,7 @@
 
 ### Mac with Apple Silicon
 
-1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.85-mac-arm64.vcvplugin`.
+1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.90-mac-arm64.vcvplugin`.
 2. In Rack, select `Help` → `Open user folder`. Open the folder `plugins-mac-arm64`.
    The full path is `~/Library/Application Support/Rack2/plugins-mac-arm64`.
 3. Put the downloaded file in that folder.
@@ -64,6 +65,8 @@ Entangled Particles is not in the VCV Library.
 | [Hosking CV](#hosking-cv) | 6&nbsp;HP | Expander. Voltage control of the ten values of one Hosking track. | – |
 | [Hosking MIDI](#hosking-midi) | 20&nbsp;HP | Expander. Piano roll of the notes of all four Hosking tracks. | – |
 | [Hosking Snap](#hosking-snap) | 8&nbsp;HP | Expander. Saves the values in use of all four Hosking tracks in eight slots, and plays the slots back. | – |
+| **Arrangement** | | | |
+| [Songz](docs/SONGZ.md) | 40&nbsp;HP | Plays the arrangement of a song from a text file: sections, drums with velocity, written notes, ramps, gates and one-time events on 48 outputs. Loop of one section, mute and solo for each lane, and a view of the notes of the lanes. Works with a clock module or with its own clock, where each section can have its own tempo. Makes the melodic parts from one theme: forms of the theme, chords, bass and counter-melody. The theme can come from a MIDI file. Saves a picture and MIDI files of the song. Selects the slots of Hosking Snap. Made for AI agents that use RackMCP. | Note lanes: up to 16 channels |
 | **Modulation** | | | |
 | [SplineLab](#splinelab) | 16&nbsp;HP | LFO, oscillator, envelope, and sequencer. You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
 | [Impulse](#impulse) | 8&nbsp;HP | Attack-decay envelope with a VCA. | Up to 16 voices |
@@ -73,8 +76,11 @@ Entangled Particles is not in the VCV Library.
 | [Quantizz](#quantizz) | 8&nbsp;HP | Quantizer with 35 scales and a custom scale. Transposes in scale degrees. | Up to 16 channels |
 | [Quantizz Convert](#quantizz-convert) | 8&nbsp;HP | Expander. Converts notes from one scale to a different scale. | Same as Quantizz |
 | **Sound** | | | |
+| [Spool](#spool) | 12&nbsp;HP | Sampler for WAV and AIFF files. It browses folders, shows the waveform, and plays mono or stereo files with pitch, trim, reverse, loop, and velocity. | Up to 16 voices |
 | [Fourier](#fourier) | 24&nbsp;HP | Additive oscillator with up to 512 partials and 1 to 5 voices. | 1 to 5 voices, mono outputs |
+| [Fourier 2](docs/FOURIER2_MANUAL.md) | 28&nbsp;HP | Additive voice with partial decay, a drawable spectrum and three spacing models. | Up to 16 notes, each with up to 5 unison voices |
 | [Ripple](#ripple) | 26&nbsp;HP | Formant oscillator: a sine wave with two decaying formants. | Up to 16 voices |
+| [Ripple 2](docs/RIPPLE2_MANUAL.md) | 48&nbsp;HP | Four formants with a vowel sweep, burst masks and external waves. | Up to 16 voices |
 | [Growl](#growl) | 8&nbsp;HP | Distortion. One waveshaper with twelve curves, a tone tilt, and dry/wet. | Up to 16 voices |
 | [Haas](#haas) | 4&nbsp;HP | Haas effect. A mono input gives a wide stereo pair: R is L after a delay of 0 to 50 ms. | Up to 16 voices |
 | [Squish](#squish) | 8&nbsp;HP | Compressor with a sidechain input and dry/wet mix. | Up to 16 channels |
@@ -86,6 +92,10 @@ Entangled Particles is not in the VCV Library.
 
 ## Common features
 
+### RackMCP menu controls
+
+Starting with 0.9, RackMCP can change custom menu settings on all modules. Look for parameters with the `Menu: ` and `Action: ` prefixes. The [menu control guide](docs/MCP_MENUS.md) includes a Hosking example, value lists, and instructions for commands and Undo.
+
 ### Panel theme and display color
 
 Right-click the panel of any module and choose **Panel theme → Dark** or **Light**. New modules start in **Dark**. The charcoal panel has off-white labels, a thin grey border around each dark LCD, and a solid grey outer ring on the jacks. Rack saves the theme for each module. Older patches that have no saved theme open in **Light**.
@@ -94,13 +104,13 @@ Right-click the panel of any module and choose **Panel theme → Dark** or **Lig
 
 Choose **Display color** to change the text, curve, or animation on the screen. The choices are **Green** (default), **Amber**, **Cyan**, **Magenta**, **White**, and **Red**. Rack saves this choice for each module, independently of its panel theme.
 
-Hosking, Hosking CV, Hosking MIDI, and Hosking Snap use fixed track colours. The other 14 modules have the **Display color** menu. Some indicators keep their own colours. For example, Fourier uses colour to show the level of its spectrum bars. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
+Hosking, Hosking CV, Hosking MIDI, and Hosking Snap use fixed track colours. The other 16 modules have the **Display color** menu. Some indicators keep their own colours. For example, Fourier uses colour to show the level of its spectrum bars. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
 
 | Feature | Description |
 |---|---|
 | **Output plates** | Each output jack is on a grey plate. An input jack is not on a plate. Thus you can find the outputs of a module quickly. |
-| **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Ripple, Growl, and Haas, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
-| **CV depth knobs** | A small knob beside or above a CV input sets how much the voltage changes the value. It has the same polarity as the knob that it controls: 0 to 100 % for a knob that starts at one end, −100 % to +100 % for a knob with 0 in the centre (below 0 %, the CV moves the knob in the opposite direction). Each one is at 0 % (no effect) in a new module, so turn it up after you connect a cable. These knobs are on Haas, Fourier, and Ripple. On the other modules, a CV adds to its knob at full depth. |
+| **Modulation marks** | On Hosking, SplineLab, Impulse, Fourier, Fourier 2, Ripple, Ripple 2, Growl, and Haas, a CV can change a knob. Then a ring shows the full travel of the knob. A blue arc goes from the knob setting to the value in use, and a blue dot shows the value in use. The knob itself does not move. |
+| **CV depth knobs** | A small knob beside or above a CV input sets how much the voltage changes the value. It has the same polarity as the knob that it controls: 0 to 100 % for a knob that starts at one end, −100 % to +100 % for a knob with 0 in the centre (below 0 %, the CV moves the knob in the opposite direction). Each one is at 0 % (no effect) in a new module, so turn it up after you connect a cable. These knobs are on Haas, Fourier, Fourier 2, Ripple, and Ripple 2. On the other modules, a CV adds to its knob at full depth. |
 | **Text switches** | A small display with a word and position marks is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
 | **Expanders** | Put an expander directly to the right of its main module. Hosking CV, Hosking MIDI, and Hosking Snap go to the right of Hosking. Bounce View goes to the right of Bounce. Quantizz Convert goes to the right of Quantizz. |
 | **Screws** | The mark on each screw is a "spin pair". The two screws on a diagonal always point in opposite directions: they are entangled. Each time a panel is made, the pairs get a new random angle. |
@@ -458,12 +468,13 @@ A slot holds the values that play at the moment of the save: the knob values plu
 
 | `PLAY` switch | What Hosking uses |
 |---|---|
-| `LIVE` | The knobs of Hosking and the voltages of the Hosking CV expanders. |
+| `LIVE` | The knobs of Hosking and the voltages of the Hosking CV expanders. The `SLOT`, `NEXT`, and `RST` inputs have no effect. |
 | `PLAY` | The values of the selected slot. The knobs and the voltages have no effect, and the knobs do not move. |
 
 - When you go from `PLAY` to `LIVE`, the music does not jump: Hosking continues from the slot. See [LIVE continues from the slot](#live-continues-from-the-slot).
 - An empty slot plays nothing. If you select an empty slot while `PLAY` is on, Hosking is live.
-- With a cable at `SLOT`, the voltage selects the slot that plays, not the slot buttons. The voltage goes only to slots with data. See [The SLOT voltage](#the-slot-voltage).
+- `LIVE` is the mode in which you change the knobs and save. Thus the `SLOT`, `NEXT`, and `RST` inputs work only in `PLAY`: in `LIVE`, the selected slot changes only when you click a slot button. `NEXT` does not count pulses in `LIVE`, so when you go back to `PLAY`, the slot that you selected plays.
+- In `PLAY` with a cable at `SLOT`, the voltage selects the slot that plays, not the slot buttons. The voltage goes only to slots with data. See [The SLOT voltage](#the-slot-voltage).
 - The tracks stay in time when the slot changes, because each track calculates its step from the clock count. No reset is necessary.
 - A slot does not hold the mutes and the poly channels. They stay as they are on Hosking.
 - If you bypass Hosking Snap, Hosking is live.
@@ -506,7 +517,7 @@ If you save while a slot plays, the new slot gets the values that play at that m
 | A violet square | Hosking plays this slot at this moment. |
 | A frame that blinks | Hosking waits for the next clock pulse to change to this slot. The frame is violet if a voltage at `SLOT` selected the slot and it is not the selected slot. |
 
-The display shows the number of the slot in use, and one of the words below. The slot in use is the selected slot. With a cable at `SLOT`, it is the slot that the voltage selects.
+The display shows the number of the slot in use, and one of the words below. The slot in use is the selected slot. In `PLAY` with a cable at `SLOT`, it is the slot that the voltage selects.
 
 | Word | Meaning |
 |---|---|
@@ -538,15 +549,17 @@ The buttons have an effect only during playback. `SAVE` always saves all four tr
 |---|---|
 | `PLAY` (below the switch) | Gate. While a cable is connected, the gate replaces the switch: above 2 V is `PLAY`, and 0 V is `LIVE`. The switch shows the condition of the gate. |
 | `SAVE` (below the button) | Trigger. Does the same as the `SAVE` button. |
-| `SLOT` | Voltage that selects the slot that plays. The range 0 V to 10 V is divided equally between the slots that have data. See [The SLOT voltage](#the-slot-voltage). |
-| `NEXT` | Trigger. Selects the next slot that has data. After the last one, it goes back to the first. |
-| `RST` | Trigger. Selects the first slot that has data. |
+| `SLOT` | Voltage that selects the slot that plays. The range 0 V to 10 V is divided equally between the slots that have data. Only in `PLAY`. See [The SLOT voltage](#the-slot-voltage). |
+| `NEXT` | Trigger. Selects the next slot that has data. After the last one, it goes back to the first. Only in `PLAY`. |
+| `RST` | Trigger. Selects the first slot that has data. Only in `PLAY`. |
 
 A trigger must go above 2 V. If `RST` and `NEXT` get a pulse at the same time, the result is the first slot.
 
+In `LIVE`, the `SLOT`, `NEXT`, and `RST` inputs have no effect. The `SAVE` and `PLAY` inputs always work.
+
 ### The SLOT voltage
 
-While a cable is connected to `SLOT`, the voltage selects the slot that plays. The range 0 V to 10 V is divided into equal bands, one band for each slot that has data. The lowest band is the slot with the lowest number. The voltage does not go to empty slots.
+In `PLAY`, while a cable is connected to `SLOT`, the voltage selects the slot that plays. In `LIVE`, the voltage has no effect. The range 0 V to 10 V is divided into equal bands, one band for each slot that has data. The lowest band is the slot with the lowest number. The voltage does not go to empty slots.
 
 For example, if slots 2, 4, and 7 have data:
 
@@ -570,7 +583,7 @@ The width of a band depends on the number of slots that have data:
 | 8 | 1.25 V |
 
 - **LFO or random voltage:** a voltage of 0 V to 10 V gives each slot with data the same part of the range.
-- **Slot buttons, `NEXT`, and `RST`:** while a cable is connected to `SLOT`, these do not change the slot that plays. They select the slot that `SAVE` writes to (the green frame), and that can be an empty slot. The display shows the slot that the voltage selects.
+- **Slot buttons, `NEXT`, and `RST`:** while the voltage selects the slot, these do not change the slot that plays. They select the slot that `SAVE` writes to (the green frame), and that can be an empty slot. The display shows the slot that the voltage selects.
 - **Save or clear:** when you save to an empty slot or clear a slot, the number of bands changes. Then the same voltage can give a different slot. If a sequencer sends fixed voltages for specific slots, set its steps again, or turn off the menu item **NEXT, RST, and SLOT use only slots with data**. With that item off, there are always eight bands of 1.25 V, one for each slot: 0 V to 1.25 V is slot 1, and 8.75 V to 10 V is slot 8.
 - **Outside 0 V to 10 V:** the bands continue, and after the last slot comes the first. A negative voltage goes back from the last slot. Thus a voltage of -5 V to +5 V also goes through all the slots with data.
 - **Edge of a band:** at the edge between two bands, the slot stays where it is until the voltage is 0.125 V into the adjacent band. This prevents a jump between two slots when the voltage has noise. For a fixed slot, use a voltage near the middle of its band.
@@ -667,13 +680,13 @@ The two slots have the same track values, so they play the same pattern in two k
 | The knobs of Hosking moved when I set `PLAY` to `LIVE`. | This is **LIVE continues from the slot**: the knobs go to the slot values, so that the music does not jump. Rack undo (Cmd+Z) restores the old positions. To stop this, turn off the menu item. |
 | The pattern changed when I set `PLAY` to `LIVE`. | **LIVE continues from the slot** is off, or the gate at the `PLAY` input made the change. Or a Hosking CV voltage is so large that the knob cannot compensate for it. |
 | The slot does not change when I click a button. | The change waits for the next clock pulse (`WAIT`). If you want an immediate change, select **Slot change** → **Immediately**. |
-| `NEXT` does nothing. | No slot has data, or only one slot has data. `NEXT` goes only to slots with data. To change this, turn off **NEXT, RST, and SLOT use only slots with data**. |
+| `NEXT` does nothing. | `PLAY` is at `LIVE`: the `SLOT`, `NEXT`, and `RST` inputs work only in `PLAY`. Or no slot has data, or only one slot has data. `NEXT` goes only to slots with data. To change this, turn off **NEXT, RST, and SLOT use only slots with data**. |
 | The `PLAY` switch does not change when I click it. | A cable is connected to the `PLAY` input. The gate replaces the switch. |
 | The key changes when a slot plays. | The slot holds the root note and the scale of the moment of the save. Turn off **Slots set the root note and the scale**. |
 | A slot does not sound the same as at the save. | A slot does not hold the mutes and the poly channels. Or the `TRACKS` button of a track is off, so that track is live. |
-| The slot that plays is not the slot that I clicked. | A cable is connected to `SLOT`. The voltage selects the slot that plays. The slot buttons select only the slot that `SAVE` writes to (the green frame). |
+| The slot that plays is not the slot that I clicked. | A cable is connected to `SLOT`. In `PLAY`, the voltage selects the slot that plays. The slot buttons select only the slot that `SAVE` writes to (the green frame). |
 | The `SLOT` voltage gives a different slot after a save or a clear. | The voltage range is divided between the slots that have data, so the bands changed. See [The SLOT voltage](#the-slot-voltage). |
-| The `SLOT` voltage has no effect. | No slot has data, or only one slot has data. |
+| The `SLOT` voltage has no effect. | `PLAY` is at `LIVE`. Or no slot has data, or only one slot has data. |
 | I saved on top of a slot that I wanted to keep. | Use Rack undo (Cmd+Z). This works for a save with the button. |
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
@@ -1008,6 +1021,197 @@ To use separate channels for effects, keep **Sum OUT to mono** off.
 | `IN` is polyphonic, but `OUT` has one channel. | The number of voices is the number of channels on `TRIG`. A mono `TRIG` cable gives one voice. **Monophonic** also gives one voice. Use a polyphonic cable on `TRIG` and turn off **Monophonic**. |
 | The envelope runs without a trigger. | **Loop** is on. Turn off **Loop** in the right-click menu. |
 | `EOC` gives no pulse. | A new trigger came before the end of the decay. The module then starts a new attack and gives no pulse. Use a longer time between triggers, or a shorter `DECAY`. |
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Spool
+
+<p align="center"><img src="docs/screenshots/Spool.png" alt="Spool panel" height="420"></p>
+
+<p align="center"><b>Sampler for WAV and AIFF files</b><br><sub>12 HP · Up to 16 voices</sub></p>
+
+Spool plays sample files (12 HP). It reads WAV and AIFF files, mono or stereo, from a folder on your disk. The screen shows the folder, the file name, and the waveform. A trigger starts the sample. `V/OCT` sets the pitch. `START` and `END` cut the sample to a part. A voltage at `LEVEL` sets the volume of each hit, so a sequencer can send velocity.
+
+### Basic use
+
+1. Click `OPEN`. Choose a folder that has WAV or AIFF files.
+2. Click `PLAY`. You hear the first file.
+3. Click `NEXT` or `PREV` to go to a different file. Click `RAND` for a random file.
+4. Connect `L/M` to your mixer. For stereo, also connect `R`.
+5. To play the sample from a sequencer, connect a gate or trigger to `TRIG`. Connect a pitch CV to `V/OCT`.
+
+You can also drop a folder or a file on the panel. This does the same as `OPEN`.
+
+### Screen
+
+| Part of the screen | Display |
+|---|---|
+| Top line | The name of the folder, with a small triangle at the right. With no folder it shows `SAMPLE FOLDER`. |
+| Second line | The name of the file. With no folder it shows `Drop a file or folder`. While Spool reads a file it shows `Loading...`. If Spool cannot use the file, it shows the error (see Problems). |
+| Waveform | The shape of the file. Vertical lines mark the start and the end that you set. The part between the lines is bright. The part outside the lines is dim. A white line shows the play position of the first voice that plays. |
+| Bottom left | The number of the file and the number of files in the list, for example `3/12`. |
+| Bottom right | The length in seconds, and `ST` (stereo file) or `MO` (mono file). |
+
+Click the screen with the left mouse button:
+
+| Where you click | Result |
+|---|---|
+| The top line (the folder name) | Opens a window where you choose a folder. |
+| Below the top line, when the list has files | Opens a menu with all files of the list. Each entry shows its number and its path. A check mark shows the file in use. Click an entry to load it. A long list is split into submenus of up to 20 entries each. |
+| Below the top line, when the list is empty | Opens the window where you choose a folder. |
+
+The screen has no drag or scroll action. To change the trim, turn `START` and `END`.
+
+### Buttons
+
+| Button | Function |
+|---|---|
+| `OPEN` | Opens a window where you choose a folder. |
+| `PREV` | Loads the previous file in the list. After the first file, it goes to the last file. |
+| `NEXT` | Loads the next file in the list. After the last file, it goes to the first file. |
+| `RAND` | Loads a random file that is different from the file in use. With only one file, it does nothing. |
+| `PLAY` | Starts the sample in all voices, as a trigger does. It lights while a voice plays. |
+| `STOP` | Stops all voices. |
+
+`PREV`, `NEXT`, and `RAND` do nothing while the list is empty. `PLAY` waits until the file has loaded. Rack Undo reverses a change of file.
+
+### Knobs and switches
+
+| Control | Range | Function |
+|---|---|---|
+| `TUNE` | −24 to +24 semitones | Pitch of the sample. Default: 0. The `V/OCT` input adds to it. The total stays between −96 and +96 semitones. At 0 the sample plays at the pitch of the file. Spool changes the pitch and the speed together. |
+| `START` | 0 % to 100 % | Where the sample starts, as a part of the file length. Default: 0 %. |
+| `END` | 0 % to 100 % | Where the sample ends, as a part of the file length. Default: 100 %. |
+| `LEVEL` | 0 % to 100 % | Volume. Default: 100 %. The voltage at `LEVEL` (the input) multiplies this value. |
+| Mode switch (below `END`) | `ONCE`, `LOOP`, `GATE` | Click it to go to the next setting. Default: `ONCE`. See "Playback modes". |
+| Direction switch (below `LEVEL`) | `FWD`, `REV` | `FWD` plays forward. `REV` plays backward. Default: `FWD`. |
+
+While a cable is in `START`, `END`, `LEVEL`, or `V/OCT`, a ring around the matching knob shows the value in use for voice 1. The knob itself does not move.
+
+Randomize changes only `TUNE`.
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| `V/OCT` | Pitch, 1 V per octave. Each channel of a polyphonic cable sets the pitch of one voice. A mono cable sets the pitch of all voices. |
+| `START` (input) | Adds to the `START` knob. 10 V is 100 % of the file length (1 V is 10 %). The result stays between 0 % and 100 %. |
+| `END` (input) | Adds to the `END` knob in the same way. |
+| `LEVEL` (input) | Volume of each voice, 0 V to 10 V (0 % to 100 %). A voltage outside the range goes to the nearest end. With no cable, the level is 100 %. See "Velocity". |
+| `TRIG` | Trigger or gate. A rising voltage above 1 V starts the sample. The signal must fall below 0.1 V before the next trigger. Each channel of a polyphonic cable starts one voice. In `GATE` mode, this jack is also the gate. |
+| `STOP` | Stop trigger. A rising voltage above 1 V stops the voice. A mono cable stops all voices. A polyphonic cable stops each voice of its own channel. |
+| `EOC` | End of cycle. A 10 V pulse of 1 ms when a voice reaches the end of the sample, or the end of one loop. Spool does not send it when a voice is stopped. It has one channel for each voice. |
+| `L/M` | Left channel. When nothing is connected to `R`, this output gives the mix of left and right (mono mix). |
+| `R` | Right channel. |
+
+A sample at full level gives a signal of ±5 V peak. The outputs have the same number of channels as the voices (see "Polyphony").
+
+### Playback modes
+
+| Mode | Behaviour |
+|---|---|
+| `ONCE` | A trigger plays the sample from the start to the end one time. The length of the gate does not matter. |
+| `LOOP` | A trigger starts the sample, and it repeats between the start and the end until `STOP`, a new file, or the `STOP` button. A new trigger starts the sample again from the start. `EOC` sends a pulse at each repeat. |
+| `GATE` | The sample loops while `TRIG` is high. It stops when `TRIG` goes low. A start with `PLAY` plays one time, as in `ONCE`. If nothing is connected to `TRIG`, `GATE` works like `ONCE`. |
+
+With `REV`, the sample starts at the end and plays toward the start.
+
+### Trim
+
+`START` and `END` set the part of the file that plays. Spool uses the smaller of the two values as the start. Thus you can set `START` above `END`, and the part stays the same. The part is at least one sample long. The knob values and the two CV voltages both change the trim while a voice plays. If the play position goes outside the new part, the voice goes back to the start of the part (or to the end, with `REV`).
+
+### Velocity
+
+The `LEVEL` input sets the volume of each voice. Spool reads it all the time, not only at the trigger. It applies to the sound that is still ringing from an earlier hit. For velocity, connect a sequencer that gives a voltage from 0 V to 10 V with each trigger. With a polyphonic cable, each voice follows its own channel. A mono cable controls all voices.
+
+The right-click item **Level CV slew** sets how fast the level can change. This is the time for a change of the full 0 V to 10 V range (a smaller change takes less time).
+
+### Polyphony
+
+The number of voices is the larger of the number of channels at `TRIG` and at `V/OCT`. The minimum is 1 and the maximum is 16. All outputs have this number of channels. Each voice plays the same file, with its own pitch, trim, level, and trigger. A trigger on one voice does not stop the other voices. A mono cable at an input goes to all voices.
+
+When you load a different file, or when the list is read again, all voices stop and the sound is silent until the new file is ready.
+
+### Files and folders
+
+- Spool plays WAV files (`.wav`) and AIFF files (`.aif`, `.aiff`, `.aifc`). The case of the letters in the extension does not matter.
+- A file must have 1 channel (mono) or 2 channels (stereo). A file must also be smaller than 256 MB after Spool decodes it to 32-bit values.
+- Spool changes the speed of a file to fit the sample rate of Rack.
+- When you choose a folder, Spool lists all the files in it, and in its subfolders. The list is in alphabetical order of the path. Capital letters come before small letters. Files and folders with a name that starts with a dot are not in the list.
+- When you choose a file, Spool uses the folder of the file as the list. The file is the one in use. `PREV`, `NEXT`, and `RAND` then move in that folder.
+- The list is not read again when the files on the disk change. Use **Rescan folder** to read it again.
+- Spool reads the file in a separate task. The sound of Rack does not stop while Spool reads a file. Spool is silent until the file is ready.
+
+### Right-click menu
+
+| Item | Function |
+|---|---|
+| **Open folder...** | Choose a folder. |
+| **Open WAV or AIFF...** | Choose one file. The window shows WAV and AIFF files. |
+| **Include subfolders** | On (default): the list includes files in subfolders. Off: the list has only the files of the folder. Changing it reads the folder again. |
+| **Rescan folder** | Reads the folder again. Spool keeps the file in use when it is still there. |
+| **Level CV slew** | Time for the level to change over the full range of 0 V to 10 V: `Off`, `1 ms`, `3 ms`, `5 ms` (default), `10 ms`. |
+| **De-click** | Length of a short fade at the start of a cut, a stop, a new trigger, a loop repeat, and the end of a one-shot sample: `Off`, `1 ms`, `3 ms` (default), `5 ms`, `10 ms`. It prevents clicks. At the end of a short sample, the fade is not longer than one quarter of the part that plays. |
+| **Panel theme** | **Light** or **Dark**. See [Common features](#common-features). |
+| **Display color** | The colour of the screen. See [Common features](#common-features). |
+
+### Saved with the patch
+
+The patch keeps the position of all knobs and switches, the folder, the relative path of the file in use, the number of the file, **Include subfolders**, **De-click**, **Level CV slew**, the panel theme, and the display colour. The patch does not keep the audio. It keeps the path of the folder. When you open the patch on a different computer, put the same folder at the same path, or choose the folder again.
+
+When Spool opens a patch, it looks for the saved file name first. If the folder has the file with that name, Spool uses it, even when its number changed. If the file is not there, Spool shows `File not found` and does not play. It does not use the saved number in that case. If the folder is not there, Spool shows `Folder unavailable`. A patch with no folder starts with an empty screen. Initialize removes the folder and plays nothing.
+
+### RackMCP
+
+RackMCP can load a folder or file and select a sample. See the [menu control guide](docs/MCP_MENUS.md) for the general rules. The table gives the parameter IDs of this version. Use `inspect_module` to check them.
+
+| Parameter | Use |
+|---|---|
+| `Folder or sample file path` (ID 0) | Send an absolute path as display text. A path of a folder loads that folder. A path of a WAV or AIFF file loads the file and uses its folder as the list. A relative path gives `Folder unavailable`. Reading the display text gives the folder, or `No folder`. Do not write a raw number to this parameter. |
+| `Sample number or name` (ID 1) | To select by number, write a whole number from 1. A number above the number of files gives `Index out of range`. To select by name, send the display text. Use the path relative to the folder, for example `B/snare.wav`. A bare name such as `snare.wav` also works when only one file in the list has this name. If two files have the name, Spool shows `Use subfolder/name`. Reading the display text gives `number/total` and the path, or `Loading`, `No sample`, or the error. Display text is a name only: Spool does not read a number from display text. |
+| `Action: Previous sample` (ID 8), `Action: Next sample` (ID 9), `Action: Random sample` (ID 10) | Write 1. These do the same as `PREV`, `NEXT`, and `RAND`. |
+| `Action: Play sample` (ID 11), `Action: Stop playback` (ID 12) | Write 1. These do the same as `PLAY` and `STOP`. |
+| `Action: Rescan folder` (ID 13) | Write 1. This reads the folder again. |
+| `Menu: Include subfolders` (ID 14) | 0 is Off. 1 is On. |
+| `Menu: Panel theme` (ID 15), `Menu: Display color` (ID 16) | Same as the right-click menu. |
+| `Menu: De-click` (ID 17), `Menu: Level CV slew` (ID 18) | 0 to 4, in the order `Off`, `1 ms`, `3 ms`, `5 ms`, `10 ms`. |
+
+Procedure to play a sample by name:
+
+1. Set `Folder or sample file path` to the absolute path of the folder.
+2. Wait for the display text of `Sample number or name` to change from `Loading`.
+3. Set `Sample number or name` to the name, or to the number.
+4. Send a trigger to `TRIG`, or write 1 to `Action: Play sample`.
+
+Write one command value at a time. Do not send a command as a ramp. See the [menu control guide](docs/MCP_MENUS.md).
+
+### Notes
+
+- Spool is silent after a file changes until the new file has loaded. A large file takes more time.
+- A trigger on a voice that plays starts the sample again from the start, with a short crossfade.
+- With a mono file, `L/M` and `R` have the same signal.
+- Spool does not change the loop points. Use `START` and `END` to set the loop.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The screen shows `Drop a file or folder`. | No folder is chosen. Click `OPEN`, or drop a folder on the panel. |
+| `Folder unavailable` | The folder is not there, or the path is not absolute. Choose the folder again. |
+| `No WAV or AIFF files` | The folder has no usable files. Check the extensions. Check **Include subfolders**. |
+| `File not found` | The file in the patch is not in the folder. Choose a file again, or put the file back and use **Rescan folder**. |
+| `Use subfolder/name` | Two files have the same name in different subfolders. Use a path such as `A/hit.wav`. |
+| `Index out of range` | The number is larger than the number of files. |
+| `Cannot read file` | The file is damaged or has a format that Spool cannot read. |
+| `Need mono/stereo file` | The file has more than 2 channels, or it has no audio. |
+| `Over 256 MB decoded` | The file is too long. Cut it in a different program. |
+| `Incomplete file` | The file ends before the length that its header gives. |
+| I hear nothing after a trigger. | Check that the screen shows a waveform, that `LEVEL` and the level CV are above 0, and that `START` and `END` are not equal. In `GATE` mode, connect a gate to `TRIG`. |
+| A new file does not appear in the list. | Click **Rescan folder** in the right-click menu. |
+| A sample clicks. | Set **De-click** to a longer time. |
+| Velocity changes make a click. | Set **Level CV slew** to a longer time. |
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -1633,7 +1837,7 @@ Growl is a distortion with one waveshaper (8 HP). A waveshaper bends the wave al
 3. Turn `AMOUNT` up. The display shows how the curve changes.
 4. Use `DRIVE` for more level into the curve, and `MIX` to bring some of the clean signal back.
 
-The signal goes through the module in this sequence: `IN` → `DRIVE` → `TONE` → curve (`AMOUNT`, `BIAS`) → `MIX` → `OUT`.
+The signal goes through the module in this sequence: `IN` → `DRIVE` → `TONE` → curve (`AMOUNT`, `BIAS`) → compressor (`COMP`) → `MIX` → `OUT`.
 
 ### Display
 
@@ -1651,7 +1855,7 @@ The curve is that of voice 1, with the CV voltages included. Click the display t
 |---|---|---|
 | `DRIVE` | −24 dB to +24 dB | Level of the signal before `TONE` and the curve. More level gives more distortion. Default: 0 dB. |
 | `TONE` | −100 % to +100 % | Tilt filter before the curve. Above 0 %, the highs get louder and the lows get quieter (9 dB each at 100 %), so the curve distorts the highs more. Below 0 %, the opposite. At 0 %, the filter is off. Default: 0 %. |
-| `HZ` | 80 Hz to 2000 Hz | The frequency where `TONE` divides the lows from the highs. It has no effect while `TONE` is at 0 %, and only a small effect while the `COMP` switch is off (see below). This is not a filter cutoff. Default: 180 Hz. |
+| `HZ` | 80 Hz to 2000 Hz | The frequency where `TONE` divides the lows from the highs. It has no effect while `TONE` is at 0 %, and only a small effect while the switch shows `EQ OFF` (see below). This is not a filter cutoff. Default: 180 Hz. |
 | `AMOUNT` | 0 % to 100 % | How much the curve changes the signal. The function is different for each curve (see the table below). Default: 0 %. |
 | `BIAS` | −100 % to +100 % | Moves the signal up or down on the curve, so the top half and the bottom half of the wave get a different shape. This adds even harmonics. Near the two ends, a 5 V signal is fully on the flat part of some curves, so the sound stops. Default: 0 %. |
 | `MIX` | 0 % to 100 % | Dry/wet. 0 % is the clean signal only. 100 % is the effect only. Default: 100 %. |
@@ -1664,14 +1868,27 @@ While a cable is connected to a CV input, marks around the knob show the modulat
 
 Two small displays are below the knobs. Click one to change its setting.
 
-**`COMP ON` / `COMP OFF`** (tone compensation, on in a new module). This switch sets what `TONE` and `HZ` do:
+**`EQ ON` / `EQ OFF`** (tone compensation, on in a new module). This switch sets what `TONE` and `HZ` do:
 
-- `COMP ON`: a second tilt filter comes after the curve. It is the mirror of `TONE`. `TONE` then sets which part of the sound gets more distortion, and `HZ` sets where that part starts. For example, with `TONE` above 0 %, the sound below `HZ` stays cleaner and the sound above it distorts more. `HZ` has a clear effect on the sound.
-- `COMP OFF`: `TONE` is only an equalizer before the curve. It changes the tone and the level that go into the curve. The curve makes the level even again, so `HZ` has only a small effect.
+- `EQ ON`: a second tilt filter comes after the curve. It is the mirror of `TONE`. `TONE` then sets which part of the sound gets more distortion, and `HZ` sets where that part starts. For example, with `TONE` above 0 %, the sound below `HZ` stays cleaner and the sound above it distorts more. `HZ` has a clear effect on the sound.
+- `EQ OFF`: `TONE` is only an equalizer before the curve. It changes the tone and the level that go into the curve. The curve makes the level even again, so `HZ` has only a small effect.
 
-With `COMP ON`, the level of the output also changes when you turn `TONE` or `HZ`.
+With `EQ ON`, the level of the output also changes when you turn `TONE` or `HZ`.
 
 **`ACTIVE` / `BYPASS`**. In bypass, `OUT` gives the clean signal, the same as `MIX` at 0 %, and the curve in the display is dim. The change takes 10 ms, so the switch makes no click. The setting of the `MIX` knob stays as it is.
+
+### Compressor
+
+The small `COMP` knob between `IN` and `OUT` controls a punch compressor. It comes after the curve and before `MIX`, so `MIX` blends the compressed effect with the clean signal. At 0 % (default) the compressor is off.
+
+- Turn `COMP` up to compress more. The threshold goes down by up to 24 dB, and the ratio goes from 4:1 to 8:1.
+- The attack is fast (6 ms) and the release is short (35 ms). The start of each note comes through, and the body of the sound gets louder.
+- The knee is soft (10 dB), so the compression starts gradually.
+- Makeup gain is automatic. It replaces most of the level that the compressor removes.
+- Above 8 V, a soft limit rounds the peaks. The compressed signal stays below 10 V.
+- The compressor fades in over the first 5 % of the knob, so the change from off to on is gradual.
+
+While `COMP` is above 0 %, a thin bar at the right edge of the display shows the gain reduction. The bar grows down from the top. The full height is 18 dB. With a polyphonic signal, the bar shows the voice with the most reduction.
 
 ### Curves
 
@@ -1700,6 +1917,7 @@ With Noise and Shards, each voice is different. Two voices on a polyphonic cable
 |---|---|
 | CV (six, below the knobs) | CV for the knob above. See above. |
 | `IN` | Audio input. Each channel of a polyphonic cable is one voice (1 to 16). |
+| `COMP` (small knob between `IN` and `OUT`) | Punch compressor after the curve. See [Compressor](#compressor). It has no CV input. |
 | `OUT` | Audio output, with the same number of channels as `IN`. The effect signal stops at ±12 V. |
 
 ### Notes
@@ -1714,7 +1932,7 @@ With Noise and Shards, each voice is different. Two voices on a polyphonic cable
 | Problem | Cause and solution |
 |---|---|
 | The effect does nothing. | The switch below the knobs shows `BYPASS`. Click it. |
-| `HZ` does almost nothing. | `TONE` is near 0 %, or the switch shows `COMP OFF`. Turn `TONE` away from the center and set the switch to `COMP ON`. |
+| `HZ` does almost nothing. | `TONE` is near 0 %, or the switch shows `EQ OFF`. Turn `TONE` away from the center and set the switch to `EQ ON`. |
 | No sound. | `BIAS` is near one of its ends. Turn `BIAS` nearer to the center, or increase `DRIVE`. |
 | The effect is very small. | The signal is too quiet for the curve. Increase `DRIVE` or `AMOUNT`. |
 | The output is much louder than the input. | The gain of `AMOUNT` brings a quiet signal up to the clip level. Decrease the level after the module, or decrease `MIX`. |
@@ -1798,9 +2016,148 @@ To hear all voices in stereo, use a mixer that adds the channels of a polyphonic
 
 <p align="center"><img src="docs/screenshots/Squish.png" alt="Squish compressor with the Dark panel and Green display" height="420"></p>
 
-Squish is an 8 HP compressor for up to 16 channels. Connect audio to `IN` and connect `OUT` to your mixer. Lower `THRESH` to compress more of the signal. The screen shows how much gain Squish removes. Use `MAKEUP` to raise the compressed level and `MIX` to blend it with the dry input.
+<p align="center"><b>Compressor with sidechain and parallel mix</b><br><sub>8 HP · Up to 16 channels</sub></p>
 
-To make a kick drum control the level of another sound, connect that sound to `IN`, connect the kick to `SC`, and click **SC OFF** to select **SC ON**. Click **ACTIVE** to compare the result with **BYPASS**. The right-click menu includes **Ratio**, **Knee**, **Attack**, **Release**, **Polyphony link**, and **Sidechain HPF (80 Hz)**.
+Squish is a compressor (8 HP). A compressor makes loud parts of a sound quieter. Squish measures the level of the signal, and it lowers the gain when the level is above `THRESH`. The ratio in the right-click menu sets how much the gain goes down. `MAKEUP` brings the level back up, and `MIX` blends the compressed sound with the clean sound.
+
+Squish measures the level as an RMS value (a type of average level). The detector is "feed-forward": it looks at the input, not at the output. Squish has no look-ahead and no delay, so the clean signal and the compressed signal are in time with each other.
+
+### Basic use
+
+1. Connect a sound source to `IN` and connect `OUT` to your mixer.
+2. Turn `THRESH` down until the display shows gain reduction. The numbers under the bars on the right show how many dB Squish removes.
+3. Turn `MAKEUP` up until the level is the same as it was before.
+4. Click `ACTIVE` to select `BYPASS`. Listen. Click it again to go back.
+5. Turn `MIX` down to blend some of the clean sound back (parallel compression).
+
+The signal goes through the module in this sequence: `IN` → gain reduction → `MAKEUP` → `MIX` → `OUT`.
+
+### Display
+
+The display has three parts.
+
+**Transfer curve (left).** The curve shows how Squish changes the level. The input level goes from left (−42 dB) to right (0 dB). The output level goes from bottom to top over the same range. The faint diagonal line is the curve with no compression. The bright curve leaves the diagonal at the threshold and goes flatter. A flatter curve means a higher ratio. The curve follows `THRESH`, **Ratio**, and **Knee**.
+
+- The white dot is at the threshold, on the curve.
+- The small bright dot is the level that Squish measures now. It moves along the curve. It shows the loudest channel. It is not shown when the level is below approximately −41.5 dB, when there is no cable at `IN`, or in bypass.
+- The curve does not show `MAKEUP` or `MIX`.
+
+**Gain-reduction meter (right).** Each channel at `IN` has one bar. The bars hang down from the top. A longer bar means more gain reduction. The faint lines are at 0 dB, −6 dB, and −12 dB. The bottom of the meter is at −18 dB, and a bar stops there. With a mono signal, there is one wide bar. With a polyphonic signal, the bars get thinner as the channel count increases. Under the bars, a number shows the largest gain reduction of all channels, for example `-7.2dB`. The number is dim when it is 0.0 dB. In bypass, the number is replaced with `BYPASS`, and the curve is dim.
+
+**Status line (bottom).** The status line has three items:
+
+| Item | Meaning |
+|---|---|
+| Left: `4CH`, `1CH`, and so on, or `--` | The number of channels at `IN`. `--` means that no cable is connected to `IN`. |
+| Center: for example `4:1 SOFT` | The **Ratio** and the **Knee** in use. The ratio shows as `4:1`, `8:1`, `20:1`, or `LIM`. The knee shows as `SOFT` or `HARD`. |
+| Right: for example `M100%` | The setting of `MIX`. |
+
+The display uses the **Display color** that you select in the right-click menu. See [Common features](#common-features).
+
+### Knobs
+
+| Knob | Range | Function |
+|---|---|---|
+| `THRESH` | −40 dB to 0 dB | Level above which Squish lowers the gain. A lower value compresses more of the signal. 0 dB is 10 V, −6 dB is 5 V, −12 dB is approximately 2.5 V, −20 dB is 1 V, and −40 dB is 0.1 V. Default: −12 dB. |
+| `MAKEUP` | 0 dB to 24 dB | Gain that Squish adds to the compressed signal, before `MIX`. Default: 0 dB. |
+| `MIX` | 0 % to 100 % | Blend of the clean signal and the compressed signal (with `MAKEUP`). 0 % is the clean signal only. 100 % is the compressed signal only. A value between them is parallel compression. Default: 100 %. |
+
+Squish has no CV inputs. A change of `MAKEUP` or `MIX` takes approximately 5 ms, so the sound has no click.
+
+### Switches
+
+Two small displays are below the knobs. Click one to change its setting.
+
+| Switch | Settings | Function |
+|---|---|---|
+| `SC OFF` / `SC ON` | `SC OFF` (default), `SC ON` | `SC OFF`: the detector listens to `IN`. `SC ON`: the detector listens to `SC`. The audio that Squish changes is always `IN`. If you select `SC ON` and no cable is connected to `SC`, the detector listens to `IN` (internal detection), and the switch shows a dim `NO SC`. |
+| `ACTIVE` / `BYPASS` | `ACTIVE` (default), `BYPASS` | `BYPASS`: `OUT` gives the clean signal. This removes the gain reduction, `MAKEUP`, and `MIX`. The change takes 10 ms, so the switch makes no click. The settings of the knobs stay as they are. |
+
+### Inputs and outputs
+
+| Jack | Function |
+|---|---|
+| `IN` | Audio input, mono or polyphonic. Each channel of a polyphonic cable is one channel in Squish (1 to 16). |
+| `SC` | Sidechain input. It is the signal that the detector measures when the switch shows `SC ON`. Mono or polyphonic. See below. |
+| `OUT` | Audio output, with the same number of channels as `IN`. With no cable at `IN`, `OUT` has 1 channel with 0 V. With **Output limit** → **Soft (±10 V)** (default), the voltage at `OUT` stays within ±10 V. |
+
+### Right-click menu
+
+| Item | Values | Function |
+|---|---|---|
+| **Ratio** | **4:1** (default), **8:1**, **20:1**, **Limiter (inf:1)** | How much the output level goes up when the input level goes up by more than the threshold. With 4:1, 4 dB more input gives 1 dB more output. With **Limiter (inf:1)**, the level does not go above the threshold (a steady signal). Squish has no look-ahead, so a fast peak can pass before the gain goes down. |
+| **Knee** | **Soft (12 dB)** (default), **Hard (0 dB)** | Shape of the curve at the threshold. **Hard**: the compression starts at the threshold, with the full ratio. **Soft**: the compression starts gradually. It starts 6 dB below the threshold and reaches the full ratio 6 dB above it. At the threshold, a soft knee with 4:1 already gives 1.1 dB of gain reduction. |
+| **Attack** | **Quick (0.5 ms)** (default), **Slow (40 ms)** | How fast the gain goes down when the level goes up. With **Slow**, the start of a sound (for example the snap of a drum) goes through before the gain goes down. |
+| **Release** | **Quick (15 ms)** (default), **Slow (300 ms)** | How fast the gain comes back when the level goes down. |
+| **Polyphony link** | **Auto (link 2ch stereo)** (default), **Independent (per channel)**, **Stereo pairs (1-2, 3-4...)**, **All channels linked** | Which channels share the same gain reduction. See [Polyphony](#polyphony-and-sidechain). |
+| **Sidechain HPF (80 Hz)** | On or off (default: off) | A high-pass filter at 80 Hz, only in the detector. The detector hears less of the low frequencies, so a bass note makes less gain reduction. The audio that you hear is not filtered. It works with `SC OFF` and with `SC ON`. |
+| **Output limit** | **Soft (±10 V)** (default), **Off** | **Soft**: a soft limiter acts on the signal at `OUT`, after `MIX`. Up to ±8 V, the signal does not change. Above ±8 V, the signal bends smoothly and never goes above ±10 V. **Off**: Squish does not limit `OUT`, so a high `MAKEUP` can give more than ±10 V. The limiter does not act in bypass. |
+
+The menu also has **Panel theme** and **Display color**. See [Common features](#common-features).
+
+### Polyphony and sidechain
+
+`IN` sets the number of channels (1 to 16). `OUT` has the same number. Each channel has its own detector and its own gain reduction, and each channel has its own bar on the meter. `THRESH`, `MAKEUP`, `MIX`, and the menu settings are the same for all channels.
+
+The **Polyphony link** item sets which channels share the gain reduction. Squish averages the power of the linked channels before it measures the level. Thus a wide stereo signal is not compressed more than a centered signal, and the stereo image does not move.
+
+| Setting | Which channels are linked |
+|---|---|
+| **Auto (link 2ch stereo)** | With exactly 2 channels, channel 1 and channel 2 are linked. With 1 channel or 3 to 16 channels, no channels are linked. |
+| **Independent (per channel)** | No channels are linked. |
+| **Stereo pairs (1-2, 3-4...)** | Channels 1 and 2 are linked, channels 3 and 4 are linked, and so on. With an odd number of channels, the last channel is alone. |
+| **All channels linked** | All channels share one gain reduction. |
+
+With a mono signal, **Polyphony link** has no effect.
+
+`SC` with `SC ON`:
+
+| `SC` cable | Result |
+|---|---|
+| Mono | The same sidechain signal goes to the detector of every channel at `IN`. |
+| Polyphonic | Channel 1 of `SC` goes to channel 1 of `IN`, channel 2 to channel 2, and so on. A channel of `IN` that has no matching channel of `SC` hears 0 V, so it is not compressed. |
+| No cable | The detector listens to `IN`. |
+
+The linking and the **Sidechain HPF (80 Hz)** setting also work on the sidechain signal.
+
+### Example: a kick drum controls a pad
+
+1. Connect the pad to `IN` and connect `OUT` to your mixer.
+2. Connect the kick drum to `SC`.
+3. Click `SC OFF` to select `SC ON`.
+4. Turn `THRESH` down until the display shows gain reduction at each kick.
+5. Select **Ratio** → **Limiter (inf:1)** for a deep duck, and **Release** → **Quick (15 ms)** or **Slow (300 ms)** for the speed of the return.
+6. Turn on **Sidechain HPF (80 Hz)** if the low sound of the kick makes the pad pump too much.
+
+The kick does not go to `OUT`. Only the pad goes to `OUT`. If you want the kick in the mix, connect it to your mixer as well.
+
+### Notes
+
+- 0 dB is 10 V. A steady voltage (DC) of 5 V gives a level of −6 dB. A sine wave with a 5 V peak gives a lower level (approximately −9 dB), because Squish measures an average level, not the peak.
+- `MAKEUP` comes before `MIX`. At `MIX` 0 %, `OUT` is the same as the clean signal, even with `MAKEUP` at 24 dB. (With **Output limit** → **Soft (±10 V)**, a clean signal above 8 V also bends.)
+- When you bypass the module with the Rack menu (not with the switch on the panel), `IN` goes directly to `OUT`. This change is immediate, so it can make a click.
+- With `BYPASS` selected, the detector keeps running. The bars of the meter still move, but they are dim.
+- With **Output limit** → **Soft (±10 V)** (default), `OUT` never goes above ±10 V. The limiter is linear up to ±8 V. With **Output limit** → **Off**, Squish does not limit `OUT`, and a high `MAKEUP` can give a voltage above ±10 V.
+
+### What the patch saves
+
+Rack saves `THRESH`, `MAKEUP`, `MIX`, `SC OFF` / `SC ON`, and `ACTIVE` / `BYPASS` with the patch. Rack also saves **Ratio**, **Knee**, **Attack**, **Release**, **Polyphony link**, **Sidechain HPF (80 Hz)**, **Output limit**, **Panel theme**, and **Display color**. Initialize sets these menu settings back to their defaults. A patch from an older version that does not have a setting uses the default for that setting.
+
+Rack's Randomize changes `THRESH`, `MAKEUP`, and `MIX`. It does not change the two switches.
+
+### Problems and solutions
+
+| Problem | Cause and solution |
+|---|---|
+| The sound does not change. | The switch shows `BYPASS`, or `THRESH` is above the level of the signal. Click the switch to select `ACTIVE`. Turn `THRESH` down until the display shows gain reduction. |
+| The sound gets quieter. | This is normal for a compressor. Turn `MAKEUP` up. |
+| `SC ON` does nothing. | No cable is connected to `SC`. The switch shows `NO SC`, and the detector listens to `IN`. Connect a cable. |
+| Some channels are not compressed with `SC ON`. | `SC` is polyphonic and has fewer channels than `IN`. Use a mono `SC` signal, or send enough channels. |
+| The level dot is not on the display. | The level is below approximately −41.5 dB, no cable is connected to `IN`, or the switch shows `BYPASS`. |
+| The compression is too strong or the sound pumps. | Select **Ratio** → **4:1**, **Knee** → **Soft (12 dB)**, **Release** → **Slow (300 ms)**, or turn on **Sidechain HPF (80 Hz)**. Turn `MIX` down for a parallel mix. |
+| The start of a drum sound is too soft. | Select **Attack** → **Slow (40 ms)**. |
+| The stereo image moves when a loud sound is on one side only. | The two channels are not linked. Select **Polyphony link** → **Stereo pairs (1-2, 3-4...)** or **All channels linked**. |
+| The output is too loud. | `MAKEUP` is too high, or the sound at `MIX` 100 % is louder than the clean sound. Turn `MAKEUP` down. With **Output limit** → **Soft (±10 V)**, `OUT` stays below ±10 V, but a loud signal can sound bent. |
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -2051,9 +2408,13 @@ You need the [VCV Rack 2 SDK](https://vcvrack.com/manual/Building#Building-Rack-
 | `make dist` | Makes the `.vcvplugin` file in the folder `dist`. |
 | `make test` | Tests of the engines (no Rack code). |
 | `make test-rack` | Tests of the Rack modules. |
+| `make test-menus` | Checks the RackMCP menu controls of every module. |
+| `make score-tool` | Makes the command line tool for Songz score files (`build/score`). See the [Songz manual](docs/SONGZ.md#the-score-tool). |
 | `tools/screenshots.sh` | Makes the pictures of this manual again, each module with its default settings. It needs VCV Rack 2 and Python 3 with Pillow. It does not change your Rack folder. |
 
 The panels are drawn in code. The SVG files in `res` are only grey rectangles. The shared panel parts (jacks, output plates, text switches, modulation marks, screws) are in `src/EpUi.hpp`.
+
+Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David Reid (`vendor/dr_wav.h`, public domain or MIT-0).
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -2061,7 +2422,21 @@ The panels are drawn in code. The SVG files in `res` are only grey rectangles. T
 
 ## Versions
 
-The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. Release 0.85 uses plugin version 2.0.85.
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.85 is plugin version 2.0.85, and release 0.9 is plugin version 2.0.90. Rack compares each part as a number, so 2.0.9 would be older than 2.0.85.
+
+### 0.9 (plugin version 2.0.90)
+
+- New module: **[Songz](docs/SONGZ.md)** plays the arrangement of a song from a text file. It can use its own clock, makes melodic parts from one theme, and selects the slots of Hosking Snap. It is made for AI agents that write songs through RackMCP.
+- New module: **[Spool](#spool)**, a sampler for WAV and AIFF files, with folder browsing, a waveform display, pitch, trim, reverse, loop, and velocity for up to 16 voices.
+- New module: **[Fourier 2](docs/FOURIER2_MANUAL.md)**, an additive voice with struck notes, 16 bands that you draw, three partial spacing models, polyphonic control, and repeatable drift.
+- New module: **[Ripple 2](docs/RIPPLE2_MANUAL.md)**, a voice with four formants, a continuous vowel control, burst masks, soft starts, and external wave inputs.
+- Fourier 2 and Ripple 2 have a spectrum view in the right-click menu. Existing patches continue to use Fourier and Ripple.
+- **Growl** has a punch compressor after the curve: the new `COMP` knob. The tone compensation switch now shows `EQ ON` / `EQ OFF` (was `COMP ON` / `COMP OFF`).
+- **Hosking Snap**: the `SLOT`, `NEXT`, and `RST` inputs work only in `PLAY`.
+- **Squish** has a soft limit on `OUT`: the output is linear up to ±8 V and stays below ±10 V. The new menu item **Output limit** can turn it off.
+- **Hosking** does not save the position in the loop. A loaded patch starts at step 1, the same as after a reset.
+- RackMCP can change the settings of the right-click menus on all modules. See the [menu control guide](docs/MCP_MENUS.md). The panel layout, the parameter numbers, and the saved settings of existing patches do not change.
+- The manual has a full section for **Squish**, and the manuals of Fourier 2 and Ripple 2 are complete.
 
 ### 0.85 (plugin version 2.0.85)
 

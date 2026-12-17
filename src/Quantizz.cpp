@@ -44,7 +44,7 @@ struct Quantizz : QuantizzScaleModule {
 	std::atomic<bool> converting{false};
 
 	Quantizz() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		ParamQuantity* root = configParam<QuantizzHostRootQuantity>(ROOT_PARAM, 0.f, 11.f, 0.f, "Root");
 		root->snapEnabled = true;
 		root->description = "With a Quantizz Convert to the right, this is the root of the original scale.";
@@ -175,7 +175,7 @@ struct QuantizzDisplay : QuantizzScaleDisplay {
 	}
 };
 
-struct QuantizzWidget : ModuleWidget {
+struct QuantizzWidget : EpModuleWidget {
 	QuantizzWidget(Quantizz* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Quantizz.svg")));

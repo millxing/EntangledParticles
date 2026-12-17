@@ -128,7 +128,7 @@ struct Ripple : EpDisplayModule {
 		for (auto& value : readout) value.store(0.f);
 		for (auto& element : burst)
 			for (auto& value : element) value.store(0.f);
-		config(PARAMS, INPUTS, OUTPUTS, 0);
+		configWithMenus(PARAMS, INPUTS, OUTPUTS, 0);
 		configParam(PITCH, -12, 12, 0, "Pitch", " semitones");
 		configSwitch(OCTAVE, 0, 7, 4, "Octave", {"Lo", "64 ft", "32 ft", "16 ft", "8 ft", "4 ft", "2 ft", "1 ft"});
 		configParam(PITCH_FM, 0, 1, 0, "Pitch FM depth", "%", 0, 100);
@@ -535,7 +535,7 @@ struct RippleModKnob : RoundBlackKnob {
 	}
 };
 
-struct RippleWidget : ModuleWidget {
+struct RippleWidget : EpModuleWidget {
 	RippleWidget(Ripple* m) {
 		using S = Ripple;
 		setModule(m);

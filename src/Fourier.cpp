@@ -114,7 +114,10 @@ struct Fourier : EpDisplayModule {
 	};
 
 	Fourier() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		menuChoice("Unison voices (when CHORD has no cable)", voiceMode, {"1", "3", "5"});
+		menuChoice("FUND output", fundSquare, {"Sine", "Square"});
+		menuCommand("Resync phases", {"Resync"}, [this](ModuleWidget*, int) { resyncRequest = true; });
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int i = 0; i < PARAMS_LEN; ++i)
 			modulated[i] = false;
 
@@ -529,7 +532,7 @@ struct FourierDisplay : TransparentWidget {
 	}
 };
 
-struct FourierWidget : ModuleWidget {
+struct FourierWidget : EpModuleWidget {
 	FourierWidget(Fourier* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Fourier.svg")));

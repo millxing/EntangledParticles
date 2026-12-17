@@ -1,9 +1,13 @@
 #pragma once
-#include "plugin.hpp"
+#include "EpMenu.hpp"
 #include <atomic>
 
-struct EpPanelModule : Module {
+struct EpPanelModule : EpMenuModule {
 	std::atomic<bool> darkPanel{true};
+
+	void commonMenuSettings() override {
+		menuChoice("Panel theme", darkPanel, {"Light", "Dark"});
+	}
 
 	json_t* dataToJson() override {
 		return json_pack("{s:b}", "darkPanel", int(darkPanel.load()));
@@ -16,7 +20,7 @@ struct EpPanelModule : Module {
 	void fromJson(json_t* root) override {
 		if (!json_is_object(json_object_get(root, "data")))
 			darkPanel = false;
-		Module::fromJson(root);
+		EpMenuModule::fromJson(root);
 	}
 
 	void addPanelThemeMenu(Menu* menu) {

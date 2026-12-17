@@ -55,7 +55,7 @@ struct Nob : EpDisplayModule {
 	// and does not move the knob).
 	int knobRange = -1;
 	// Channels at OUT (1 = mono). Saved with the patch.
-	std::atomic<int> channels;
+	std::atomic<int> channels{1};
 	// For the display: the output voltage.
 	std::atomic<float> shownVolts;
 
@@ -79,7 +79,8 @@ struct Nob : EpDisplayModule {
 	};
 
 	Nob() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		menuNumber("Polyphony channels", channels, 1, NOB_MAX_CHANNELS);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		std::vector<std::string> names(NOB_RANGE_NAMES, NOB_RANGE_NAMES + NOB_RANGES);
 		configSwitch(RANGE_PARAM, 0.f, NOB_RANGES - 1, 0.f, "Range", names);
 		getParamQuantity(RANGE_PARAM)->description = "When the range changes, the knob goes back to 0 V.";
@@ -88,7 +89,6 @@ struct Nob : EpDisplayModule {
 		configParam<NobKnobQuantity>(KNOB_PARAM, 0.f, 1.f, 0.f, "Voltage", " V");
 		configOutput(OUT_OUTPUT, "Voltage");
 		shownVolts = 0.f;
-		channels = 1;
 	}
 
 	void onReset() override {
@@ -226,7 +226,7 @@ struct NobRangeSwitch : EpTextSwitch {
 	}
 };
 
-struct NobWidget : ModuleWidget {
+struct NobWidget : EpModuleWidget {
 	NobWidget(Nob* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Nob.svg")));

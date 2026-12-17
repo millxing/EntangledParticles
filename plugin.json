@@ -1,7 +1,7 @@
 {
   "slug": "EntangledParticles",
   "name": "EntangledParticles",
-  "version": "2.0.85",
+  "version": "2.0.90",
   "license": "MIT",
   "brand": "Entangled Particles",
   "author": "Spunoza",
@@ -55,6 +55,17 @@
       ]
     },
     {
+      "slug": "Score",
+      "name": "Songz",
+      "description": "Plays the arrangement of a song from a text file: sections, drum patterns with velocity, written notes, voltage ramps, gates for each voice and one-time triggers on 48 outputs. It works with a clock module or with its own clock, makes melodic parts from one theme, and gives the slot voltage for Hosking Snap. Made for AI agents that write songs through RackMCP.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/SONGZ.md",
+      "tags": [
+        "Sequencer",
+        "Clock modulator",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "SplineLab",
       "name": "SplineLab",
       "description": "Curve instrument. Draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
@@ -76,6 +87,17 @@
       "tags": [
         "Envelope generator",
         "VCA",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Spool",
+      "name": "Spool",
+      "description": "Stereo WAV and AIFF sampler with nested folders, waveform display, pitch, trim, reverse, looping and polyphonic triggers. RackMCP can load a folder or file by path and select by name or number.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#spool",
+      "tags": [
+        "Sampler",
+        "Drums",
         "Polyphonic"
       ]
     },
@@ -133,6 +155,17 @@
       ]
     },
     {
+      "slug": "Fourier2",
+      "name": "Fourier 2",
+      "description": "Polyphonic additive voice with struck partials, string, bar and skin spacing, 16 drawable bands, polyphonic band CV and seeded drift.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/FOURIER2_MANUAL.md",
+      "tags": [
+        "VCO",
+        "Digital",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Ripple",
       "name": "Ripple",
       "description": "16-voice polyphonic formant oscillator. Two formants, each with its own frequency, ring time, chirp, wave, and pitch tracking. Inspired by the XAOC Devices Sofia.",
@@ -144,9 +177,20 @@
       ]
     },
     {
+      "slug": "Ripple2",
+      "name": "Ripple 2",
+      "description": "Four-formant voice with continuous vowel morphing, burst masking, independent rise times and external carriers.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/RIPPLE2_MANUAL.md",
+      "tags": [
+        "VCO",
+        "Digital",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Growl",
       "name": "Growl",
-      "description": "Distortion with twelve waveshaper curves. Drive, a tone tilt before the shaper, amount, bias, and dry/wet, each with a CV input. Inspired by the Ableton Roar.",
+      "description": "Distortion with twelve waveshaper curves. Drive, a tone tilt before the shaper, amount, bias, and dry/wet, each with a CV input, and a punch compressor after the shaper. Inspired by the Ableton Roar.",
       "manualUrl": "https://github.com/millxing/EntangledParticles#growl",
       "tags": [
         "Distortion",

@@ -452,8 +452,36 @@ struct Spin : EpDisplayModule {
 	int controlCounter = 0;
 	float ledTimer = 0.f;
 
+	int nameChars[spin::NAME_LENGTH];
+	void configureMenus();
+
+	void chooseImage() {
+		// The name of a filter must not contain a comma or a colon: osdialog stops Rack if it does.
+		std::string folder = faceImage.empty() ? asset::user("") : system::getDirectory(faceImage);
+		osdialog_filters* filters = osdialog_filters_parse("PNG or JPEG image:png,jpg,jpeg");
+		char* path = osdialog_file(OSDIALOG_OPEN, folder.c_str(), nullptr, filters);
+		osdialog_filters_free(filters);
+		if (path) {
+			faceImage = path;
+			face = spin::FACE_IMAGE;
+			std::free(path);
+		}
+	}
+
+	void copyKnob(int knob, bool rowOnly) {
+		for (int i = 0; i < spin::KNOBS; ++i) {
+			if (i == knob || (rowOnly && i / 4 != knob / 4)) continue;
+			spin::KnobSettings copy = knobs[knob];
+			copy.setName(knobs[i].name);
+			knobs[i] = copy;
+			setRange(i, copy.range);
+		}
+	}
+
 	Spin() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		for (auto& c : nameChars) c = ' ';
+		configureMenus();
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			configParam<KnobQuantity>(KNOB_PARAM + i, 0.f, 1.f, 0.f, string::f("Knob %d", i + 1), " V");
 			configOutput(CV_OUTPUT + i, string::f("Knob %d CV", i + 1));
@@ -505,6 +533,7 @@ struct Spin : EpDisplayModule {
 	void onAdd(const AddEvent& e) override {
 		Module::onAdd(e);
 		join();
+		refreshMenus();
 	}
 
 	void onRemove(const RemoveEvent& e) override {
@@ -569,6 +598,7 @@ struct Spin : EpDisplayModule {
 
 	using EpDisplayModule::onReset;
 	void onReset(const ResetEvent& e) override {
+		for (auto& c : nameChars) c = ' ';
 		resetSettings();
 		EpDisplayModule::onReset(e);
 	}
@@ -709,6 +739,7 @@ struct Spin : EpDisplayModule {
 
 	void dataFromJson(json_t* root) override {
 		EpDisplayModule::dataFromJson(root);
+		for (auto& c : nameChars) c = ' ';
 		loaded = true;
 		json_t* j = json_object_get(root, "bank");
 		if (j) {
@@ -1101,6 +1132,92 @@ static std::vector<std::string> spinRangeNames() {
 	return list;
 }
 
+// Share the order of the on-screen swatches. The four default bank colours
+// are also selectable. Leave unrecognised colours from older patches intact.
+static const std::vector<spin::Rgb>& spinPalette() {
+	static const auto colors = []() {
+		std::vector<spin::Rgb> result;
+		for (int r = 0; r < SpinSwatches::ROWS; ++r)
+			for (int c = 0; c < SpinSwatches::COLUMNS; ++c)
+				result.push_back(SpinSwatches::colourAt(r, c));
+		for (auto c : spin::BANK_COLOURS) result.push_back(c);
+		return result;
+	}();
+	return colors;
+}
+
+void Spin::configureMenus() {
+	menuToggle("Use the Twister", spinHub.enabled);
+	menuCommand("Send all settings to the Twister again", {"Send"},
+		[](ModuleWidget*, int) { spinHub.resend = true; });
+	menuSetting("Bank", 0, spin::BANKS, [this]() { return (joined ? bank : wantedBank) + 1; },
+		[this](int v) { if (v) setBank(v - 1); }, {"None", "1", "2", "3", "4"});
+	menuChoice("Knob resolution", resolution, spinNames(spin::RESOLUTION_NAMES, spin::RESOLUTION_COUNT));
+	menuToggle("Fast turn gives larger steps", speedSensitive);
+	menuChoice("Smoothing of the CV outputs", smoothing, spinNames(spin::SMOOTHING_NAMES, spin::SMOOTHING_COUNT));
+	menuToggle("Knob numbers in the knobs", knobNumbers);
+	Labels faces;
+	for (auto& f : spin::FACES) faces.emplace_back(f.name);
+	faces.push_back("Current image");
+	menuSetting("Face colour", 0, spin::FACE_IMAGE, [this]() { return face; },
+		[this](int v) { if (v != spin::FACE_IMAGE || !faceImage.empty()) face = v; }, faces);
+	menuEdit("Open image file chooser", {"Choose file"}, [this](int) { chooseImage(); });
+	menuChoice("Image brightness", imageLevel, spinNames(spin::IMAGE_LEVEL_NAMES, spin::IMAGE_LEVEL_COUNT));
+
+	auto styles = spinNames(spin::STYLE_NAMES, spin::STYLE_COUNT);
+	auto ranges = spinRangeNames();
+	auto actions = spinNames(spin::ACTION_NAMES, spin::ACTION_COUNT);
+	Labels numbers;
+	Labels colors = {"Custom"};
+	for (auto c : spinPalette())
+		colors.push_back(string::f("#%02X%02X%02X", c.r * 255 / 127, c.g * 255 / 127, c.b * 255 / 127));
+	for (int i = 0; i < spin::KNOBS; ++i) {
+		std::string prefix = string::f("Knob %d ", i + 1);
+		numbers.push_back(std::to_string(i + 1));
+		menuChoice(prefix + "ring style", knobs[i].style, styles);
+		menuSetting(prefix + "range", 0, spin::RANGE_COUNT - 1, [this, i]() { return knobs[i].range; },
+			[this, i](int v) { setRange(i, v); }, ranges);
+		menuChoice(prefix + "push action", knobs[i].action, actions);
+		for (int push = 0; push < 2; ++push) {
+			auto& rgb = push ? knobs[i].pushColour : knobs[i].colour;
+			menuSetting(prefix + (push ? "colour while pushed" : "colour"), 0, int(spinPalette().size()),
+				[&rgb]() {
+					int j = 0;
+					for (auto c : spinPalette()) {
+						++j;
+						if (spin::sameColour(c, rgb)) return j;
+					}
+					return 0;
+				}, [&rgb](int v) { if (v) rgb = spinPalette()[v - 1]; }, colors);
+		}
+	}
+	menuEdit("All knobs ring style", styles, [this](int v) {
+		for (auto& k : knobs) k.style = v - 1;
+	});
+	menuEdit("All knobs range", ranges, [this](int v) {
+		for (int i = 0; i < spin::KNOBS; ++i) setRange(i, v - 1);
+	});
+	menuEdit("All knobs push action", actions, [this](int v) {
+		for (auto& k : knobs) k.action = v - 1;
+	});
+	menuEdit("Copy knob settings to row", numbers, [this](int v) { copyKnob(v - 1, true); });
+	menuEdit("Copy knob settings to all", numbers, [this](int v) { copyKnob(v - 1, false); });
+
+	// Rack parameters are numbers. Stage up to eight printable ASCII characters
+	// and apply them to a specific knob in the same transaction.
+	for (int i = 0; i < spin::NAME_LENGTH; ++i)
+		menuNumber(string::f("Name character %d (ASCII)", i + 1), nameChars[i], 32, 126);
+	menuEdit("Rename knob", numbers, [this](int v) {
+		std::string name;
+		for (auto& c : nameChars) {
+			name += char(c);
+			c = ' ';
+		}
+		while (!name.empty() && name.back() == ' ') name.pop_back();
+		knobs[v - 1].setName(string::uppercase(name).c_str());
+	});
+}
+
 void SpinKnob::appendContextMenu(ui::Menu* menu) {
 	Spin* m = dynamic_cast<Spin*>(module);
 	if (!m)
@@ -1138,21 +1255,9 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 		[=]() { return (size_t) m->knobs[knob].action; },
 		[=](size_t value) { m->knobs[knob].action = (int) value; }));
 
-	// Copies all settings but the name.
-	auto copyTo = [=](int first, int last) {
-		for (int i = first; i <= last; ++i) {
-			if (i == knob)
-				continue;
-			spin::KnobSettings copy = m->knobs[knob];
-			copy.setName(m->knobs[i].name);
-			m->knobs[i] = copy;
-			m->setRange(i, copy.range);
-		}
-	};
 	menu->addChild(createSubmenuItem("Copy the settings of this knob to", "", [=](ui::Menu* sub) {
-		int row = knob / 4;
-		sub->addChild(createMenuItem("The knobs of this row", "", [=]() { copyTo(4 * row, 4 * row + 3); }));
-		sub->addChild(createMenuItem("All knobs of this module", "", [=]() { copyTo(0, spin::KNOBS - 1); }));
+		sub->addChild(createMenuItem("The knobs of this row", "", [=]() { m->copyKnob(knob, true); }));
+		sub->addChild(createMenuItem("All knobs of this module", "", [=]() { m->copyKnob(knob, false); }));
 	}));
 }
 
@@ -1312,7 +1417,7 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 	}
 };
 
-struct SpinWidget : ModuleWidget {
+struct SpinWidget : EpModuleWidget {
 	SpinWidget(Spin* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Spin.svg")));
@@ -1349,7 +1454,7 @@ struct SpinWidget : ModuleWidget {
 		if (module)
 			spinHub.uiStep();
 #endif
-		ModuleWidget::step();
+		EpModuleWidget::step();
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
@@ -1393,16 +1498,7 @@ struct SpinWidget : ModuleWidget {
 			sub->addChild(createCheckMenuItem("Image file...", "",
 				[=]() { return m->face == spin::FACE_IMAGE; },
 				[=]() {
-					// The name of a filter must not contain a comma or a colon: osdialog stops Rack if it does.
-					std::string folder = m->faceImage.empty() ? asset::user("") : system::getDirectory(m->faceImage);
-					osdialog_filters* filters = osdialog_filters_parse("PNG or JPEG image:png,jpg,jpeg");
-					char* path = osdialog_file(OSDIALOG_OPEN, folder.c_str(), nullptr, filters);
-					osdialog_filters_free(filters);
-					if (path) {
-						m->faceImage = path;
-						m->face = spin::FACE_IMAGE;
-						std::free(path);
-					}
+					m->chooseImage();
 				}));
 			sub->addChild(createIndexSubmenuItem("Image brightness", spinNames(spin::IMAGE_LEVEL_NAMES, spin::IMAGE_LEVEL_COUNT),
 				[=]() { return (size_t) m->imageLevel; },

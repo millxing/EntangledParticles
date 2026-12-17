@@ -414,6 +414,11 @@ static void testSaveAndLoad() {
 	for (int i = 0; i < 6; ++i)
 		h.clock();
 	json_t* saved = h.m.dataToJson();
+	// The position in the loop is not saved, so the patch data does not change while the clock runs.
+	h.clock();
+	json_t* later = h.m.dataToJson();
+	CHECK(json_equal(saved, later));
+	json_decref(later);
 	Hosking restored;
 	restored.dataFromJson(saved);
 	json_decref(saved);
@@ -425,7 +430,9 @@ static void testSaveAndLoad() {
 	CHECK(restored.voiceCount[3] == 8);
 	CHECK(restored.engine.voiceCounts[1] == 5);
 	CHECK(restored.selectedTrack == 2);
-	CHECK(restored.engine.positions[0] == 5);
+	// A loaded patch starts before step 1, the same as after a reset.
+	CHECK(restored.engine.clockCount() == 0);
+	CHECK(restored.engine.positions[0] == -1);
 	CHECK(restored.engine.global.scaleIndex == 8);
 }
 
@@ -1053,6 +1060,37 @@ static void testSnapSlotSelect() {
 	h.saveTo(3);
 	h.saveTo(6);
 	CHECK(h.snap.selected == 6);
+	// In LIVE, the RST, NEXT, and SLOT inputs have no effect: the selected slot stays.
+	h.pulse(HoskingSnap::RESET_INPUT);
+	h.tick(100);
+	CHECK(h.snap.selected == 6);
+	h.pulse(HoskingSnap::NEXT_INPUT);
+	CHECK(h.snap.selected == 6);
+	h.slotVolts(1.f);
+	h.tick(4);
+	CHECK(h.snap.shownSlot == 6);
+	CHECK(!h.snap.byVoltage);
+	// A pulse that started in LIVE does not count when PLAY comes on.
+	h.snap.inputs[HoskingSnap::NEXT_INPUT].setVoltage(10.f);
+	h.tick(4);
+	h.play(true);
+	h.tick(4);
+	CHECK(h.snap.selected == 6);
+	h.snap.inputs[HoskingSnap::NEXT_INPUT].setVoltage(0.f);
+	// In PLAY, the voltage selects the slot in use.
+	CHECK(h.snap.shownSlot == 1);
+	CHECK(h.snap.byVoltage);
+	h.snap.inputs[HoskingSnap::SLOT_INPUT].channels = 0;
+	h.tick(4);
+	// The slot buttons work in LIVE and in PLAY.
+	h.play(false);
+	h.press(HoskingSnap::SLOT_PARAM + 3);
+	CHECK(h.snap.selected == 3);
+	h.press(HoskingSnap::SLOT_PARAM + 6);
+	h.play(true);
+	h.tick(4);
+
+	// The checks below are in PLAY.
 	// RST goes to the first slot with data. NEXT goes to the next slot with data, and round again.
 	h.pulse(HoskingSnap::RESET_INPUT);
 	h.tick(100);
@@ -1083,6 +1121,7 @@ static void testSnapSlotSelect() {
 	h.snap.skipEmpty = true;
 	// With no data in a slot, NEXT stays where it is.
 	SnapHarness empty;
+	empty.play(true);
 	empty.tick(4);
 	empty.press(HoskingSnap::SLOT_PARAM + 2);
 	CHECK(empty.snap.selected == 2);
@@ -1150,8 +1189,7 @@ static void testSnapSlotSelect() {
 	h.slotVolts(3.1f);
 	h.tick(4);
 	CHECK(h.snap.shownSlot == 1);
-	// In PLAY, Hosking plays the slot that the voltage selects.
-	h.play(true);
+	// Hosking plays the slot that the voltage selects.
 	h.slotVolts(4.f);
 	h.tick(64);
 	CHECK(h.snap.shownSlot == 3);
@@ -1171,7 +1209,6 @@ static void testSnapSlotSelect() {
 	h.slotVolts(9.f);
 	h.tick(64);
 	CHECK(h.m.slotInUse == 6);
-	h.play(false);
 	// A save from the input also goes to the selected slot. It makes no undo step (a clock can send many).
 	h.press(HoskingSnap::SLOT_PARAM + 0);
 	h.snap.undoPending = false;

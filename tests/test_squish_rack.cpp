@@ -61,6 +61,7 @@ int main() {
 		CHECK(h.m.releaseId.load() == squish::RELEASE_QUICK);
 		CHECK(h.m.linkId.load() == squish::LINK_AUTO);
 		CHECK(!h.m.scHpf.load());
+		CHECK(h.m.outputLimitId.load() == squish::OUTPUT_LIMIT_SOFT);
 
 		h.tick(0, nullptr);
 		CHECK(h.m.detectedChannels.load() == 0);
@@ -129,6 +130,7 @@ int main() {
 		h.m.releaseId = squish::RELEASE_SLOW;
 		h.m.linkId = squish::LINK_STEREO_PAIRS;
 		h.m.scHpf = true;
+		h.m.outputLimitId = squish::OUTPUT_LIMIT_OFF;
 
 		json_t* saved = h.m.dataToJson();
 		CHECK(saved != nullptr);
@@ -142,6 +144,7 @@ int main() {
 		CHECK(h2.m.releaseId.load() == squish::RELEASE_SLOW);
 		CHECK(h2.m.linkId.load() == squish::LINK_STEREO_PAIRS);
 		CHECK(h2.m.scHpf.load());
+		CHECK(h2.m.outputLimitId.load() == squish::OUTPUT_LIMIT_OFF);
 
 		h2.m.onReset();
 		CHECK(h2.m.ratioId.load() == squish::RATIO_4);
@@ -150,6 +153,56 @@ int main() {
 		CHECK(h2.m.releaseId.load() == squish::RELEASE_QUICK);
 		CHECK(h2.m.linkId.load() == squish::LINK_AUTO);
 		CHECK(!h2.m.scHpf.load());
+		CHECK(h2.m.outputLimitId.load() == squish::OUTPUT_LIMIT_SOFT);
+
+		// A patch without the key loads the default (Soft).
+		Harness h3;
+		h3.m.outputLimitId = squish::OUTPUT_LIMIT_OFF;
+		json_t* old = h3.m.dataToJson();
+		json_object_del(old, "outputLimit");
+		h3.m.dataFromJson(old);
+		json_decref(old);
+		CHECK(h3.m.outputLimitId.load() == squish::OUTPUT_LIMIT_SOFT);
+
+		// The hidden menu parameter is the last one and follows the field.
+		int last = int(h3.m.paramQuantities.size()) - 1;
+		CHECK(h3.m.paramQuantities[last]->name == "Menu: Output limit");
+		CHECK(h3.m.paramQuantities[last - 1]->name == "Menu: Display color");
+		CHECK(h3.m.paramQuantities[last]->getMaxValue() == 1.f);
+		CHECK(h3.m.params[last].getValue() == 0.f);
+		h3.m.params[last].setValue(1.f);
+		h3.m.syncMenuSettings();
+		CHECK(h3.m.outputLimitId.load() == squish::OUTPUT_LIMIT_OFF);
+	}
+
+	// 5b. Output limit: +24 dB makeup and a hot input; Soft stays within 10 V, Off does not; bypass is exact.
+	{
+		for (int mode = 0; mode < 3; ++mode) {
+			Harness h;
+			h.m.params[Squish::THRESH_PARAM].setValue(0.f);
+			h.m.params[Squish::MAKEUP_PARAM].setValue(24.f);
+			h.m.outputLimitId = mode == 1 ? squish::OUTPUT_LIMIT_OFF : squish::OUTPUT_LIMIT_SOFT;
+			h.m.params[Squish::BYPASS_PARAM].setValue(mode == 2 ? 1.f : 0.f);
+			float peak = 0.f;
+			float peak1 = 0.f;
+			bool exact = true;
+			for (int i = 0; i < 9600; ++i) {
+				float in[2] = {9.f * std::sin(6.2831853f * 100.f * i / 48000.f), 10.f};
+				h.tick(2, in);
+				float o0 = h.m.outputs[Squish::OUT_OUTPUT].getVoltage(0);
+				float o1 = h.m.outputs[Squish::OUT_OUTPUT].getVoltage(1);
+				peak = std::max(peak, std::fabs(o0));
+				peak1 = std::max(peak1, std::fabs(o1));
+				if (i > 2400 && (o0 != in[0] || o1 != in[1]))
+					exact = false;
+			}
+			if (mode == 0)
+				CHECK(peak <= 10.f && peak1 <= 10.f && peak > 8.f);
+			if (mode == 1)
+				CHECK(peak > 10.f && peak1 > 10.f);
+			if (mode == 2)
+				CHECK(exact);
+		}
 	}
 
 	// 6. Verify Rack tags used in plugin.json exist in Rack SDK.

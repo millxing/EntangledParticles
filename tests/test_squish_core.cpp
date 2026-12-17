@@ -18,6 +18,7 @@ static bool closeTo(float a, float b, float eps = 1e-3f) {
 }
 
 static const float RATE = 48000.f;
+static const float TWO_PI_TEST = 6.28318530718f;
 
 int main() {
 	// 1. Static gain reduction curves: hard knee and C1-continuous soft knee.
@@ -279,6 +280,71 @@ int main() {
 		CHECK(std::isfinite(out));
 		eng.reset();
 		CHECK(closeTo(eng.grDb[0], 0.f));
+	}
+
+	// 10. Output soft limit: identity to 8 V, tanh bend, never above 10 V.
+	{
+		for (float x = -8.f; x <= 8.f; x += 0.01f)
+			CHECK(squish::softLimitVolts(x) == x);
+		CHECK(squish::softLimitVolts(8.f) == 8.f);
+		CHECK(squish::softLimitVolts(-8.f) == -8.f);
+		CHECK(squish::softLimitVolts(0.f) == 0.f);
+		bool bounded = true, odd = true, monotonic = true, below = true;
+		float prev = squish::softLimitVolts(-1000.f);
+		for (float x = -1000.f; x <= 1000.f; x += 0.05f) {
+			float y = squish::softLimitVolts(x);
+			if (!(std::fabs(y) <= 10.f))
+				bounded = false;
+			if (squish::softLimitVolts(-x) != -y)
+				odd = false;
+			if (y < prev)
+				monotonic = false;
+			if (std::fabs(x) <= 20.f && std::fabs(x) > 8.f && !(std::fabs(y) < 10.f))
+				below = false;
+			prev = y;
+		}
+		CHECK(bounded);
+		CHECK(odd);
+		CHECK(monotonic);
+		CHECK(below);
+		CHECK(std::fabs(squish::softLimitVolts(1e30f)) <= 10.f);
+		CHECK(std::fabs(squish::softLimitVolts(-1e30f)) <= 10.f);
+		// Continuous at 8 V (no step, no slope kink: slope is 1 on both sides).
+		float eps = 1e-3f;
+		CHECK(closeTo(squish::softLimitVolts(8.f + eps), 8.f + eps, 1e-5f));
+		CHECK(closeTo(squish::softLimitVolts(8.f - eps), 8.f - eps, 1e-6f));
+		CHECK(squish::softLimitVolts(8.01f) > 8.f);
+		CHECK(squish::softLimitVolts(9.f) < 9.f);
+		// Same value as the Growl curve in volts: 8 + 2 * tanh((x - 8) / 2).
+		CHECK(closeTo(squish::softLimitVolts(12.f), 8.f + 2.f * std::tanh(2.f), 1e-5f));
+		CHECK(closeTo(squish::softLimitVolts(-12.f), -(8.f + 2.f * std::tanh(2.f)), 1e-5f));
+
+		// Engine: +24 dB makeup on a hot input stays within 10 V (Soft), exceeds it (Off), bypass is exact.
+		for (int mode = 0; mode < 3; ++mode) {
+			squish::Engine eng;
+			eng.setSampleRate(RATE);
+			squish::Settings s;
+			s.threshDb = 0.f;
+			s.makeupDb = 24.f;
+			s.outputLimitId = mode == 1 ? squish::OUTPUT_LIMIT_OFF : squish::OUTPUT_LIMIT_SOFT;
+			s.bypassed = mode == 2;
+			float peak = 0.f;
+			bool same = true;
+			for (int i = 0; i < 4800; ++i) {
+				float in = 9.f * std::sin(TWO_PI_TEST * 100.f * i / RATE);
+				float out = 0.f;
+				eng.processFrame(&in, &in, &out, 1, s);
+				peak = std::max(peak, std::fabs(out));
+				if (out != in)
+					same = false;
+			}
+			if (mode == 0)
+				CHECK(peak <= 10.f && peak > 9.f);
+			if (mode == 1)
+				CHECK(peak > 50.f);
+			if (mode == 2)
+				CHECK(same);
+		}
 	}
 
 	if (failures == 0)

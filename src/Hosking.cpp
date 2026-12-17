@@ -139,8 +139,24 @@ struct Hosking : HoskingHostBase {
 	float clockPeriod = 0.f;
 	float sampleRate = 48000.f;
 
+	void configureMenuCommands();
+
 	Hosking() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		menuChoice("Root note", root, hosking::rootNames());
+		Labels scales;
+		for (const auto& scale : hosking::scaleDefinitions()) scales.emplace_back(scale.name);
+		menuChoice("Scale", scaleIndex, scales);
+		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
+			voiceCount[t] = 1;
+			menuNumber(string::f("Track %d poly channels", t + 1), voiceCount[t], 1, hosking::MAX_VOICES);
+		}
+		menuChoice("Outputs", mergedOutput, {"One track for each jack", "All tracks on V1 and G1"});
+		menuSetting("Knobs change all tracks", 0, 1, [this]() { return allTracks.load(); },
+			[this](int v) { setAllTracks(v); }, {"Off", "On"});
+		menuSetting("Selected track", 1, hosking::TRACK_COUNT, [this]() { return selectedTrack.load() + 1; },
+			[this](int v) { selectedTrack = v - 1; });
+		configureMenuCommands();
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 			std::string track = string::f("Track %d ", t + 1);
 			snap(configParam<TrackQuantity>(paramId(t, SEED), hosking::MIN_SEED, hosking::MAX_SEED, 5000.f, track + "seed"));
@@ -170,7 +186,6 @@ struct Hosking : HoskingHostBase {
 		// That is fast for the hand and light for the CPU.
 		settingsDivider.setDivision(32);
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
-			voiceCount[t] = 1;
 			for (int i = 0; i < PARAMS_PER_TRACK; ++i) {
 				allTarget[t][i] = 0.f;
 				allTargetKnown[t][i] = false;
@@ -487,6 +502,7 @@ struct Hosking : HoskingHostBase {
 		mergedOutput = false;
 		setAllTracks(false);
 		engine.clearTransport();
+		refreshMenus();
 		syncSettings();
 	}
 
@@ -506,7 +522,9 @@ struct Hosking : HoskingHostBase {
 		json_object_set_new(rootJ, "selectedTrack", json_integer(selectedTrack));
 		json_object_set_new(rootJ, "allTracks", json_boolean(allTracks));
 		json_object_set_new(rootJ, "mergedOutput", json_boolean(mergedOutput));
-		json_object_set_new(rootJ, "clockCount", json_integer((json_int_t) engine.clockCount()));
+		// The position in the loop is not saved: the data of the patch must not change while the
+		// clock runs. (RackMCP refuses an edit when the patch data changed after its last look.)
+		// A loaded patch starts at step 1, the same as after a reset.
 		return rootJ;
 	}
 
@@ -539,9 +557,7 @@ struct Hosking : HoskingHostBase {
 		value = json_object_get(rootJ, "mergedOutput");
 		mergedOutput = value && json_is_true(value);
 		syncSettings();
-		// Continue from the saved point. The next clock plays the step after it.
-		if ((value = json_object_get(rootJ, "clockCount")))
-			engine.setClockCount((uint64_t) std::max<json_int_t>(0, json_integer_value(value)));
+		// Older patches have "clockCount" (the position in the loop). It is not in use.
 	}
 };
 
@@ -946,7 +962,7 @@ struct HoskingMuteSwitch : app::Switch {
 	}
 };
 
-struct HoskingWidget : ModuleWidget {
+struct HoskingWidget : EpModuleWidget {
 	// Four knobs are at each knob position, one for each track. Only the knobs of the selected track show.
 	HoskingKnob* knobs[hosking::TRACK_COUNT][Hosking::PARAMS_PER_TRACK];
 	int shownTrack = -1;
@@ -1015,7 +1031,7 @@ struct HoskingWidget : ModuleWidget {
 		showTrack(hoskingModule ? hoskingModule->selectedTrack.load() : previewTrack());
 		if (hoskingModule)
 			addAllTracksToUndo(hoskingModule);
-		ModuleWidget::step();
+		EpModuleWidget::step();
 	}
 
 	// The newest step in the Rack undo list, as it was on the last frame.
@@ -1182,5 +1198,23 @@ struct HoskingWidget : ModuleWidget {
 		m->addPanelThemeMenu(menu);
 	}
 };
+
+void Hosking::configureMenuCommands() {
+	Labels counts;
+	for (int i = 1; i <= hosking::MAX_VOICES; ++i) counts.push_back(std::to_string(i));
+	menuEdit("Poly channels for all tracks", counts, [this](int count) {
+		if (!mergedOutput)
+			for (auto& voices : voiceCount) voices = count;
+	});
+	menuCommand("Copy selected track to", {"Track 1", "Track 2", "Track 3", "Track 4", "All other tracks"},
+		[this](ModuleWidget*, int destination) {
+			int from = selectedTrack;
+			std::vector<int> targets;
+			for (int t = 0; t < hosking::TRACK_COUNT; ++t)
+				if (t != from && (destination == t + 1 || destination > hosking::TRACK_COUNT))
+					targets.push_back(t);
+			HoskingWidget::copyTrack(this, from, targets);
+		});
+}
 
 Model* modelHosking = createModel<Hosking, HoskingWidget>("Hosking");

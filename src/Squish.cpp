@@ -40,6 +40,7 @@ struct Squish : EpDisplayModule {
 	std::atomic<int> releaseId;
 	std::atomic<int> linkId;
 	std::atomic<bool> scHpf;
+	std::atomic<int> outputLimitId;
 
 	// Display telemetry updated on the audio thread and read by the UI thread.
 	std::atomic<int> detectedChannels;  // 0 when IN is unpatched, else 1..16
@@ -51,7 +52,21 @@ struct Squish : EpDisplayModule {
 	float sampleRate = 48000.f;
 
 	Squish() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		ratioId = squish::RATIO_4;
+		kneeId = squish::KNEE_SOFT;
+		attackId = squish::ATTACK_QUICK;
+		releaseId = squish::RELEASE_QUICK;
+		linkId = squish::LINK_AUTO;
+		scHpf = false;
+		outputLimitId = squish::OUTPUT_LIMIT_SOFT;
+
+		menuChoice("Ratio", ratioId, Labels(squish::RATIO_MENU_NAMES, squish::RATIO_MENU_NAMES + squish::RATIO_COUNT));
+		menuChoice("Knee", kneeId, Labels(squish::KNEE_MENU_NAMES, squish::KNEE_MENU_NAMES + squish::KNEE_COUNT));
+		menuChoice("Attack", attackId, Labels(squish::ATTACK_MENU_NAMES, squish::ATTACK_MENU_NAMES + squish::ATTACK_COUNT));
+		menuChoice("Release", releaseId, Labels(squish::RELEASE_MENU_NAMES, squish::RELEASE_MENU_NAMES + squish::RELEASE_COUNT));
+		menuChoice("Polyphony link", linkId, Labels(squish::LINK_MENU_NAMES, squish::LINK_MENU_NAMES + squish::LINK_COUNT));
+		menuToggle("Sidechain HPF (80 Hz)", scHpf);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam(THRESH_PARAM, squish::THRESH_MIN_DB, squish::THRESH_MAX_DB, squish::THRESH_DEFAULT_DB,
 			"Threshold", " dB");
 		getParamQuantity(THRESH_PARAM)->description =
@@ -81,13 +96,6 @@ struct Squish : EpDisplayModule {
 		configOutput(OUT_OUTPUT, "Audio");
 		configBypass(IN_INPUT, OUT_OUTPUT);
 
-		ratioId = squish::RATIO_4;
-		kneeId = squish::KNEE_SOFT;
-		attackId = squish::ATTACK_QUICK;
-		releaseId = squish::RELEASE_QUICK;
-		linkId = squish::LINK_AUTO;
-		scHpf = false;
-
 		detectedChannels = 0;
 		scConnected = false;
 		peakGrDb = 0.f;
@@ -96,6 +104,12 @@ struct Squish : EpDisplayModule {
 			meterGrDb[c] = 0.f;
 
 		engine.setSampleRate(sampleRate);
+	}
+
+	// Registered after the parent items so the IDs of the existing menu parameters stay the same.
+	void commonMenuSettings() override {
+		EpDisplayModule::commonMenuSettings();
+		menuChoice("Output limit", outputLimitId, Labels(squish::OUTPUT_LIMIT_MENU_NAMES, squish::OUTPUT_LIMIT_MENU_NAMES + squish::OUTPUT_LIMIT_COUNT));
 	}
 
 	void onSampleRateChange(const SampleRateChangeEvent& e) override {
@@ -111,6 +125,7 @@ struct Squish : EpDisplayModule {
 		releaseId = squish::RELEASE_QUICK;
 		linkId = squish::LINK_AUTO;
 		scHpf = false;
+		outputLimitId = squish::OUTPUT_LIMIT_SOFT;
 		engine.reset();
 		peakGrDb = 0.f;
 		peakEnvDb = -96.f;
@@ -126,6 +141,7 @@ struct Squish : EpDisplayModule {
 		json_object_set_new(rootJ, "release", json_integer(releaseId.load()));
 		json_object_set_new(rootJ, "link", json_integer(linkId.load()));
 		json_object_set_new(rootJ, "scHpf", json_boolean(scHpf.load()));
+		json_object_set_new(rootJ, "outputLimit", json_integer(outputLimitId.load()));
 		return rootJ;
 	}
 
@@ -144,6 +160,9 @@ struct Squish : EpDisplayModule {
 			linkId = squish::clampi((int) json_integer_value(j), 0, squish::LINK_COUNT - 1);
 		if ((j = json_object_get(rootJ, "scHpf")) && json_is_boolean(j))
 			scHpf = json_boolean_value(j);
+		outputLimitId = squish::OUTPUT_LIMIT_SOFT;
+		if ((j = json_object_get(rootJ, "outputLimit")) && json_is_integer(j))
+			outputLimitId = squish::clampi((int) json_integer_value(j), 0, squish::OUTPUT_LIMIT_COUNT - 1);
 	}
 
 	void process(const ProcessArgs& args) override {
@@ -173,6 +192,7 @@ struct Squish : EpDisplayModule {
 		s.attackId = attackId.load(std::memory_order_relaxed);
 		s.releaseId = releaseId.load(std::memory_order_relaxed);
 		s.linkId = linkId.load(std::memory_order_relaxed);
+		s.outputLimitId = outputLimitId.load(std::memory_order_relaxed);
 
 		float inBuf[squish::MAX_CHANNELS];
 		float detBuf[squish::MAX_CHANNELS];
@@ -487,7 +507,7 @@ struct SquishBypassSwitch : EpTextSwitch {
 	}
 };
 
-struct SquishWidget : ModuleWidget {
+struct SquishWidget : EpModuleWidget {
 	SquishWidget(Squish* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Squish.svg")));
@@ -577,6 +597,15 @@ struct SquishWidget : ModuleWidget {
 		menu->addChild(createCheckMenuItem("Sidechain HPF (80 Hz)", "",
 			[=]() { return m->scHpf.load(); },
 			[=]() { m->scHpf = !m->scHpf.load(); }));
+		menu->addChild(createSubmenuItem("Output limit",
+			squish::OUTPUT_LIMIT_LABELS[squish::clampi(m->outputLimitId.load(), 0, squish::OUTPUT_LIMIT_COUNT - 1)],
+			[=](Menu* sub) {
+				for (int i = 0; i < squish::OUTPUT_LIMIT_COUNT; ++i) {
+					sub->addChild(createCheckMenuItem(squish::OUTPUT_LIMIT_MENU_NAMES[i], "",
+						[=]() { return m->outputLimitId.load() == i; },
+						[=]() { m->outputLimitId = i; }));
+				}
+			}));
 		m->addPanelThemeMenu(menu);
 		m->addDisplayColorMenu(menu);
 	}

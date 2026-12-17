@@ -23,7 +23,7 @@ static const float GROWL_DEFAULT_AMOUNT = 0.f;
 static const float GROWL_BYPASS_TIME = 0.01f;
 
 // Knob positions (0 to 1, with the CV included) to the settings of the engine.
-static growl::Settings growlSettings(int type, const float* used, bool compensate) {
+static growl::Settings growlSettings(int type, const float* used, bool compensate, float compress = 0.f) {
 	growl::Settings s;
 	s.type = type;
 	s.driveDb = growl::DRIVE_MIN_DB + (growl::DRIVE_MAX_DB - growl::DRIVE_MIN_DB) * used[0];
@@ -33,6 +33,7 @@ static growl::Settings growlSettings(int type, const float* used, bool compensat
 	s.bias = 2.f * used[4] - 1.f;
 	s.mix = used[5];
 	s.compensate = compensate;
+	s.compress = compress;
 	return s;
 }
 
@@ -48,6 +49,7 @@ struct Growl : EpDisplayModule {
 		SHAPER_PARAM,
 		BYPASS_PARAM,
 		COMP_PARAM,
+		COMPRESS_PARAM,
 		PARAMS_LEN
 	};
 	enum InputId {
@@ -79,14 +81,16 @@ struct Growl : EpDisplayModule {
 	float frameKnobs[GROWL_VOICES][GROWL_KNOBS];
 	int frameType[GROWL_VOICES];
 	bool frameCompensate[GROWL_VOICES];
+	float frameCompress[GROWL_VOICES];
 	float frameRate[GROWL_VOICES];
 
 	// For the display and the marks around the knobs: knob + CV of voice 1 (0 to 1), and if a CV cable is connected.
 	float usedKnob[GROWL_KNOBS];
 	std::atomic<bool> modulated[GROWL_KNOBS];
+	std::atomic<float> compGrDb;
 
 	Growl() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam(DRIVE_PARAM, growl::DRIVE_MIN_DB, growl::DRIVE_MAX_DB, 0.f, "Drive", " dB");
 		configParam(TONE_PARAM, -1.f, 1.f, 0.f, "Tone", "%", 0.f, 100.f);
 		configParam(FREQ_PARAM, 0.f, 1.f, GROWL_DEFAULT_FREQ, "Tone frequency", " Hz",
@@ -103,6 +107,8 @@ struct Growl : EpDisplayModule {
 		// The first version had this setting in the right-click menu, with off as the default. That saved setting is not read.
 		configSwitch(COMP_PARAM, 0.f, 1.f, 1.f, "Tone compensation", {"Off", "On"});
 		getParamQuantity(COMP_PARAM)->description = "On: a mirror of the TONE filter comes after the curve. TONE and HZ then set which part of the sound gets the distortion. Off: TONE is only an equalizer before the curve.";
+		configParam(COMPRESS_PARAM, 0.f, 1.f, 0.f, "Compressor", "%", 0.f, 100.f);
+		getParamQuantity(COMPRESS_PARAM)->description = "Post-shaper punch compressor with auto-makeup. 0 % is off.";
 		getParamQuantity(DRIVE_PARAM)->description = "Level before the tone filter and the shaper.";
 		getParamQuantity(TONE_PARAM)->description = "Above 0 %: more highs and less lows go into the shaper. Below 0 %: the opposite.";
 		getParamQuantity(AMOUNT_PARAM)->description = "How much the shaper changes the signal. The effect is different for each curve.";
@@ -122,6 +128,7 @@ struct Growl : EpDisplayModule {
 		usedKnob[FREQ_PARAM] = GROWL_DEFAULT_FREQ;
 		usedKnob[AMOUNT_PARAM] = GROWL_DEFAULT_AMOUNT;
 		usedKnob[MIX_PARAM] = 1.f;
+		compGrDb = 0.f;
 		for (int c = 0; c < GROWL_VOICES; ++c)
 			resetVoice(c);
 	}
@@ -130,12 +137,14 @@ struct Growl : EpDisplayModule {
 		voices[c].reset(c);
 		upsamplers[c].reset();
 		decimators[c].reset();
+		frameCompress[c] = -1.f;
 		frameRate[c] = 0.f;  // the frame is calculated again at the next sample
 	}
 
 	void onReset() override {
 		EpDisplayModule::onReset();
 		wetLevel = 1.f;
+		compGrDb = 0.f;
 		for (int c = 0; c < GROWL_VOICES; ++c)
 			resetVoice(c);
 	}
@@ -156,6 +165,7 @@ struct Growl : EpDisplayModule {
 		voiceCount = channels;
 
 		bool comp = params[COMP_PARAM].getValue() > 0.5f;
+		float compress = growl::clampValue(params[COMPRESS_PARAM].getValue(), 0.f, 1.f);
 		int type = growl::clampValue((int) std::round(params[SHAPER_PARAM].getValue()), 0, growl::SHAPER_COUNT - 1);
 		float rate = args.sampleRate * GROWL_OVERSAMPLE;
 		// Bypass: a ramp of 10 ms between the effect and the clean signal.
@@ -171,10 +181,11 @@ struct Growl : EpDisplayModule {
 			modulated[i] = patched[i];
 		}
 
+		float worstGr = 0.f;
 		for (int c = 0; c < channels; ++c) {
 			// Knob + CV. 10 V moves the value through the full range of the knob.
 			float used[GROWL_KNOBS];
-			bool changed = type != frameType[c] || comp != frameCompensate[c] || rate != frameRate[c];
+			bool changed = type != frameType[c] || comp != frameCompensate[c] || compress != frameCompress[c] || rate != frameRate[c];
 			for (int i = 0; i < GROWL_KNOBS; ++i) {
 				used[i] = knob[i];
 				if (patched[i])
@@ -192,8 +203,9 @@ struct Growl : EpDisplayModule {
 					frameKnobs[c][i] = used[i];
 				frameType[c] = type;
 				frameCompensate[c] = comp;
+				frameCompress[c] = compress;
 				frameRate[c] = rate;
-				frames[c] = growl::Frame(growlSettings(type, used, comp), rate);
+				frames[c] = growl::Frame(growlSettings(type, used, comp, compress), rate);
 			}
 
 			// The dry signal goes through the same oversampling, so the mix has no phase error.
@@ -202,7 +214,10 @@ struct Growl : EpDisplayModule {
 			for (int i = 0; i < GROWL_OVERSAMPLE; ++i)
 				buffer[i] = voices[c].process(buffer[i], frames[c]);
 			outputs[OUT_OUTPUT].setVoltage(5.f * decimators[c].process(buffer), c);
+			if (voices[c].compGrDb < worstGr)
+				worstGr = voices[c].compGrDb;
 		}
+		compGrDb.store(worstGr, std::memory_order_relaxed);
 		outputs[OUT_OUTPUT].setChannels(channels);
 	}
 
@@ -244,6 +259,7 @@ struct GrowlLabels : EpPanelArtwork {
 			for (int column = 0; column < 3; ++column)
 				nvgText(vg, GROWL_COLUMN_X[column], GROWL_LABEL_Y[row], labels[row][column], nullptr);
 		nvgText(vg, GROWL_COLUMN_X[0], GROWL_OUT_LABEL_Y, "IN", nullptr);
+		nvgText(vg, GROWL_COLUMN_X[1], GROWL_OUT_LABEL_Y, "COMP", nullptr);
 		nvgText(vg, GROWL_COLUMN_X[2], GROWL_OUT_LABEL_Y, "OUT", nullptr);
 	}
 };
@@ -361,6 +377,25 @@ struct GrowlDisplay : app::ParamWidget {
 		nvgFill(vg);
 		nvgRestore(vg);
 
+		// Compact hanging GR bar on the right edge of the plot when the compressor is active.
+		if (m && m->params[Growl::COMPRESS_PARAM].getValue() > 0.f) {
+			float gr = -m->compGrDb.load(std::memory_order_relaxed);
+			float barX = box.size.x - 8.5f;
+			float barTop = top + 1.f;
+			float barMaxH = (bottom - top) - 2.f;
+			nvgBeginPath(vg);
+			nvgRoundedRect(vg, barX, barTop, 3.5f, barMaxH, 0.8f);
+			nvgFillColor(vg, nvgRGBA(128, 136, 131, 45));
+			nvgFill(vg);
+			float barH = math::clamp(gr / 18.f, 0.f, 1.f) * barMaxH;
+			if (barH > 0.3f) {
+				nvgBeginPath(vg);
+				nvgRoundedRect(vg, barX, barTop, 3.5f, barH, 0.8f);
+				nvgFillColor(vg, bypassed ? ink.shade(0.4f) : ink.bright);
+				nvgFill(vg);
+			}
+		}
+
 		// Name of the curve, and a mark that shows that a click opens a list.
 		float textY = box.size.y - INFO_HEIGHT / 2.f - 1.f;
 		line(vg, Vec(5.f, box.size.y - INFO_HEIGHT - 1.f), Vec(box.size.x - 5.f, box.size.y - INFO_HEIGHT - 1.f), nvgRGB(58, 64, 60), 0.6f);
@@ -433,8 +468,8 @@ struct GrowlBypassSwitch : EpTextSwitch {
 	}
 };
 
-// Tone compensation switch: a small LCD that shows COMP ON or COMP OFF. Click it to change.
-static const char* const GROWL_COMP_LABELS[2] = {"COMP OFF", "COMP ON"};
+// Tone compensation switch: a small LCD that shows EQ ON or EQ OFF. Click it to change.
+static const char* const GROWL_COMP_LABELS[2] = {"EQ OFF", "EQ ON"};
 struct GrowlCompSwitch : EpTextSwitch {
 	GrowlCompSwitch() {
 		labels = GROWL_COMP_LABELS;
@@ -449,7 +484,7 @@ constexpr float GrowlDisplay::INPUT_RANGE;
 constexpr float GrowlDisplay::OUTPUT_RANGE;
 constexpr float GrowlDisplay::TALL_RANGE;
 
-struct GrowlWidget : ModuleWidget {
+struct GrowlWidget : EpModuleWidget {
 	GrowlWidget(Growl* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Growl.svg")));
@@ -474,6 +509,7 @@ struct GrowlWidget : ModuleWidget {
 		addParam(createParamCentered<GrowlCompSwitch>(Vec(31.f, GROWL_BYPASS_Y), module, Growl::COMP_PARAM));
 		addParam(createParamCentered<GrowlBypassSwitch>(Vec(box.size.x - 31.f, GROWL_BYPASS_Y), module, Growl::BYPASS_PARAM));
 		addInput(createInputCentered<EpInputJack>(Vec(x[0], GROWL_OUT_Y), module, Growl::IN_INPUT));
+		addParam(createParamCentered<RoundSmallBlackKnob>(Vec(x[1], GROWL_OUT_Y), module, Growl::COMPRESS_PARAM));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(x[2], GROWL_OUT_Y), module, Growl::OUT_OUTPUT));
 		epAddScrews(this);
 	}

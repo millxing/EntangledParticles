@@ -46,3 +46,9 @@ mv "$WORK/user/screenshots/EntangledParticles" "$WORK/default-panels"
 EP_SCREENSHOT_CYAN=1 "$RACK_APP/Contents/MacOS/Rack" -u "$WORK/user" -t 2 > "$WORK/rack-cyan.log" 2>&1 || { tail -30 "$WORK/user/log.txt"; exit 1; }
 
 python3 "$REPO/tools/compose_screenshots.py" "$WORK/default-panels" "$WORK/user/screenshots/EntangledParticles" "$REPO/docs/screenshots"
+
+# Songz with the notes of the lanes on its display (the box NOTES) and the own clock.
+# Rack does not make a picture again if its file is there.
+rm -rf "$WORK/user/screenshots"
+EP_SCREENSHOT_NOTES=1 "$RACK_APP/Contents/MacOS/Rack" -u "$WORK/user" -t 2 > "$WORK/rack-notes.log" 2>&1 || { tail -30 "$WORK/user/log.txt"; exit 1; }
+cp "$WORK/user/screenshots/EntangledParticles/Score.png" "$REPO/docs/screenshots/SongzNotes.png"

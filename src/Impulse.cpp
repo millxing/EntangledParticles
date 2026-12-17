@@ -69,7 +69,12 @@ struct Impulse : EpDisplayModule {
 	std::atomic<bool> shapeModulated{false};
 
 	Impulse() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		// Preserve the original Loop switch at ID 3.
+		menuToggle("Loop", loop);
+		menuToggle("Monophonic", monophonic);
+		menuToggle("Sum OUT to mono", sumOut);
+		menuChoice("ENV output range", envRange, {"0–2.5 V", "0–5 V", "0–10 V"});
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		for (int i = 0; i < impulse::MAX_VOICES; ++i)
 			shapeUsed[i] = IMPULSE_DEFAULT_SHAPE;
 		// The time knobs show milliseconds: minimum x (maximum / minimum)^knob.
@@ -493,7 +498,7 @@ constexpr float ImpulseDisplay::PAD_TOP;
 constexpr float ImpulseDisplay::INFO_HEIGHT;
 constexpr int ImpulseDisplay::POINTS;
 
-struct ImpulseWidget : ModuleWidget {
+struct ImpulseWidget : EpModuleWidget {
 	ImpulseWidget(Impulse* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Impulse.svg")));

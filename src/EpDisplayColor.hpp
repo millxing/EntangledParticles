@@ -45,16 +45,25 @@ struct EpDisplayModule : EpPanelModule {
 		EpPanelModule::fromJson(root);
 	}
 
-	using Module::onReset;
+	using EpPanelModule::onReset;
 	void onReset() override {
 		color = 0;
 	}
 
-	void addDisplayColorMenu(Menu* menu) {
+	Labels displayColorNames() {
 		std::vector<std::string> names;
 		for (const auto& ink : EP_DISPLAY_INKS)
 			names.emplace_back(ink.name);
-		menu->addChild(createIndexSubmenuItem("Display color", names,
+		return names;
+	}
+
+	void commonMenuSettings() override {
+		EpPanelModule::commonMenuSettings();
+		menuChoice("Display color", color, displayColorNames());
+	}
+
+	void addDisplayColorMenu(Menu* menu) {
+		menu->addChild(createIndexSubmenuItem("Display color", displayColorNames(),
 			[this]() { return color.load(); },
 			[this](int index) { color = index; }));
 	}

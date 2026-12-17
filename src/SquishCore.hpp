@@ -24,6 +24,11 @@ static const float PARAM_SMOOTH_SECONDS = 0.005f;
 static const float SC_HPF_HZ = 80.f;
 static const float SOFT_KNEE_DB = 12.f;
 
+// Output soft limit: linear up to 8 V, then a tanh bend that never reaches 10 V.
+// Same curve as the Growl compressor ceiling (GrowlCore.hpp), here in volts.
+static const float OUT_SOFT_CEIL_VOLTS = 8.f;
+static const float OUT_SOFT_HEADROOM_VOLTS = 2.f;
+
 static const float LN10_OVER_20 = 0.1151292546497022842f;
 static const float TWENTY_OVER_LN10 = 8.685889638065036553f;
 static const float TWO_PI = 6.2831853071795864769f;
@@ -149,6 +154,26 @@ static inline float transferOutDb(float inDb, float threshDb, int ratioId, int k
 	return inDb + gainReductionDb(inDb, threshDb, ratioId, kneeId);
 }
 
+enum OutputLimitId {
+	OUTPUT_LIMIT_SOFT,
+	OUTPUT_LIMIT_OFF,
+	OUTPUT_LIMIT_COUNT
+};
+static const char* const OUTPUT_LIMIT_MENU_NAMES[OUTPUT_LIMIT_COUNT] = {"Soft (\xC2\xB1""10 V)", "Off"};
+static const char* const OUTPUT_LIMIT_LABELS[OUTPUT_LIMIT_COUNT] = {"Soft", "Off"};
+
+// Identity for |x| <= 8 V. Above 8 V, approaches +/-10 V and never exceeds it.
+static inline float softLimitVolts(float x) {
+	float ax = std::fabs(x);
+	if (!(ax > OUT_SOFT_CEIL_VOLTS))
+		return x;
+	float limited = OUT_SOFT_CEIL_VOLTS
+		+ OUT_SOFT_HEADROOM_VOLTS * std::tanh((ax - OUT_SOFT_CEIL_VOLTS) / OUT_SOFT_HEADROOM_VOLTS);
+	// Guard against float rounding at huge inputs.
+	limited = std::min(limited, OUT_SOFT_CEIL_VOLTS + OUT_SOFT_HEADROOM_VOLTS);
+	return x < 0.f ? -limited : limited;
+}
+
 struct Settings {
 	float threshDb = THRESH_DEFAULT_DB;
 	float makeupDb = MAKEUP_DEFAULT_DB;
@@ -161,6 +186,7 @@ struct Settings {
 	int attackId = ATTACK_QUICK;
 	int releaseId = RELEASE_QUICK;
 	int linkId = LINK_AUTO;
+	int outputLimitId = OUTPUT_LIMIT_SOFT;
 };
 
 struct ChannelDetector {
@@ -366,6 +392,9 @@ struct Engine {
 			// Makeup gain is applied to the wet signal before blending dry/wet.
 			float wet = dry * gain * smoothMakeupLin;
 			float blended = dry + smoothMix * (wet - dry);
+			// The soft limit acts on the effect side only, so a bypassed module is exactly IN.
+			if (s.outputLimitId == OUTPUT_LIMIT_SOFT)
+				blended = softLimitVolts(blended);
 			out[c] = dry + activeFade * (blended - dry);
 		}
 	}

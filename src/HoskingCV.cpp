@@ -32,7 +32,7 @@ struct HoskingCV : EpPanelModule {
 	dsp::ClockDivider linkDivider;
 
 	HoskingCV() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configSwitch(TRACK_PARAM, 1.f, hosking::TRACK_COUNT, 1.f, "Track", {"1", "2", "3", "4"});
 		for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i) {
 			std::string name = HOSKING_PARAM_NAMES[i];
@@ -118,7 +118,7 @@ struct HoskingCVTrackKnob : EpColorKnob {
 	}
 };
 
-struct HoskingCVWidget : ModuleWidget {
+struct HoskingCVWidget : EpModuleWidget {
 	HoskingCVWidget(HoskingCV* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/HoskingCV.svg")));

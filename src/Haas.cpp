@@ -50,7 +50,7 @@ struct Haas : EpDisplayModule {
 	std::atomic<bool> modulated;
 
 	Haas() {
-		config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configParam(DELAY_PARAM, 0.f, haas::MAX_MS, haas::DEFAULT_MS, "Delay", " ms");
 		getParamQuantity(DELAY_PARAM)->description = "Delay of R after L. About 1 to 35 ms gives one wide sound; longer delays start to sound like an echo.";
 		// Plugin rule: each CV depth knob is 0 to 100 %, default 0 %.
@@ -224,7 +224,7 @@ struct HaasDisplay : TransparentWidget {
 	}
 };
 
-struct HaasWidget : ModuleWidget {
+struct HaasWidget : EpModuleWidget {
 	HaasWidget(Haas* module) {
 		setModule(module);
 		setPanel(createPanel(asset::plugin(pluginInstance, "res/Haas.svg")));

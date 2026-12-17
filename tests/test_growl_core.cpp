@@ -550,10 +550,61 @@ static void testLimitsAndBadNumbers() {
 	CHECK(f.type == SHAPER_COUNT - 1);
 }
 
+static void testCompressor() {
+	// Zero compressor: identical to off, zero GR.
+	{
+		Settings s = settings(CLIP, 0.f);
+		s.compress = 0.f;
+		Frame f(s, RATE);
+		Voice v;
+		Result r = runSine(v, f, 220.f, 0.5f, 0.5f);
+		CHECK(closeTo(r.rms, 0.5f / std::sqrt(2.f), 0.005f));
+		CHECK(closeTo(v.compGrDb, 0.f, 1e-5f));
+	}
+	// Turning COMP up compresses dynamic range and adds auto-makeup punch.
+	{
+		Settings sOff = settings(DIODE, 0.4f);
+		sOff.compress = 0.f;
+		Settings sOn = settings(DIODE, 0.4f);
+		sOn.compress = 0.7f;
+		Frame fOff(sOff, RATE), fOn(sOn, RATE);
+
+		Voice vQuietOff, vLoudOff, vQuietOn, vLoudOn;
+		Result qOff = runSine(vQuietOff, fOff, 220.f, 0.15f, 0.5f);
+		Result lOff = runSine(vLoudOff, fOff, 220.f, 1.0f, 0.5f);
+		Result qOn = runSine(vQuietOn, fOn, 220.f, 0.15f, 0.5f);
+		Result lOn = runSine(vLoudOn, fOn, 220.f, 1.0f, 0.5f);
+
+		// Auto-makeup brings up the quiet Diode output; loud signal gets gain reduction.
+		CHECK(qOn.rms > qOff.rms * 1.4f);
+		CHECK(vLoudOn.compGrDb < -5.f);
+		// Dynamic range ratio (loud / quiet) is significantly tighter with COMP on.
+		CHECK((lOn.rms / qOn.rms) < (lOff.rms / qOff.rms) * 0.7f);
+	}
+	// Silence stays silent even at COMP = 100%, and MIX = 0% stays dry.
+	{
+		Settings s = settings(SOFT, 0.5f, 0.f, 1.f);
+		s.compress = 1.f;
+		Frame f(s, RATE);
+		Voice v;
+		for (int i = 0; i < 4000; ++i)
+			CHECK(v.process(0.f, f) == 0.f);
+
+		s.mix = 0.f;
+		Frame fDry(s, RATE);
+		Voice vDry;
+		Result rDry = runSine(vDry, fDry, 220.f, 0.4f, 0.3f);
+		CHECK(closeTo(rDry.rms, 0.4f / std::sqrt(2.f), 0.005f));
+	}
+}
+
 static void testSettingsCompare() {
 	Settings a, b;
 	CHECK(a == b);
 	b.bias = 0.1f;
+	CHECK(!(a == b));
+	b = a;
+	b.compress = 0.5f;
 	CHECK(!(a == b));
 }
 
@@ -571,6 +622,7 @@ int main() {
 	testNoise();
 	testShards();
 	testLimitsAndBadNumbers();
+	testCompressor();
 	testSettingsCompare();
 	if (failures > 0) {
 		std::printf("%d check(s) failed\n", failures);

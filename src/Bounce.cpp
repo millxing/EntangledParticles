@@ -24,7 +24,9 @@ struct Bounce : EpDisplayModule {
 
     Bounce() {
         for (auto& start : randomStarts) start = -1;
-        config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, 0);
+        menuChoice("Output range", range, {"0–10 V", "0–5 V", "0–3 V", "0–2 V", "0–1 V", "±10 V", "±5 V", "±3 V", "±2 V", "±1 V"});
+        menuNumber("Polyphony (when Initial unpatched)", polyphony, 1, 16);
+        configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, 0);
         configParam(SPEED,0,100,10,"Speed","%");
         configInput(INITIAL,"Initial X (0–10V = 0–10000; changes re-drop)");
         configInput(SAMPLE_HOLD,"Sample and hold trigger");
@@ -214,7 +216,7 @@ struct BounceDisplay : TransparentWidget {
         row(2.5f * rowHeight, "INIT", std::to_string(module ? module->startX.load(std::memory_order_relaxed) : 0));
     }
 };
-struct BounceWidget : ModuleWidget {
+struct BounceWidget : EpModuleWidget {
     BounceWidget(Bounce* module) {
         setModule(module);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/Bounce.svg")));

@@ -30,6 +30,8 @@ test:
 	./build/test_haas_core
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_squish_core.cpp -o build/test_squish_core
 	./build/test_squish_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O1 -I src tests/test_score_core.cpp -o build/test_score_core
+	./build/test_score_core
 
 # Tests of the Rack modules (knobs, clock, outputs, patch save and load).
 .PHONY: test-rack
@@ -50,6 +52,8 @@ test-rack:
 
 	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_ripple_rack.cpp -L $(RACK_DIR) -lRack -o build/test_ripple_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_ripple_rack
+	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_oscillators2_rack.cpp -L $(RACK_DIR) -lRack -o build/test_oscillators2_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_oscillators2_rack
 	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_growl_rack.cpp -L $(RACK_DIR) -lRack -o build/test_growl_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_growl_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_spin_rack.cpp -L $(RACK_DIR) -lRack -o build/test_spin_rack
@@ -60,7 +64,28 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_nob_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_squish_rack.cpp -L $(RACK_DIR) -lRack -o build/test_squish_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_squish_rack
+	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_spool_rack.cpp src/SpoolLoader.cpp -L $(RACK_DIR) -lRack -o build/test_spool_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_spool_rack
+	$(CXX) -std=c++11 -O2 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_score_rack.cpp -L $(RACK_DIR) -lRack -o build/test_score_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_score_rack
+	$(CXX) -std=c++11 -O2 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_score_hosking_rack.cpp -L $(RACK_DIR) -lRack -o build/test_score_hosking_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_score_hosking_rack
 
-ifeq ($(filter test test-rack,$(MAKECMDGOALS)),)
+# The command line tool for score files: checks a file and prints facts about the song (docs/SONGZ.md).
+# No Rack code is necessary.
+.PHONY: score-tool
+score-tool:
+	mkdir -p build
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O2 -I src tools/score_tool.cpp -o build/score
+
+ifeq ($(strip $(MAKECMDGOALS)),)
+include $(RACK_DIR)/plugin.mk
+else ifneq ($(filter-out test test-rack score-tool,$(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk
 endif
+
+# Check every registered model against the same objects as the plugin build.
+.PHONY: test-menus
+test-menus: $(OBJECTS)
+	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_menus.cpp $(OBJECTS) -L $(RACK_DIR) -lRack -o build/test_menus
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_menus
