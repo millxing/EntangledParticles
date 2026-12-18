@@ -177,7 +177,7 @@ void init(Plugin* p) {
 	addShot(p, "HoskingCV", modelHoskingCV, modelHosking);
 	addShot(p, "HoskingMidi", modelHoskingMidi, modelHosking);
 	addShot(p, "HoskingSnap", modelHoskingSnap, modelHosking);
-	addShot(p, "Score", modelScore);
+	addShot(p, "Songz", modelScore);
 	addShot(p, "SplineLab", modelSplineLab);
 	addShot(p, "Impulse", modelImpulse);
 	addShot(p, "Spool", modelSpool);
@@ -185,10 +185,8 @@ void init(Plugin* p) {
 	addShot(p, "BounceView", modelBounceView, modelBounce);
 	addShot(p, "Quantizz", modelQuantizz);
 	addShot(p, "QuantizzConvert", modelQuantizzConvert, modelQuantizz);
-	addShot(p, "Fourier", modelFourier);
-	addShot(p, "Fourier2", modelFourier2);
-	addShot(p, "Ripple", modelRipple);
-	addShot(p, "Ripple2", modelRipple2);
+	addShot(p, "Fourier", modelFourier2);
+	addShot(p, "OndeFormantique", modelRipple2);
 	addShot(p, "Growl", modelGrowl);
 	addShot(p, "Haas", modelHaas);
 	addShot(p, "Squish", modelSquish);
@@ -216,9 +214,7 @@ void init(Plugin* p) {
 	p->addModel(modelBounceView);
 	p->addModel(modelQuantizz);
 	p->addModel(modelQuantizzConvert);
-	p->addModel(modelFourier);
 	p->addModel(modelFourier2);
-	p->addModel(modelRipple);
 	p->addModel(modelRipple2);
 	p->addModel(modelGrowl);
 	p->addModel(modelHaas);

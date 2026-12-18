@@ -51,4 +51,4 @@ python3 "$REPO/tools/compose_screenshots.py" "$WORK/default-panels" "$WORK/user/
 # Rack does not make a picture again if its file is there.
 rm -rf "$WORK/user/screenshots"
 EP_SCREENSHOT_NOTES=1 "$RACK_APP/Contents/MacOS/Rack" -u "$WORK/user" -t 2 > "$WORK/rack-notes.log" 2>&1 || { tail -30 "$WORK/user/log.txt"; exit 1; }
-cp "$WORK/user/screenshots/EntangledParticles/Score.png" "$REPO/docs/screenshots/SongzNotes.png"
+cp "$WORK/user/screenshots/EntangledParticles/Songz.png" "$REPO/docs/screenshots/SongzNotes.png"

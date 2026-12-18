@@ -1,37 +1,38 @@
-# Ripple 2
+# Onde Formantique
 
-![Ripple 2 panel](screenshots/Ripple2.png)
+![Onde Formantique panel](screenshots/OndeFormantique.png)
 
-Ripple 2 is a 48 HP voice with four formants. A formant is a short burst of a wave. Its frequency gives the sound a strong tone in that region. The four formants together can suggest a vowel. Existing [Ripple](RIPPLE_MANUAL.md) patches keep the original module.
+Onde Formantique is a 48 HP voice with four formants. A formant is a short burst of a wave. Its frequency gives the sound a strong tone in that region. The four formants together can suggest a vowel.
 
-Ripple 2 is part of the Entangled Particles plugin. Go back to the [Entangled Particles manual](../README.md).
+**Credit:** The name is from FOF synthesis (*fonction d'onde formantique*, formant wave function), a method that Xavier Rodet and his group made at IRCAM. Inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/) hardware formant oscillator (independent implementation; not affiliated with XAOC Devices).
+
+Onde Formantique is part of the Entangled Particles plugin. Go back to the [Entangled Particles manual](../README.md).
 
 **Contents**
 
 | Section | What it covers |
 |---|---|
-| [1. How Ripple 2 works](#1-how-ripple-2-works) | The idea of a burst and of the four formants |
+| [1. How Onde Formantique works](#1-how-onde-formantique-works) | The idea of a burst and of the four formants |
 | [2. Sweep the vowels](#2-sweep-the-vowels) | A first sound in six steps |
 | [3. Panel overview](#3-panel-overview) | Where the controls are |
 | [4. Vowel control](#4-vowel-control) | Vowel table and level weights |
 | [5. Shape each formant](#5-shape-each-formant) | FREQ, RING, CHIRP, RISE, LEVEL, tracking, WAVE, EXT |
 | [6. Timing and mix](#6-timing-and-mix) | START, MASK, RESET, BALANCE, BLEND |
 | [7. Pitch and FM](#7-pitch-and-fm) | PITCH, OCTAVE, V/OCT, PITCH FM, GLOBAL FM |
-| [8. Displays](#8-displays) | Burst screens, centre screen, spectrum |
+| [8. Displays](#8-displays) | Burst screens, center screen, spectrum |
 | [9. Reference tables](#9-reference-tables) | Every jack, knob, switch and depth knob |
 | [10. Right-click menu](#10-right-click-menu) | Menu items, values and defaults |
 | [11. Polyphony](#11-polyphony) | Channels and CV |
 | [12. Saved with the patch](#12-saved-with-the-patch) | What Rack stores |
-| [13. Differences from Ripple](#13-differences-from-ripple) | Short list |
-| [14. Patch examples](#14-patch-examples) | Vowel pad, talking bass, external carrier, slow rhythm |
-| [15. Problems](#15-problems) | Symptom, reason, action |
-| [16. Specifications and formulas](#16-specifications-and-formulas) | Numbers from the code |
+| [13. Patch examples](#13-patch-examples) | Vowel pad, talking bass, external carrier, slow rhythm |
+| [14. Problems](#14-problems) | Symptom, reason, action |
+| [15. Specifications and formulas](#15-specifications-and-formulas) | Numbers from the code |
 
 ---
 
-## 1. How Ripple 2 works
+## 1. How Onde Formantique works
 
-Ripple 2 makes a sine wave called the fundamental. In each cycle of the fundamental, each formant starts a new burst. A burst is a wave that fades out. Each formant has its own wave frequency, fade time and level.
+Onde Formantique makes a sine wave called the fundamental. In each cycle of the fundamental, each formant starts a new burst. A burst is a wave that fades out. Each formant has its own wave frequency, fade time and level.
 
 At the start of each burst, the fade restarts. The pattern repeats at the fundamental frequency. The sound then has strong harmonics near the wave frequency of each formant. Four formants at the right frequencies sound like a vowel.
 
@@ -209,7 +210,7 @@ To hear the difference, set A to a long ring and select both TRACK switches. Pat
 
 ## 8. Displays
 
-Ripple 2 has four burst screens, one center screen and a spectrum view. In a polyphonic patch, all screens and the modulation marks show voice 1. The screens update about every 256 samples.
+Onde Formantique has four burst screens, one center screen and a spectrum view. In a polyphonic patch, all screens and the modulation marks show voice 1. The screens update about every 256 samples.
 
 ### Burst screens (A, B, C, D)
 
@@ -341,7 +342,7 @@ The `VOWEL`, `BAL CV`, `BLEND CV` and `MASK CV` jacks have no depth knob. They a
 
 ## 10. Right-click menu
 
-Right-click an empty part of the panel. The Ripple 2 items are below the standard Rack items, after a separator.
+Right-click an empty part of the panel. The Onde Formantique items are below the standard Rack items, after a separator.
 
 | Item | Values | Default |
 |---|---|---|
@@ -357,7 +358,7 @@ The three menu items also exist as hidden parameters named `Menu: Panel theme`, 
 
 ## 11. Polyphony
 
-The cable at `V/OCT` sets the channel count for all outputs, up to 16. With no cable at `V/OCT`, Ripple 2 runs one voice. A cable with several channels at any other input does not change the channel count.
+The cable at `V/OCT` sets the channel count for all outputs, up to 16. With no cable at `V/OCT`, Onde Formantique runs one voice. A cable with several channels at any other input does not change the channel count.
 
 Each voice has its own fundamental, its own four bursts and its own mask pattern. The panel knobs and switches apply to every voice. CV inputs follow the rule in [section 9](#inputs). The screens and the spectrum show voice 1.
 
@@ -378,28 +379,7 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 
 ---
 
-## 13. Differences from Ripple
-
-| Item | Ripple | Ripple 2 |
-|---|---|---|
-| Width | 26 HP | 48 HP |
-| Formants | Two (A and B) | Four (A, B, C and D) |
-| Formant frequencies | Set by hand, 0.5 to 240 times the reference | Set by the vowel, then moved ±3 octaves with `FREQ` |
-| Vowel control | None | `VOWEL` knob and jack |
-| Burst start | A at the start, B at half a cycle | `START`: all together, or a quarter cycle apart |
-| Burst mask and reset | None | `MASK`, `MASK CV` and `RESET` |
-| Per-formant `RISE`, `LEVEL`, `EXT` | None | Yes |
-| Tracking default | TRACK | FIXED |
-| Default octave | 8 ft | 16 ft |
-| Outputs | 6 | 10 |
-| Inputs | 11 | 24 |
-| Spectrum view | None | Yes |
-
-Ripple 2 is a separate module. A Ripple patch does not load into Ripple 2.
-
----
-
-## 14. Patch examples
+## 13. Patch examples
 
 ### Vowel pad
 
@@ -436,7 +416,7 @@ Ripple 2 is a separate module. A Ripple patch does not load into Ripple 2.
 
 ---
 
-## 15. Problems
+## 14. Problems
 
 | Symptom | Reason | What to do |
 |---|---|---|
@@ -456,11 +436,11 @@ Ripple 2 is a separate module. A Ripple patch does not load into Ripple 2.
 | I hear only one note of a chord. | The cable at `V/OCT` has one channel. | Use a polyphonic cable at `V/OCT`. Check the VCA and the mixer. |
 | The center screen shows `---`. | The fundamental is below 0.4 Hz. | Raise `OCTAVE` or `PITCH`. |
 | The burst screens are hidden. | The spectrum view is on. | Click the spectrum, or clear **Show spectrum of MAIN**. |
-| The sound continues when I release a key. | Ripple 2 runs all the time. | Use an envelope and a VCA. |
+| The sound continues when I release a key. | Onde Formantique runs all the time. | Use an envelope and a VCA. |
 
 ---
 
-## 16. Specifications and formulas
+## 15. Specifications and formulas
 
 | Item | Value |
 |---|---|

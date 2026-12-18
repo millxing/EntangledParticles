@@ -12,8 +12,7 @@
 #include <sstream>
 
 // Songz: plays the arrangement of a song from a text file.
-// (The name of the module was Score. The slug, the files and the code keep that name, so that
-// the patches that have the module continue to load.)
+// (The name of the module was Score. The files and the code keep that name. The slug is Songz.)
 //
 // The file has the same name as the patch, with the extension .score, in the same folder
 // (MySong.vcv -> MySong.score). The module reads the file again each time it changes.
@@ -1511,4 +1510,4 @@ struct ScoreWidget : EpModuleWidget {
 	}
 };
 
-Model* modelScore = createModel<ScoreModule, ScoreWidget>("Score");
+Model* modelScore = createModel<ScoreModule, ScoreWidget>("Songz");

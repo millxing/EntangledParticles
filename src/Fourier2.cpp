@@ -324,7 +324,7 @@ struct Spectrum : OpaqueWidget {
 	}
 	void finish() {
 		auto change = new history::ComplexAction;
-		change->name = "draw Fourier 2 spectrum";
+		change->name = "draw Fourier spectrum";
 		for (int b = 0; b < fourier2::bands; ++b) {
 			float after = m->params[Fourier2::LEVEL+b].getValue();
 			if (after == before[b]) continue;
@@ -441,7 +441,7 @@ struct Fourier2Panel : EpPanelArtwork {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);
-		nvgText(vg, 210, 13, "fourier 2", nullptr);
+		nvgText(vg, 210, 13, "fourier", nullptr);
 		nvgFontSize(vg, 10);
 		for (int r = 0; r < 3; ++r)
 			for (int c = 0; c < 7; ++c)
@@ -517,4 +517,4 @@ void Fourier2::configureMenuCommands() {
 	});
 }
 
-Model* modelFourier2 = createModel<Fourier2, Fourier2Widget>("Fourier2");
+Model* modelFourier2 = createModel<Fourier2, Fourier2Widget>("Fourier");

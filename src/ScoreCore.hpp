@@ -1,7 +1,7 @@
 #pragma once
 
 // Score: reads a text score and makes a timeline from it. No Rack code is necessary.
-// The Songz module (its slug and its code name are Score), the `score` command-line tool, and the tests all use this file,
+// The Songz module (its code name is Score), the `score` command-line tool, and the tests all use this file,
 // so they always agree about what a score file means.
 //
 // The language is in docs/SONGZ.md. In short:

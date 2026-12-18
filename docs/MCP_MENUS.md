@@ -36,16 +36,15 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 | Hosking CV | Panel theme only. The existing Track switch selects 1–4. |
 | Hosking MIDI | View selects Steps or Time. |
 | Hosking Snap | Slot change selects next clock or immediate. Three switches control key recall, continuing from a slot on LIVE and skipping empty slots. |
-| Songz (model `Score`) | Start bar takes 1–9999. Loop the section that plays takes 0 or 1. Solo output and Mute output take 0 (none) or the number of an output of the lane, 1–48. Play (own clock) takes 0 or 1 and has a function only with no cable in CLK. These five are for listening and are not saved. Theme seed shift and Chord seed shift take 0–99. Lane view takes 0 or 1. Score file number takes 1–8. The arrangement is in a text file next to the patch, not in parameters: see the [Songz manual](SONGZ.md). |
+| Songz (model `Songz`) | Start bar takes 1–9999. Loop the section that plays takes 0 or 1. Solo output and Mute output take 0 (none) or the number of an output of the lane, 1–48. Play (own clock) takes 0 or 1 and has a function only with no cable in CLK. These five are for listening and are not saved. Theme seed shift and Chord seed shift take 0–99. Lane view takes 0 or 1. Score file number takes 1–8. The arrangement is in a text file next to the patch, not in parameters: see the [Songz manual](SONGZ.md). |
 | SplineLab | Clipping selects Hard, Soft, Fold, Wrap. LEVEL CV selects Add or VCA. STEP range selects ±1, ±2, ±5 V. STEP scale selects Off, Chromatic, Major, Minor, Dorian, Mixolydian, Major pentatonic, Minor pentatonic, Blues, Whole tone. Root runs from C to B. Snap is a switch. Grid choices are 4, 8, 12, 16, 24, 32. Custom reports an older value. Each existing node has Off, Trigger, Gate. |
 | Impulse | Loop, Monophonic, Sum OUT to mono. ENV range selects 2.5, 5 or 10 V. |
 | Bounce | Range selects positive 10, 5, 3, 2, 1 V, then bipolar ranges in the same order. Polyphony is 1–16 when Initial is unpatched. |
 | Bounce View | Channel shown uses 1–16. |
 | Quantizz and Quantizz Convert | Use the existing Root and Scale parameters or Target root and Target scale. The two scales must have the same number of notes for conversion. |
-| Fourier | Unison selects 1, 3 or 5 voices without CHORD. FUND selects sine or square. |
-| Fourier 2 | FUND selects sine or square. Show spectrum is a switch. |
-| Ripple and Haas | Panel theme and display color. |
-| Ripple 2 | Show spectrum is a switch. |
+| Fourier | FUND selects sine or square. Show spectrum is a switch. |
+| Haas | Panel theme and display color. |
+| Onde Formantique | Show spectrum is a switch. |
 | Growl | Use the existing Shaper parameter to select the curve. |
 | Squish | Ratio selects 4, 8, 20 or limiter. Knee selects soft or hard. Attack and Release select quick or slow. Polyphony link selects auto, independent, stereo pairs or all. Sidechain HPF is a switch. |
 | Nob | Polyphony channels uses 1–16. |
@@ -57,16 +56,15 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 |---|---|
 | Hosking | Poly channels for all tracks takes 1–8. Copy selected track to takes 1–4 for a single destination or 5 for all other tracks. |
 | Hosking Snap | Copy slot to the Hosking knobs takes 1–8 and uses the enabled tracks. Clear slot takes 1–8 for one slot or **9 for all slots**. |
-| Songz (model `Score`) | Reload the score file takes 1. The module also reads a changed file with no command. |
+| Songz (model `Songz`) | Reload the score file takes 1. The module also reads a changed file with no command. |
 | SplineLab | Load shape uses 1–7 for Sine, Triangle, Saw, Square, Envelope, 8-step sequence, Random. Number of nodes takes 2–16. Space nodes evenly in time takes 1. Delete node takes the node number, starting at 1. Edit gates after changes to node order. |
-| Fourier | Resync phases takes 1. |
-| Fourier 2 | Restart phases and drift or Reset all band levels takes 1. |
+| Fourier | Restart phases and drift or Reset all band levels takes 1. |
 
 ## Spin
 
 - **Use the Twister** affects all Spin modules. **Send all settings to the Twister again** takes 1. Bank accepts a free bank from 1–4. A reading of 0 means no bank.
 - Resolution selects 127, 254, 508 or 1016 steps. Smoothing selects Off, 5, 20 or 100 ms. Fast turns and knob numbers each have a switch.
 - Face colour selects Black, Graphite, Silver, White, Sand, Navy, Teal, Forest, Burgundy, Plum, Rust or the current image. Brightness selects 100%, 75%, 50% or 30%. **Open image file chooser** takes 1. A person must select the new image in the file dialog.
-- Each of the 16 knobs has a ring style, range, push action and two colours. Style selects Dot, Bar, Blended bar or Spread bar. Range selects 0–10, 0–5, 0–1, ±5, ±10 or ±1 V. Push selects Gate, Toggle, Reset or Fine. Colour numbers 1–36 follow the swatches from left to right, top to bottom. The four bank colours are 37–40. A reading of 0 means a custom colour.
+- Each of the 16 knobs has a ring style, range, push action and two colors. Style selects Dot, Bar, Blended bar or Spread bar. Range selects 0–10, 0–5, 0–1, ±5, ±10 or ±1 V. Push selects Gate, Toggle, Reset or Fine. Color numbers 1–36 follow the swatches from left to right, top to bottom. The four bank colors are 37–40. A reading of 0 means a custom color.
 - The **All knobs** commands use the same lists starting at 1. **Copy knob settings to row** and **Copy knob settings to all** take the source knob number. They keep each destination name.
 - To name a knob, set **Name character 1 (ASCII)** through **Name character 8 (ASCII)** to printable codes 32–126. Set **Rename knob** to 1–16 in the same transaction. Spin converts the name to uppercase, removes trailing spaces and clears the temporary characters. A blank name clears the label.

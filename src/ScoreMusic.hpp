@@ -1,6 +1,6 @@
 #pragma once
 
-// ScoreMusic.hpp: the music of the Songz module (slug Score) that is made, not written:
+// ScoreMusic.hpp: the music of the Songz module that is made, not written:
 // forms of a theme, generated chords, and counter-melodies.
 //
 // No Rack code. Each function is pure: the same input always gives the same output.

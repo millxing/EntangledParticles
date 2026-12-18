@@ -374,7 +374,7 @@ struct Ripple2Panel : EpPanelArtwork {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);  // the same title size as Hosking
-		nvgText(vg, box.size.x / 2.f, 14, "ripple 2", nullptr);
+		nvgText(vg, box.size.x / 2.f, 14, "onde formantique", nullptr);
 		for (const auto& l : labels) {
 			nvgFontSize(vg, l.size);
 			nvgTextAlign(vg, l.align | NVG_ALIGN_MIDDLE);
@@ -625,4 +625,4 @@ struct Ripple2Widget : EpModuleWidget {
 };
 } // namespace
 
-Model* modelRipple2 = createModel<Ripple2, Ripple2Widget>("Ripple2");
+Model* modelRipple2 = createModel<Ripple2, Ripple2Widget>("OndeFormantique");

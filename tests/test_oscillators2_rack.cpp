@@ -208,7 +208,7 @@ static void benchmark(int channels, int mode) {
 	float level = peak(m, clockAt(48000), 48000, F::ODD_OUTPUT);
 	double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 	assert(level > 0 && m.shownPartials == float(512/channels));
-	std::printf("Fourier 2, 48 kHz, %d channels x %d unison x %.0f partials: %.1f ms per second\n",
+	std::printf("Fourier, 48 kHz, %d channels x %d unison x %.0f partials: %.1f ms per second\n",
 	            channels, m.voices, m.shownPartials.load(), seconds*1000);
 }
 
@@ -291,5 +291,5 @@ int main() {
 	benchmark(1, 0);
 	benchmark(16, 0);
 	benchmark(16, 2);
-	std::puts("Fourier 2 and Ripple 2 Rack tests passed");
+	std::puts("Fourier and Onde Formantique Rack tests passed");
 }

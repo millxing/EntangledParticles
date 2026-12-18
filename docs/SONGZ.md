@@ -514,7 +514,7 @@ A `WARN` line does not stop the module. `this line changes nothing` means that t
 
 `view` writes one web page that shows the song as an arrangement: time goes from left to right, and each lane has one row. The menu item **Save a picture of the score and show it** of the module writes the same file and opens it. To write the page to a different file, give its name: `build/score view MySong.score Picture.html`.
 
-- The top band shows the sections with their names, slots and start times. A section that plays again has the same colour.
+- The top band shows the sections with their names, slots and start times. A section that plays again has the same color.
 - A drum hit is a vertical mark. A higher mark is a higher velocity. A note is a horizontal mark: higher on the row is a higher pitch. A CV lane is a line.
 - A box in a row is a one-time event, by the same rule as the `ONE-TIME EVENTS` block of the report. The row below the sections has one mark for each of them: a full mark is away from a section change, and an empty mark is near one.
 - Move the pointer on the picture to read each lane at that step: the bar and beat, the section, the time, the velocity, the notes, and the voltage. With the keyboard, use the left and right arrow keys.
@@ -621,7 +621,7 @@ Then `counter lead hosking1` in the score gives the facts about your melody agai
 
 ## Steps for an agent
 
-1. Add the module: plugin `EntangledParticles`, model `Score`.
+1. Add the module: plugin `EntangledParticles`, model `Songz`.
 2. Save the patch with `save_patch`, so that the patch has a folder and a name. RackMCP can limit the folders that it saves to. The score file must be in the folder of the patch that is open in Rack. If you copy the patch to a different folder later, copy the score file with it.
 3. Write the score file next to the patch file, with the same name and the extension `.score`.
 4. Run `score check` on the file. Correct each error. Read the report and improve the arrangement. Do this again until the report shows the song that you want.

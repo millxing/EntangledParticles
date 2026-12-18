@@ -47,11 +47,7 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_bounce_rack
 	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_quantizz_rack.cpp -L $(RACK_DIR) -lRack -o build/test_quantizz_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_quantizz_rack
-	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_fourier_rack.cpp -L $(RACK_DIR) -lRack -o build/test_fourier_rack
-	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_fourier_rack
 
-	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_ripple_rack.cpp -L $(RACK_DIR) -lRack -o build/test_ripple_rack
-	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_ripple_rack
 	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_oscillators2_rack.cpp -L $(RACK_DIR) -lRack -o build/test_oscillators2_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_oscillators2_rack
 	$(CXX) -std=c++11 -O3 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_growl_rack.cpp -L $(RACK_DIR) -lRack -o build/test_growl_rack

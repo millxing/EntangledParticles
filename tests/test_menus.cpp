@@ -170,7 +170,7 @@ int main() {
 		controls += m->bindings.size();
 		modules.push_back(std::move(m));
 	}
-	assert(modules.size() == 22);
+	assert(modules.size() == 20);
 	checkHosking();
 	checkSpin();
 

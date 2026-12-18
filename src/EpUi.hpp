@@ -97,7 +97,7 @@ static const NVGcolor EP_LCD_GREEN = nvgRGB(143, 227, 160);
 static const NVGcolor EP_LCD_DIM = nvgRGB(128, 136, 131);
 static const NVGcolor EP_LCD_BACK = nvgRGB(15, 19, 17);
 
-// Draw the border on the current LCD outline. Ripple also uses this for its three inset screens.
+// Draw the border on the current LCD outline.
 static inline void epStrokeLcdBorder(NVGcontext* vg, const EpPanelColors& colors) {
 	nvgStrokeColor(vg, colors.lcdBorder);
 	nvgStrokeWidth(vg, colors.lcdBorderWidth);
