@@ -44,10 +44,10 @@
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.0.97-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.0.97-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.0.97-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.0.97-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.0.98-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.0.98-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.0.98-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.0.98-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, select `Help` → `Open user folder`. Open the folder from the table.
 3. Put the downloaded file in that folder.
@@ -100,7 +100,7 @@ RackMCP is a Model Context Protocol bridge that lets AI agents build and control
 
 ### Factory presets
 
-Hosking, Onde Spectrale, and Onde Formantique have factory presets: 20 melody settings for Hosking, 22 sounds for Onde Spectrale, and 12 sounds for Onde Formantique. Right-click the module and choose **Preset**.
+Hosking, Onde Spectrale, and Onde Formantique have factory presets: 20 melody settings for Hosking, 7 sounds for Onde Spectrale, and 8 sounds for Onde Formantique. Right-click the module and choose **Preset**.
 
 A factory preset changes only the sound. The panel theme, the display color, and the spectrum view stay as you set them. A preset that you save with **Preset → Save as** also contains these three settings.
 
@@ -2256,7 +2256,7 @@ Right-click a knob on the panel. The menu has these settings for that knob:
 
 | Setting | Function |
 |---|---|
-| Name | A name of 8 characters or less. It shows below the knob. Push Enter to close the menu. |
+| **Rename knob...** | Type up to 8 characters and press Enter. The name shows below the knob. To remove it, delete the text and press Enter. |
 | **Colour** | The color of the bar below the knob. Click a color. The last row has white, off, and dim colors. |
 | **Colour while pushed** | The color while you push the knob, or while a toggle is on. |
 | **Ring style** | **Dot**: one LED. **Bar**: a row of LEDs from the start to the position. **Blended bar**: a bar where the last LED changes its brightness smoothly. **Spread bar**: opens from the top to the two sides. |
@@ -2344,7 +2344,12 @@ Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David
 
 ## Versions
 
-The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.97 is plugin version 2.0.97.
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.98 is plugin version 2.0.98.
+
+### 0.98 (plugin version 2.0.98)
+
+- **Spin:** the name of a knob is now in its own menu. Right-click a knob and select **Rename knob...**, type the name, and press Enter. Before, the name field in the knob menu lost the keyboard focus.
+- **[Factory presets](#factory-presets):** Onde Spectrale has 7 new presets and Onde Formantique has 8. They replace the presets of release 0.97.
 
 ### 0.97 (plugin version 2.0.97)
 

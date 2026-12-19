@@ -8,7 +8,7 @@ Onde Spectrale is a 28 HP additive oscillator. It adds sine waves called partial
 
 [Entangled Particles manual](../README.md)
 
-Onde Spectrale has 22 factory presets. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
+Onde Spectrale has 7 factory presets. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
 
 **Contents**
 

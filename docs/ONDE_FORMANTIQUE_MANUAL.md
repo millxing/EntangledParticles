@@ -8,7 +8,7 @@ Onde Formantique is a 48 HP voice with four formants. A formant is a short burst
 
 Onde Formantique is part of the Entangled Particles plugin. Go back to the [Entangled Particles manual](../README.md).
 
-Onde Formantique has 12 factory presets. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
+Onde Formantique has 8 factory presets. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
 
 **Contents**
 

@@ -463,6 +463,44 @@ static void testSaveLoad() {
 	json_decref(bad);
 }
 
+static void testKnobNameEditor() {
+	Spin m;
+	SpinKnob knob;
+	knob.module = &m;
+	knob.paramId = Spin::KNOB_PARAM + 5;
+	m.knobs[5].setName("OLD");
+	ui::Menu menu;
+	knob.appendContextMenu(&menu);
+	// Rack's numeric field reclaims focus in the original menu.
+	CHECK(!menu.getFirstDescendantOfType<SpinNameField>());
+	auto* rename = menu.getFirstDescendantOfType<SpinRenameItem>();
+	CHECK(rename);
+	if (!rename) return;
+	ui::Menu editor;
+	rename->populateEditor(&editor);
+	auto* field = editor.getFirstDescendantOfType<SpinNameField>();
+	CHECK(field);
+	if (!field) return;
+	float before = m.params[knob.paramId].getValue();
+	for (char c : std::string("bass")) {
+		field->step();
+		CHECK(APP->event->getSelectedWidget() == field);
+		Widget::SelectTextEvent e;
+		e.codepoint = c;
+		field->onSelectText(e);
+	}
+	CHECK(std::string(m.knobs[5].name) == "BASS");
+	CHECK(m.params[knob.paramId].getValue() == before);
+	json_t* saved = m.dataToJson();
+	Spin restored;
+	restored.dataFromJson(saved);
+	json_decref(saved);
+	CHECK(std::string(restored.knobs[5].name) == "BASS");
+	field->setText("");
+	CHECK(m.knobs[5].name[0] == 0);
+	APP->event->setSelectedWidget(nullptr);
+}
+
 int main() {
 	setvbuf(stdout, nullptr, _IONBF, 0);
 	testOutputs();
@@ -470,6 +508,11 @@ int main() {
 	testTwisterOutput();
 	testBanks();
 	testSaveLoad();
+	Context context;
+	context.event = new widget::EventState;
+	contextSet(&context);
+	testKnobNameEditor();
+	contextSet(nullptr);
 	if (failures == 0)
 		std::printf("spin rack: all tests passed\n");
 	else

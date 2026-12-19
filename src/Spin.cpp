@@ -1100,6 +1100,11 @@ struct SpinNameField : ui::TextField {
 		placeholder = "Name (8 characters)";
 	}
 
+	void step() override {
+		APP->event->setSelectedWidget(this);
+		ui::TextField::step();
+	}
+
 	void onChange(const ChangeEvent& e) override {
 		ui::TextField::onChange(e);
 		if (module)
@@ -1115,6 +1120,27 @@ struct SpinNameField : ui::TextField {
 			return;
 		}
 		ui::TextField::onSelectKey(e);
+	}
+};
+
+// Rack's numeric field reclaims focus every frame. Close its menu before editing a name.
+struct SpinRenameItem : ui::MenuItem {
+	Spin* module = nullptr;
+	int knob = 0;
+
+	void populateEditor(ui::Menu* menu) {
+		menu->addChild(createMenuLabel(string::f("Knob %d name (max 8)", knob + 1)));
+		auto* field = new SpinNameField;
+		field->module = module;
+		field->knob = knob;
+		field->text = module->knobs[knob].name;
+		field->selectAll();
+		menu->addChild(field);
+	}
+
+	void onAction(const ActionEvent& e) override {
+		populateEditor(createMenu());
+		e.consume(this);
 	}
 };
 
@@ -1226,11 +1252,10 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 	menu->addChild(new ui::MenuSeparator);
 	menu->addChild(createMenuLabel(string::f("Knob %d", knob + 1)));
 
-	SpinNameField* field = new SpinNameField;
-	field->module = m;
-	field->knob = knob;
-	field->text = m->knobs[knob].name;
-	menu->addChild(field);
+	auto* rename = createMenuItem<SpinRenameItem>("Rename knob...", m->knobs[knob].name);
+	rename->module = m;
+	rename->knob = knob;
+	menu->addChild(rename);
 
 	menu->addChild(createSubmenuItem("Colour", "", [=](ui::Menu* sub) {
 		SpinSwatches* swatches = new SpinSwatches;
