@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/millxing/EntangledParticles/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/millxing/EntangledParticles?label=release&color=3fa46a"></a>
   <img alt="For VCV Rack 2" src="https://img.shields.io/badge/VCV%20Rack-2-2b2b2b">
-  <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-2b2b2b">
+  <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2b2b2b">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2b2b2b"></a>
 </p>
 
@@ -40,21 +40,22 @@
 
 ## Install
 
-### Mac with Apple Silicon
+1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file for your computer:
 
-1. Go to the [latest release](https://github.com/millxing/EntangledParticles/releases/latest) and download the file `EntangledParticles-2.0.90-mac-arm64.vcvplugin`.
-2. In Rack, select `Help` → `Open user folder`. Open the folder `plugins-mac-arm64`.
-   The full path is `~/Library/Application Support/Rack2/plugins-mac-arm64`.
+   | Computer | File | Folder in step 2 |
+   |---|---|---|
+   | Mac with Apple Silicon | `EntangledParticles-2.0.95-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.0.95-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.0.95-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.0.95-lin-x64.vcvplugin` | `plugins-lin-x64` |
+
+2. In Rack, select `Help` → `Open user folder`. Open the folder from the table.
 3. Put the downloaded file in that folder.
 4. Restart Rack. Rack unpacks the file, and the modules are in the module browser with the brand **Entangled Particles**.
 
 To update, do the same steps with the new file.
 
-The file is release 0.9. This manual is for version 0.95, which is in the source code only. See [Versions](#versions) for the differences.
-
-### Other computers
-
-There is no ready-made file for Intel Macs, Windows, or Linux. Build the plugin from the source code (see [Build](#build)).
+The files for Intel Macs, Windows, and Linux are new in release 0.95. An automatic build makes them, and they are not yet tested on those computers. If a file does not work, please [open an issue](https://github.com/millxing/EntangledParticles/issues). You can also build the plugin from the source code (see [Build](#build)).
 
 Entangled Particles is not in the VCV Library.
 
@@ -2290,7 +2291,7 @@ The first number of the plugin version is always 2, because Rack 2 loads only pl
 
 ### 0.95 (plugin version 2.0.95)
 
-This version is in the source code only. There is no download file for it yet.
+This is the first release with files for Intel Macs, Windows, and Linux. See [Install](#install).
 
 - **Fourier 2** has the new name **[Fourier](docs/FOURIER_MANUAL.md)**. **Ripple 2** has the new name **[Onde Formantique](docs/ONDE_FORMANTIQUE_MANUAL.md)**.
 - The earlier modules Fourier and Ripple of releases 0.8 to 0.9 are not in the plugin.
