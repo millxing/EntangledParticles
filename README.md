@@ -2296,6 +2296,7 @@ This version is in the source code only. There is no download file for it yet.
 - The earlier modules Fourier and Ripple of releases 0.8 to 0.9 are not in the plugin.
 - Three modules have new internal names (slugs): `Fourier2` is now `Fourier`, `Ripple2` is now `OndeFormantique`, and `Score` (Songz) is now `Songz`. For RackMCP, use the new model names.
 - **Patches from release 0.9 or earlier:** Rack shows these five modules as missing. The other modules load as before.
+- **Songz:** with a cable in `CLK`, the display shows `EXT CLOCK` while that clock is stopped. Before, it showed `READY` or `PAUSED`, and it was not clear why the display had no `PLAY` box.
 
 ### 0.9 (plugin version 2.0.90)
 

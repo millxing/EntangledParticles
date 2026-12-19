@@ -1130,11 +1130,23 @@ struct ScoreDisplay : Widget {
 		nvgFill(vg);
 
 		// Playback controls and clock state.
+		// (READY is not shown: before the start, the display shows the PLAY box or EXT CLOCK.
+		// PAUSED shows only with the own clock.)
 		static const char* const states[] = {"READY", "PLAY", "PAUSED", "END"};
 		if (view.own) {
 			// The own clock: the box is PLAY until the song starts. It is filled while the song plays.
 			nvgFontSize(vg, 9.5f);
 			drawBox(vg, ink, SCORE_D_PLAY, view.state == ScoreModule::SHOW_ARMED ? "PLAY" : states[math::clamp(view.state, 0, 3)], view.state == ScoreModule::SHOW_PLAY);
+		}
+		else if (view.state == ScoreModule::SHOW_ARMED || view.state == ScoreModule::SHOW_PAUSED) {
+			// A cable in CLK: there is no PLAY box, because that clock starts the song. While that
+			// clock is stopped, the place of the box says where the start comes from. (Not only
+			// before the first pulse: a clock module that holds its outputs high while it is stopped
+			// gives one pulse when the patch loads, and the state is then SHOW_PAUSED.)
+			nvgFontSize(vg, 9.5f);
+			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+			nvgFillColor(vg, ink.dim);
+			nvgText(vg, SCORE_D_PLAY.pos.x + SCORE_D_PLAY.size.x / 2.f, SCORE_D_PLAY.pos.y + SCORE_D_PLAY.size.y / 2.f + 0.5f, "EXT CLOCK", nullptr);
 		}
 		else {
 			nvgFontSize(vg, 13);

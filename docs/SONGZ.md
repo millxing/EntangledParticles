@@ -80,7 +80,7 @@ With no cable in the `CLK` input, Songz makes the clock itself. You do not need 
 - The `CLK` output gives the own clock (`clock` pulses for each beat) while the song plays. Connect it to Hosking, to each sequencer, and to the sync input of a delay.
 - Play is not saved. A patch that you load does not start by itself.
 - A section can have its own tempo: `section outro 8 bars tempo 80 play pad`. The tempo changes at the first pulse of that section. Only the own clock uses these tempos. With a cable in `CLK`, that clock gives the tempo of all of the song.
-- A cable in `CLK` has priority: Play then has no function.
+- A cable in `CLK` has priority: Play then has no function and the display has no `PLAY` box. While that clock is stopped, the display shows `EXT CLOCK` in the place of the box. Start the clock module to start the song. While the song plays, the display shows `PLAY`.
 
 ### The notes of the lanes
 
@@ -694,12 +694,12 @@ Use the IDs that `inspect_module` reports if they are different.
 | The display shows `NO SCORE FILE`. | There is no file with the name on the display in the folder of the patch. Write the file. The part "Language" starts with an example, and `score example` prints one. |
 | After **Initialize**, the same song comes back. | That is correct. The song is in the file, not in the module. Initialize sets the start bar and the file number back to 1 and reads the file again. To remove the song, remove the file and then initialize the module. |
 | The display shows `FILE ERROR` and a line number. | The file has an error. The last good score plays. Run `score check` for the full list. |
-| Nothing plays. The display shows `READY`. | The module waits for a clock pulse at `CLK`. |
+| Nothing plays. The display shows `EXT CLOCK` and no `PLAY` box. | `CLK` has a cable and that clock is stopped. Start the clock module (for example, `RUN` on Clocked). The song continues with the next pulse. To use the `PLAY` box, remove the cable from `CLK`. |
 | Nothing plays. The display shows a box with `PLAY`. | `CLK` has no cable, so the module uses its own clock. Click `PLAY`, or connect a clock to `CLK`. |
 | The song has the wrong tempo, and the `tempo` line has no effect. | `CLK` has a cable: that clock gives the tempo. Change the tempo of the clock module, or remove the cable and use the own clock. |
 | The module plays other notes than the report of `score check` shows. | A seed shift is not 0 (the display shows `SEED T+… C+…`). Use **Seeds of the themes and chords** in the menu: write the seeds into the file, or set the shifts to 0. |
 | Nothing plays after the song ended. | The song stays at its end. Send a reset, then start the clock. |
-| The display shows `PAUSED`. | The clock stopped. The song continues with the next pulse. |
+| The display shows `PAUSED`. | You use the own clock and you clicked the `PLAY` box while the song played. Click the box again to continue. |
 | The time on the display does not agree with the `tempo` line. | The time comes from the Rack clock while the song plays. Set the clock to the tempo of the score, or change the `tempo` line. |
 | The song is too fast or too slow by a fixed factor. | The `clock` line does not agree with the clock. `clock 4` needs sixteenth notes: a clock module output at ×4. |
 | The Snap plays the wrong slot. | Turn off **NEXT, RST, and SLOT use only slots with data** on the Snap, and set `PLAY` on. |
