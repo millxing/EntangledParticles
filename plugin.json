@@ -1,0 +1,241 @@
+{
+  "slug": "EntangledParticles",
+  "name": "Entangled Particles",
+  "version": "2.0.97",
+  "license": "MIT",
+  "brand": "Entangled Particles",
+  "author": "Spunoza",
+  "authorUrl": "https://entangledparticles.xyz/",
+  "pluginUrl": "https://github.com/millxing/EntangledParticles",
+  "manualUrl": "https://github.com/millxing/EntangledParticles#readme",
+  "sourceUrl": "https://github.com/millxing/EntangledParticles",
+  "donateUrl": "",
+  "changelogUrl": "https://github.com/millxing/EntangledParticles/releases",
+  "modules": [
+    {
+      "slug": "Hosking",
+      "name": "Hosking",
+      "description": "Four-track melody sequencer. An ARFIMA statistical process generates the pitches, and each track can be a variation of the same theme.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#hosking",
+      "tags": [
+        "Sequencer",
+        "Random",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "HoskingCV",
+      "name": "Hosking CV",
+      "description": "Expander for Hosking: ten CV inputs that add to the ten controls of one track. Put it directly to the right of Hosking.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#hosking-cv",
+      "tags": [
+        "Expander",
+        "Sequencer"
+      ]
+    },
+    {
+      "slug": "HoskingMidi",
+      "name": "Hosking MIDI",
+      "description": "Expander for Hosking: a piano roll that shows the notes of all four tracks, with a colour for each track. Put it to the right of Hosking.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#hosking-midi",
+      "tags": [
+        "Expander",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "HoskingSnap",
+      "name": "Hosking Snap",
+      "description": "Expander for Hosking: saves the values in use of all four tracks in eight slots and plays the slots back. The slot can be selected with a voltage or a trigger. Put it to the right of Hosking.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#hosking-snap",
+      "tags": [
+        "Expander",
+        "Sequencer"
+      ]
+    },
+    {
+      "slug": "Songz",
+      "name": "Songz",
+      "description": "Plays the arrangement of a song from a text file: sections, drum patterns with velocity, written notes, voltage ramps, gates for each voice and one-time triggers on 48 outputs. It works with a clock module or with its own clock, makes melodic parts from one theme, and gives the slot voltage for Hosking Snap. Made for AI agents that write songs through RackMCP.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/SONGZ.md",
+      "tags": [
+        "Sequencer",
+        "Clock modulator",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "SplineLab",
+      "name": "SplineLab",
+      "description": "Curve instrument. Draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab",
+      "tags": [
+        "LFO",
+        "Oscillator",
+        "Envelope generator",
+        "Sequencer",
+        "Function generator",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Impulse",
+      "name": "Impulse",
+      "description": "Polyphonic attack-decay envelope with a VCA. A SHAPE knob goes from almost linear to exponential, and a velocity input sets the peak of each voice.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#impulse",
+      "tags": [
+        "Envelope generator",
+        "VCA",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Spool",
+      "name": "Spool",
+      "description": "Stereo WAV and AIFF sampler with nested folders, waveform display, pitch, trim, reverse, looping and polyphonic triggers. RackMCP can load a folder or file by path and select by name or number.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#spool",
+      "tags": [
+        "Sampler",
+        "Drums",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Orbitz",
+      "name": "Orbitz",
+      "description": "Up to 16 different seamless random CV loops from a circular path through seeded noise. Seed CV, sample and hold, reset learning, clock sync and external phase.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#orbitz",
+      "tags": ["LFO", "Random", "Clock modulator", "Polyphonic"]
+    },
+    {
+      "slug": "Bounce",
+      "name": "Bounce",
+      "description": "Frictionless semicircular gravity billiard with polyphonic X voltage and sample and hold",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#bounce",
+      "tags": [
+        "Random",
+        "Sample and hold",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "BounceView",
+      "name": "Bounce View",
+      "description": "Expander for Bounce: animated bowl with fading trail, plus Y position and HIT trigger outputs",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#bounce-view",
+      "tags": [
+        "Expander",
+        "Visual",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Quantizz",
+      "name": "Quantizz",
+      "description": "1 V/oct quantizer with 35 scales, a custom scale that you make with clicks on the display, and polyphonic transposition in scale degrees. With the Quantizz Convert expander, it converts notes from one scale to a different scale.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#quantizz",
+      "tags": [
+        "Quantizer",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "QuantizzConvert",
+      "name": "Quantizz Convert",
+      "description": "Expander for Quantizz: sets a target root and scale, so Quantizz converts each degree of its scale to the same degree of the target scale. Put it directly to the right of Quantizz.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#quantizz-convert",
+      "tags": [
+        "Expander",
+        "Quantizer",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "OndeSpectrale",
+      "name": "Onde Spectrale",
+      "description": "Polyphonic additive voice with struck partials, string, bar and skin spacing, 16 drawable bands, polyphonic band CV and seeded drift.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/ONDE_SPECTRALE_MANUAL.md",
+      "tags": [
+        "VCO",
+        "Digital",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "OndeFormantique",
+      "name": "Onde Formantique",
+      "description": "Four-formant voice with continuous vowel morphing, burst masking, independent rise times and external carriers.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles/blob/main/docs/ONDE_FORMANTIQUE_MANUAL.md",
+      "tags": [
+        "VCO",
+        "Digital",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Growl",
+      "name": "Growl",
+      "description": "Distortion with twelve waveshaper curves. Drive, a tone tilt before the shaper, amount, bias, and dry/wet, each with a CV input, and a punch compressor after the shaper. Inspired by the Ableton Roar.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#growl",
+      "tags": [
+        "Distortion",
+        "Waveshaper",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Haas",
+      "name": "Haas",
+      "description": "Haas effect: a mono input gives a wide stereo pair. L is the input, R is the input after a delay of 0 to 50 ms. The delay has a CV input with a depth knob. A mono input with a polyphonic CV gives one delayed copy for each CV channel.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#haas",
+      "tags": [
+        "Delay",
+        "Utility",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Squish",
+      "name": "Squish",
+      "description": "Polyphonic feed-forward RMS compressor with threshold, makeup gain, parallel mix, sidechain input, clickless bypass, and a live transfer-curve and gain-reduction display. Ratio, knee, attack/release envelopes, polyphony linking, and an 80 Hz sidechain HPF are in the right-click menu.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#squish",
+      "tags": [
+        "Compressor",
+        "Dynamics",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Nob",
+      "name": "Nob",
+      "description": "One large knob that gives a constant voltage. Four ranges: 0 to 5 V, 0 to 10 V, -5 to +5 V, -10 to +10 V. The default is 0 V. Mono, or up to 16 channels with the same voltage.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#nob",
+      "tags": [
+        "Controller",
+        "Utility",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Loupe",
+      "name": "Loupe",
+      "description": "Magnifying glass for modules. The module below the mouse pointer shows a small circle in its top right corner. Click the circle to see that module at 1.5 to 4 times the size.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#loupe",
+      "tags": [
+        "Utility",
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Spin",
+      "name": "Spin",
+      "description": "Mirror of the DJ TechTools MIDI Fighter Twister: 16 knobs with LED rings, a CV output and a push-switch gate output for each knob. Sets the ring style, centre detent and colour of each knob on the hardware. One module for each bank.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#spin",
+      "tags": [
+        "Controller",
+        "MIDI",
+        "Polyphonic"
+      ]
+    }
+  ]
+}

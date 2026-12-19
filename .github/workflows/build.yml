@@ -1,0 +1,88 @@
+# Builds the plugin for the four platforms of the VCV Library and runs the engine tests.
+# It starts on each push, and by hand from the Actions page of the repository.
+# The plugin files (.vcvplugin) are in the "Artifacts" list of each run.
+name: Build plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+env:
+  rack-plugin-toolchain-dir: /home/build/rack-plugin-toolchain
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  test:
+    name: Engine tests (Linux, GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+
+  # Windows and Linux: the compilers of the VCV toolchain, in a container.
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/qno/rack-plugin-toolchain-win-linux
+      options: --user root
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [win-x64, lin-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the latest Rack SDK
+        run: |
+          cd ${{ env.rack-plugin-toolchain-dir }}
+          ls
+          sdk=Rack-SDK-${{ matrix.platform }}
+          test -d "$sdk"
+          wget -q -O /tmp/sdk.zip "https://vcvrack.com/downloads/Rack-SDK-latest-${{ matrix.platform }}.zip"
+          rm -rf "$sdk" /tmp/sdk
+          mkdir /tmp/sdk
+          unzip -q /tmp/sdk.zip -d /tmp/sdk
+          mv /tmp/sdk/Rack-SDK "$sdk"
+      - name: Build plugin
+        run: |
+          export PLUGIN_DIR=$GITHUB_WORKSPACE
+          cd ${{ env.rack-plugin-toolchain-dir }}
+          make plugin-build-${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ env.rack-plugin-toolchain-dir }}/plugin-build/*.vcvplugin
+          if-no-files-found: error
+
+  # Mac with Intel (x64) and Mac with Apple Silicon (arm64).
+  build-mac:
+    name: mac-${{ matrix.platform }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the Rack SDK
+        run: |
+          which jq zstd || brew install jq zstd
+          cd $HOME
+          curl -fsSL -o Rack-SDK.zip "https://vcvrack.com/downloads/Rack-SDK-latest-mac-${{ matrix.platform }}.zip"
+          unzip -q Rack-SDK.zip
+      - name: Build plugin
+        run: |
+          CROSS_COMPILE_TARGET_x64=x86_64-apple-darwin
+          CROSS_COMPILE_TARGET_arm64=arm64-apple-darwin
+          export RACK_DIR=$HOME/Rack-SDK
+          export CROSS_COMPILE=$CROSS_COMPILE_TARGET_${{ matrix.platform }}
+          make dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.platform }}
+          path: dist/*.vcvplugin
+          if-no-files-found: error
