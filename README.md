@@ -31,9 +31,9 @@
 | **Start** | [Install](#install) · [The modules](#the-modules) · [Common features](#common-features) |
 | **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) · [Hosking Snap](#hosking-snap) |
 | **Arrangement** | [Songz](docs/SONGZ.md) |
-| **Modulation** | [SplineLab](#splinelab) · [Impulse](#impulse) · [Orbitz](#orbitz) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
+| **Modulation** | [Impulse](#impulse) · [Orbitz](#orbitz) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
-| **Sound** | [Spool](#spool) · [Onde Spectrale](docs/ONDE_SPECTRALE_MANUAL.md) · [Onde Formantique](docs/ONDE_FORMANTIQUE_MANUAL.md) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
+| **Sound** | [SplineLab](#splinelab) · [Spool](#spool) · [Onde Spectrale](docs/ONDE_SPECTRALE_MANUAL.md) · [Onde Formantique](docs/ONDE_FORMANTIQUE_MANUAL.md) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
 | **Tools** | [Nob](#nob) · [Loupe](#loupe) |
 | **Control** | [Spin](#spin) |
 | **Project** | [Build](#build) · [Versions](#versions) |
@@ -71,7 +71,7 @@ Entangled Particles is not in the VCV Library.
 | **Arrangement** | | | |
 | [Songz](docs/SONGZ.md) | 40&nbsp;HP | Plays the arrangement of a song from a text file: sections, drums with velocity, written notes, ramps, gates and one-time events on 48 outputs. Loop of one section, mute and solo for each lane, and a view of the notes of the lanes. Works with a clock module or with its own clock, where each section can have its own tempo. Makes the melodic parts from one theme: forms of the theme, chords, bass and counter-melody. The theme can come from a MIDI file. Saves a picture and MIDI files of the song. Selects the slots of Hosking Snap. Made for AI agents that use [RackMCP](#rackmcp-menu-controls). | Note lanes: up to 16 channels |
 | **Modulation** | | | |
-| [SplineLab](#splinelab) | 16&nbsp;HP | LFO, oscillator, envelope, and sequencer. You draw a curve with 2 to 16 nodes. The module plays it as a loop or one time. | Up to 16 voices |
+| [SplineLab](#splinelab) | 16&nbsp;HP | Draw an oscillator waveform with 2 to 16 nodes. Move the nodes with four modulation controls or CV inputs. | Up to 16 voices |
 | [Impulse](#impulse) | 8&nbsp;HP | Attack-decay envelope with a VCA. | Up to 16 voices |
 | [Orbitz](#orbitz) | 12&nbsp;HP | Seamless random CV loops with a repeatable seed. | Up to 16 channels |
 | [Bounce](#bounce) | 6&nbsp;HP | A ball bounces in a bowl. Its position is a voltage. | Up to 16 balls |
@@ -702,6 +702,16 @@ The two slots have the same track values, so they play the same pattern in two k
 ---
 
 ## SplineLab
+
+<p align="center"><img src="docs/screenshots/SplineLab2.png" alt="SplineLab oscillator" height="420"></p>
+
+Draw one cycle in **DRAW** mode. Select **A**, **B**, **C** or **D** and drag a node to set its destination. Turn the matching knob to move the node. With a cable connected, the knob sets the depth of the 0–10 V input.
+
+Read the [SplineLab guide](docs/SPLINELAB2.md) for editing, sync and FM. Rack loads patches saved with the SplineLab 2 prototype directly. For RackMCP, use model ID `SplineLab2` and audio output 0.
+
+## SplineLab Legacy
+
+Rack keeps the original model ID `SplineLab` for existing patches. This version is hidden from the module browser.
 
 <p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab panel" height="420"></p>
 

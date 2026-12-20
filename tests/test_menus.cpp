@@ -66,6 +66,32 @@ static void checkModel(EpMenuModule& m) {
 	json_decref(j);
 }
 
+static void checkSplineLab2Import() {
+	auto m = makeModule(modelSplineLab2);
+	for (int old = 0; old <= 8; ++old) {
+		auto previous = m->toJson();
+		json_object_set_new(previous, "params", json_pack("[{s:i,s:i}]", "id", 5, "value", old));
+		m->fromJson(previous);
+		assert(m->params[5].getValue() == math::clamp(old, 2, 6));
+		json_decref(previous);
+	}
+	auto patch = m->toJson();
+
+	json_object_set_new(patch, "params", json_pack("[{s:i,s:f},{s:i,s:f}]", "id", 1, "value", -.75, "id", 8, "value", -.5));
+	m->fromJson(patch);
+	json_decref(patch);
+	assert(m->params[1].getValue() == .75f);
+	assert(m->params[8].getValue() == 0);
+	patch = m->toJson();
+	auto nodes = json_object_get(json_object_get(patch, "data"), "nodes");
+	assert(json_number_value(json_array_get(json_array_get(nodes, 1), 2)) == -1);
+	m->fromJson(patch);
+	auto saved = m->dataToJson();
+	assert(json_equal(json_object_get(patch, "data"), saved));
+	json_decref(saved);
+	json_decref(patch);
+}
+
 static void checkHosking() {
 	auto m = makeModule(modelHosking);
 	assert(m->firstMenu == 44);
@@ -274,7 +300,15 @@ int main() {
 		controls += m->bindings.size();
 		modules.push_back(std::move(m));
 	}
-	assert(modules.size() == 21);
+	assert(modules.size() == 22);
+	json_t* manifest = json_load_file("plugin.json", 0, nullptr);
+	assert(manifest);
+	plugin.modulesFromJson(json_object_get(manifest, "modules"));
+	json_decref(manifest);
+	assert(modelSplineLab->hidden && !modelSplineLab2->hidden);
+	assert(modelSplineLab2->name == "SplineLab");
+	assert(plugin.getModel("SplineLab") && plugin.getModel("SplineLab2"));
+	checkSplineLab2Import();
 	checkHosking();
 	checkSpin();
 

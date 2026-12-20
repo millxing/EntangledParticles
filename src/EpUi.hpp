@@ -146,7 +146,7 @@ struct EpTextSwitch : app::Switch {
 
 	int index() {
 		engine::ParamQuantity* quantity = getParamQuantity();
-		int i = quantity ? (int) std::round(quantity->getValue()) : browserIndex;
+		int i = quantity ? (int) std::round(quantity->getValue() - quantity->getMinValue()) : browserIndex;
 		return math::clamp(i, 0, std::max(labelCount - 1, 0));
 	}
 

@@ -66,9 +66,10 @@
     },
     {
       "slug": "SplineLab",
-      "name": "SplineLab",
+      "name": "SplineLab Legacy",
+      "hidden": true,
       "description": "Curve instrument. Draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
-      "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab-legacy",
       "tags": [
         "LFO",
         "Oscillator",
@@ -77,6 +78,13 @@
         "Function generator",
         "Polyphonic"
       ]
+    },
+    {
+      "slug": "SplineLab2",
+      "name": "SplineLab",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab",
+      "description": "Draw an oscillator waveform and animate its nodes with four assignable X/Y modulation inputs. Up to 16 voices.",
+      "tags": ["Oscillator", "LFO", "Polyphonic"]
     },
     {
       "slug": "Impulse",

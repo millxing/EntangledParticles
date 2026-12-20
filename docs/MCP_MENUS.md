@@ -37,7 +37,8 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 | Hosking MIDI | View selects Steps or Time. |
 | Hosking Snap | Slot change selects next clock or immediate. Three switches control key recall, continuing from a slot on LIVE and skipping empty slots. |
 | Songz (model `Songz`) | Start bar takes 1–9999. Loop the section that plays takes 0 or 1. Solo output and Mute output take 0 (none) or the number of an output of the lane, 1–48. Play (own clock) takes 0 or 1 and has a function only with no cable in CLK. These five are for listening and are not saved. Theme seed shift and Chord seed shift take 0–99. Lane view takes 0 or 1. Score file number takes 1–8. The arrangement is in a text file next to the patch, not in parameters: see the [Songz manual](SONGZ.md). |
-| SplineLab | Clipping selects Hard, Soft, Fold, Wrap. LEVEL CV selects Add or VCA. STEP range selects ±1, ±2, ±5 V. STEP scale selects Off, Chromatic, Major, Minor, Dorian, Mixolydian, Major pentatonic, Minor pentatonic, Blues, Whole tone. Root runs from C to B. Snap is a switch. Grid choices are 4, 8, 12, 16, 24, 32. Custom reports an older value. Each existing node has Off, Trigger, Gate. |
+| SplineLab (`SplineLab2`) | LFO range and Level compensation are switches. |
+| SplineLab Legacy (`SplineLab`) | Clipping selects Hard, Soft, Fold, Wrap. LEVEL CV selects Add or VCA. STEP range selects ±1, ±2, ±5 V. STEP scale selects Off, Chromatic, Major, Minor, Dorian, Mixolydian, Major pentatonic, Minor pentatonic, Blues, Whole tone. Root runs from C to B. Snap is a switch. Grid choices are 4, 8, 12, 16, 24, 32. Custom reports an older value. Each existing node has Off, Trigger, Gate. |
 | Impulse | Loop, Monophonic, Sum OUT to mono. ENV range selects 2.5, 5 or 10 V. |
 | Bounce | Range selects positive 10, 5, 3, 2, 1 V, then bipolar ranges in the same order. Polyphony is 1–16 when Initial is unpatched. |
 | Bounce View | Channel shown uses 1–16. |
@@ -57,7 +58,8 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 | Hosking | Poly channels for all tracks takes 1–8. Copy selected track to takes 1–4 for a single destination or 5 for all other tracks. |
 | Hosking Snap | Copy slot to the Hosking knobs takes 1–8 and uses the enabled tracks. Clear slot takes 1–8 for one slot or **9 for all slots**. |
 | Songz (model `Songz`) | Reload the score file takes 1. The module also reads a changed file with no command. |
-| SplineLab | Load shape uses 1–7 for Sine, Triangle, Saw, Square, Envelope, 8-step sequence, Random. Number of nodes takes 2–16. Space nodes evenly in time takes 1. Delete node takes the node number, starting at 1. Edit gates after changes to node order. |
+| SplineLab (`SplineLab2`) | Load waveform uses 1–6 for Bend, Pinch, Hollow, Teeth, Fold and Vowel. Clear assignments uses 1–5 for A, B, C, D and All. |
+| SplineLab Legacy (`SplineLab`) | Load shape uses 1–7 for Sine, Triangle, Saw, Square, Envelope, 8-step sequence, Random. Number of nodes takes 2–16. Space nodes evenly in time takes 1. Delete node takes the node number, starting at 1. Edit gates after changes to node order. |
 | Onde Spectrale | Restart phases and drift or Reset all band levels takes 1. |
 
 ## Spin

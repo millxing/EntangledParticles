@@ -14,7 +14,7 @@ source, cyan, target = map(Path, sys.argv[1:])
 # File of the Rack screenshot (the module slug) -> file in the manual.
 SINGLE = {
     "Hosking": "Hosking", "HoskingCV": "HoskingCV", "HoskingMidi": "HoskingMidi", "HoskingSnap": "HoskingSnap",
-    "SplineLab": "SplineLab", "Impulse": "Impulse", "Orbitz": "Orbitz", "Bounce": "Bounce", "BounceView": "BounceView",
+    "SplineLab": "SplineLab", "SplineLab2": "SplineLab2", "Impulse": "Impulse", "Orbitz": "Orbitz", "Bounce": "Bounce", "BounceView": "BounceView",
     "Quantizz": "Quantizz", "Growl": "Growl",
     "OndeSpectrale": "OndeSpectrale", "OndeFormantique": "OndeFormantique",
     "Squish": "Squish", "Haas": "Haas", "Nob": "Nob", "Loupe": "Loupe", "Spin": "Spin",
@@ -23,7 +23,7 @@ SINGLE = {
 # Keep each expander next to its host in the two-row overview.
 ROWS = [
     ["Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "QuantizzWithConvert", "QuantizzConvert", "Spin"],
-    ["SplineLab", "Impulse", "Orbitz", "Bounce", "BounceView", "Spool", "OndeSpectrale", "OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe"],
+    ["SplineLab2", "Impulse", "Orbitz", "Bounce", "BounceView", "Spool", "OndeSpectrale", "OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe"],
 ]
 BACKGROUND = (24, 25, 27)
 RAIL = (52, 54, 58)

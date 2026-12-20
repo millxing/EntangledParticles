@@ -179,6 +179,7 @@ void init(Plugin* p) {
 	addShot(p, "HoskingSnap", modelHoskingSnap, modelHosking);
 	addShot(p, "Songz", modelScore);
 	addShot(p, "SplineLab", modelSplineLab);
+	addShot(p, "SplineLab2", modelSplineLab2);
 	addShot(p, "Impulse", modelImpulse);
 	addShot(p, "Spool", modelSpool);
 	addShot(p, "Orbitz", modelOrbitz);
@@ -209,6 +210,7 @@ void init(Plugin* p) {
 	p->addModel(modelHoskingSnap);
 	p->addModel(modelScore);
 	p->addModel(modelSplineLab);
+	p->addModel(modelSplineLab2);
 	p->addModel(modelImpulse);
 	p->addModel(modelSpool);
 	p->addModel(modelOrbitz);

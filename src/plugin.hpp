@@ -7,6 +7,7 @@ extern Model* modelHoskingCV;
 extern Model* modelHoskingMidi;
 extern Model* modelHoskingSnap;
 extern Model* modelSplineLab;
+extern Model* modelSplineLab2;
 extern Model* modelImpulse;
 extern Model* modelOrbitz;
 extern Model* modelBounce;

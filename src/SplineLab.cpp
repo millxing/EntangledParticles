@@ -493,7 +493,7 @@ struct SplineLabLabels : EpPanelArtwork {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, colors.label);
 		nvgFontSize(vg, 15);
-		nvgText(vg, box.size.x / 2.f, 20, "splinelab", nullptr);
+		nvgText(vg, box.size.x / 2.f, 20, "splinelab legacy", nullptr);
 		nvgFontSize(vg, 10);
 		static const char* const knobLabels[5] = {"FREQ", "TENS", "CONT", "BIAS", "LEVEL"};
 		static const char* const cvLabels[5] = {"V/OCT", "CV", "CV", "CV", "CV"};
