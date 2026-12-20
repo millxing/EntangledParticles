@@ -90,7 +90,7 @@ Entangled Particles is not in the VCV Library.
 | [Nob](#nob) | 6&nbsp;HP | One large knob that gives a constant voltage, in four ranges. | Mono, or 2 to 16 channels (right-click menu) |
 | [Loupe](#loupe) | 3&nbsp;HP | Shows the module below the mouse pointer at a larger size. | – |
 | **Control** | | | |
-| [Spin](#spin) | 28&nbsp;HP | Mirror of the MIDI Fighter Twister: 16 knobs with LED rings. A CV output and a gate output for each knob. | 16-channel CV and gate outputs |
+| [Spin](#spin) | 28&nbsp;HP | Controller for the MIDI Fighter Twister that you set up from the panel. Set the range, push action, ring style, and color of one knob, one row, one column, or all 16 knobs. A CV output and a gate output for each knob. | 16-channel CV and gate outputs |
 
 ## Common features
 
@@ -2223,17 +2223,27 @@ Only the selected mouse button opens the image. A click on the circle with the o
 
 <p align="center"><img src="docs/screenshots/Spin.png" alt="Spin panel" height="420"></p>
 
-<p align="center"><b>Mirror of the MIDI Fighter Twister</b><br><sub>28 HP · Controller · 16 CV outputs and 16 gate outputs</sub></p>
+<p align="center"><b>Knobs that you set up from the panel</b><br><sub>28 HP · Controller for the MIDI Fighter Twister · 16 CV outputs and 16 gate outputs</sub></p>
 
-Spin is a mirror of the DJ TechTools MIDI Fighter Twister (28 HP). The panel has the same 16 knobs as the hardware, each with a ring of 11 LEDs and a color bar. Each knob gives a voltage, and the push switch of each knob gives a gate.
+Spin makes the DJ TechTools MIDI Fighter Twister a controller that you set up in the patch (28 HP). Right-click a knob on the panel to change its function. The Twister changes immediately.
 
-The mirror goes in the two directions:
+For each of the 16 knobs, you can set:
+
+- The voltage range, unipolar or bipolar. A bipolar knob gets a center detent.
+- The function of the push switch: gate, toggle, reset, or fine control.
+- The ring style, the two colors, and a name.
+
+You can change one knob, one row, one column, or all 16 knobs with one menu command. Thus a new layout takes seconds. For example, you can make row 1 a set of levels, row 2 a set of bipolar offsets, and row 3 a set of on/off switches.
+
+No editor program is necessary, and Spin stores nothing in the Twister. The setup is part of the patch. Each patch can have its own layout, and the Twister shows that layout when you open the patch.
+
+Each knob gives a voltage, and its push switch gives a gate. The panel and the Twister always agree:
 
 - Turn a knob on the Twister: the knob on the panel moves, and its voltage changes.
 - Move a knob on the panel, or load a patch: the ring on the Twister moves to the same position.
-- Change the ring style, the center detent, or the color of a knob in Spin: the Twister changes too.
+- Change a setting of a knob in Spin: the ring and the color on the Twister change too.
 
-Without a Twister, Spin is a panel with 16 knobs that give voltages.
+Without a Twister, Spin is a panel with 16 knobs that give voltages. All the settings operate on the panel.
 
 ### What is necessary
 
@@ -2248,6 +2258,47 @@ Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister
 2. Add Spin to the patch. Spin finds the Twister. The dot in the `BANK` display becomes green, and the Twister shows the rings and colors of the panel.
 3. Connect a `CV` jack to an input of a different module.
 4. Turn the knob on the Twister.
+5. Right-click the knob on the panel and select a different **Range** or **Push action**. The ring and the color on the Twister show the change.
+
+### Change the function of a knob
+
+Right-click a knob on the panel. The menu has these settings for that knob. Each change is immediate on the panel and on the Twister.
+
+| Setting | Function |
+|---|---|
+| **Rename knob...** | Type up to 8 characters and press Enter. The name shows below the knob. To remove it, delete the text and press Enter. |
+| **Colour** | The color of the bar below the knob. Click a color. The last row has white, off, and dim colors. |
+| **Colour while pushed** | The color while you push the knob, or while a toggle is on. |
+| **Ring style** | **Dot**: one LED. **Bar**: a row of LEDs from the start to the position. **Blended bar**: a bar where the last LED changes its brightness smoothly. **Spread bar**: opens from the top to the two sides. |
+| **Range** | The voltage range: 0 V to 10 V (default), 0 V to 5 V, 0 V to 1 V, -5 V to +5 V, -10 V to +10 V, or -1 V to +1 V. |
+| **Push action** | **Gate**: the gate is high while you push. **Toggle**: each push changes the gate between low and high. **Reset**: a push sets the knob to 0 V. **Fine**: while you push and turn, the steps are 8 times smaller. |
+| **Copy the settings of this knob to** | Copies all settings but the name to the knobs of the same row, to the knobs of the same column, or to all knobs of the module. |
+
+A range with a negative part (for example -5 V to +5 V) makes the knob bipolar. The ring then starts at the top, and the knob has a center detent: a blue LED at the top comes on at 0 V. The other ranges are unipolar: the ring starts at the left.
+
+A double-click on a panel knob sets it to 0 V.
+
+### Change a group of knobs
+
+| To change | Do this |
+|---|---|
+| One row | Set up one knob of the row. Then right-click it and select **Copy the settings of this knob to** > **The knobs of this row**. |
+| One column | Set up one knob of the column. Then right-click it and select **Copy the settings of this knob to** > **The knobs of this column**. |
+| All 16 knobs, all settings | Set up one knob. Then right-click it and select **Copy the settings of this knob to** > **All knobs of this module**. |
+| All 16 knobs, one setting | Right-click the module and select **All knobs**. Then select a ring style, a range, or a push action. The other settings of each knob stay. |
+
+A copy keeps the name and the position of each destination knob. If the range changes, the voltage at that position changes too.
+
+### Layout ideas
+
+| Use | Range | Push action | Ring style |
+|---|---|---|---|
+| Levels for a mixer or VCAs | 0 V to 10 V | **Reset** (push for silence) | **Bar** |
+| Pan, detune, or modulation depth | -5 V to +5 V | **Reset** (push for center) | **Dot** or **Spread bar** |
+| On/off switches (use the `GATE` jacks) | Any | **Toggle** | Any. Set **Colour while pushed** to show the on condition. |
+| Precise values, for example pitch or filter frequency | A small range | **Fine** | **Blended bar** |
+
+Give each row its own color and each knob a name. Then you can read the layout on the Twister and on the panel.
 
 ### The panel
 
@@ -2259,24 +2310,6 @@ Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister
 - **Dot in the `BANK` display:** the connection to the Twister. Green: connected. Orange: the firmware of the Twister is too old. Dark: no Twister.
 - **`POLY CV` jack:** the 16 voltages in one polyphonic cable. Channel 1 is knob 1.
 - **`POLY GT` jack:** the 16 gates in one polyphonic cable. Channel 1 is knob 1.
-
-### Settings of a knob
-
-Right-click a knob on the panel. The menu has these settings for that knob:
-
-| Setting | Function |
-|---|---|
-| **Rename knob...** | Type up to 8 characters and press Enter. The name shows below the knob. To remove it, delete the text and press Enter. |
-| **Colour** | The color of the bar below the knob. Click a color. The last row has white, off, and dim colors. |
-| **Colour while pushed** | The color while you push the knob, or while a toggle is on. |
-| **Ring style** | **Dot**: one LED. **Bar**: a row of LEDs from the start to the position. **Blended bar**: a bar where the last LED changes its brightness smoothly. **Spread bar**: opens from the top to the two sides. |
-| **Range** | The voltage range: 0 V to 10 V (default), 0 V to 5 V, 0 V to 1 V, -5 V to +5 V, -10 V to +10 V, or -1 V to +1 V. |
-| **Push action** | **Gate**: the gate is high while you push. **Toggle**: each push changes the gate between low and high. **Reset**: a push sets the knob to 0 V. **Fine**: while you push and turn, the steps are 8 times smaller. |
-| **Copy the settings of this knob to** | Copies all settings but the name to the knobs of the same row, or to all knobs of the module. |
-
-A range with a negative part (for example -5 V to +5 V) makes the knob bipolar. The ring then starts at the top, and the knob has a center detent: a blue LED at the top comes on at 0 V. The other ranges are unipolar: the ring starts at the left.
-
-A double-click on a panel knob sets it to 0 V.
 
 ### Banks
 

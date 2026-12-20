@@ -237,7 +237,7 @@
     {
       "slug": "Spin",
       "name": "Spin",
-      "description": "Mirror of the DJ TechTools MIDI Fighter Twister: 16 knobs with LED rings, a CV output and a push-switch gate output for each knob. Sets the ring style, centre detent and colour of each knob on the hardware. One module for each bank.",
+      "description": "Controller for the DJ TechTools MIDI Fighter Twister that you set up from the panel. Set the voltage range, push action, ring style and colour of one knob, one row, one column or all 16 knobs; the hardware changes immediately and the setup is saved with the patch. A CV output and a push-switch gate output for each knob. One module for each bank.",
       "manualUrl": "https://github.com/millxing/EntangledParticles#spin",
       "tags": [
         "Controller",

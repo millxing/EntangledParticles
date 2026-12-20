@@ -468,9 +468,13 @@ struct Spin : EpDisplayModule {
 		}
 	}
 
-	void copyKnob(int knob, bool rowOnly) {
+	// The knobs that get a copy: all the knobs, the row of the source, or the column of the source.
+	enum CopyGroup { COPY_ALL, COPY_ROW, COPY_COLUMN };
+
+	void copyKnob(int knob, CopyGroup group) {
 		for (int i = 0; i < spin::KNOBS; ++i) {
-			if (i == knob || (rowOnly && i / 4 != knob / 4)) continue;
+			if (i == knob || (group == COPY_ROW && i / 4 != knob / 4)
+					|| (group == COPY_COLUMN && i % 4 != knob % 4)) continue;
 			spin::KnobSettings copy = knobs[knob];
 			copy.setName(knobs[i].name);
 			knobs[i] = copy;
@@ -1226,8 +1230,8 @@ void Spin::configureMenus() {
 	menuEdit("All knobs push action", actions, [this](int v) {
 		for (auto& k : knobs) k.action = v - 1;
 	});
-	menuEdit("Copy knob settings to row", numbers, [this](int v) { copyKnob(v - 1, true); });
-	menuEdit("Copy knob settings to all", numbers, [this](int v) { copyKnob(v - 1, false); });
+	menuEdit("Copy knob settings to row", numbers, [this](int v) { copyKnob(v - 1, COPY_ROW); });
+	menuEdit("Copy knob settings to all", numbers, [this](int v) { copyKnob(v - 1, COPY_ALL); });
 
 	// Rack parameters are numbers. Stage up to eight printable ASCII characters
 	// and apply them to a specific knob in the same transaction.
@@ -1242,6 +1246,8 @@ void Spin::configureMenus() {
 		while (!name.empty() && name.back() == ' ') name.pop_back();
 		knobs[v - 1].setName(string::uppercase(name).c_str());
 	});
+	// New menu parameters go at the end, so the numbers of the parameters above do not change.
+	menuEdit("Copy knob settings to column", numbers, [this](int v) { copyKnob(v - 1, COPY_COLUMN); });
 }
 
 void SpinKnob::appendContextMenu(ui::Menu* menu) {
@@ -1281,8 +1287,9 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 		[=](size_t value) { m->knobs[knob].action = (int) value; }));
 
 	menu->addChild(createSubmenuItem("Copy the settings of this knob to", "", [=](ui::Menu* sub) {
-		sub->addChild(createMenuItem("The knobs of this row", "", [=]() { m->copyKnob(knob, true); }));
-		sub->addChild(createMenuItem("All knobs of this module", "", [=]() { m->copyKnob(knob, false); }));
+		sub->addChild(createMenuItem("The knobs of this row", "", [=]() { m->copyKnob(knob, Spin::COPY_ROW); }));
+		sub->addChild(createMenuItem("The knobs of this column", "", [=]() { m->copyKnob(knob, Spin::COPY_COLUMN); }));
+		sub->addChild(createMenuItem("All knobs of this module", "", [=]() { m->copyKnob(knob, Spin::COPY_ALL); }));
 	}));
 }
 

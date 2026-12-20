@@ -150,6 +150,19 @@ static void checkSpin() {
 	}
 	assert(json_integer_value(json_object_get(json_array_get(list, 4), "range")) == 0);
 	json_decref(data);
+
+	// A copy to the column: knob 2 gives its range to knobs 6, 10 and 14 only.
+	writeParam(*m, "Menu: Knob 2 range", 5);
+	writeParam(*m, "Action: Copy knob settings to column", 2);
+	m->stepMenus(nullptr);
+	data = m->dataToJson();
+	list = json_object_get(data, "knobs");
+	for (int i = 0; i < 16; ++i) {
+		int want = i % 4 == 1 ? 5 : i < 4 ? 3 : 0;
+		assert(json_integer_value(json_object_get(json_array_get(list, i), "range")) == want);
+	}
+	assert(std::string(json_string_value(json_object_get(json_array_get(list, 0), "name"))) == "AB");
+	json_decref(data);
 }
 
 // Cycle the persisted settings and compare the restored parameters for each model.
