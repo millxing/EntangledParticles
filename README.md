@@ -44,10 +44,10 @@
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.0.98-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.0.98-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.0.98-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.0.98-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.0.99-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.0.99-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.0.99-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.0.99-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, select `Help` → `Open user folder`. Open the folder from the table.
 3. Put the downloaded file in that folder.
@@ -2354,7 +2354,12 @@ Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David
 
 ## Versions
 
-The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.98 is plugin version 2.0.98.
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.99 is plugin version 2.0.99.
+
+### 0.99 (plugin version 2.0.99)
+
+- **[SplineLab](#splinelab)** is a new oscillator. You draw one cycle of the waveform with 2 to 16 nodes. Four controls, each with a CV input, move the nodes. It has hard sync, FM, a VCA input, and up to 16 voices. See the [SplineLab guide](docs/SPLINELAB2.md).
+- The first SplineLab has the new name **[SplineLab Legacy](#splinelab-legacy)**. Patches that use it load as before. It is hidden in the module browser.
 
 ### 0.98 (plugin version 2.0.98)
 
