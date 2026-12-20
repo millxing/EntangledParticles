@@ -9,10 +9,13 @@
 // A voltage adds to the knob value on Hosking: 10 V moves a value through its full range,
 // and a negative voltage moves it down. Hosking reads this module, so process() here only
 // finds out if a Hosking is connected.
-// To change more than one track at the same time, put more Hosking CV modules in a row.
+// A polyphonic cable changes more than one track: channel N goes to track N (menu "Polyphonic
+// cables"). You can also put more Hosking CV modules in a row.
 // Hosking MIDI expanders can be in the same row, in any order.
 
-struct HoskingCV : EpPanelModule {
+static const char* const HOSKING_CV_POLY_NAMES[2] = {"Channel 1 only (track of the knob)", "Channel N to track N"};
+
+struct HoskingCV : HoskingCVBase {
 	enum ParamId {
 		TRACK_PARAM = HOSKING_CV_TRACK_PARAM,
 		PARAMS_LEN
@@ -31,13 +34,44 @@ struct HoskingCV : EpPanelModule {
 	std::atomic<bool> linked{false};
 	dsp::ClockDivider linkDivider;
 
+	void commonMenuSettings() override {
+		HoskingCVBase::commonMenuSettings();
+		menuChoice("Polyphonic cables", polyTracks, {HOSKING_CV_POLY_NAMES[0], HOSKING_CV_POLY_NAMES[1]});
+	}
+
+	json_t* dataToJson() override {
+		json_t* root = HoskingCVBase::dataToJson();
+		json_object_set_new(root, "polyTracks", json_integer(polyTracks.load()));
+		return root;
+	}
+
+	void dataFromJson(json_t* root) override {
+		HoskingCVBase::dataFromJson(root);
+		json_t* value = json_object_get(root, "polyTracks");
+		if (value)
+			polyTracks = json_integer_value(value) ? 1 : 0;
+	}
+
+	// Before this setting, the module read only channel 1 of each cable. A module from a patch
+	// with no saved value keeps that, so the patch plays as before.
+	void keepOldCableRule(json_t* root) {
+		json_t* data = json_object_get(root, "data");
+		if (!json_is_object(data) || !json_object_get(data, "polyTracks"))
+			polyTracks = 0;
+	}
+
+	void fromJson(json_t* root) override {
+		keepOldCableRule(root);
+		HoskingCVBase::fromJson(root);
+	}
+
 	HoskingCV() {
 		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 		configSwitch(TRACK_PARAM, 1.f, hosking::TRACK_COUNT, 1.f, "Track", {"1", "2", "3", "4"});
 		for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i) {
 			std::string name = HOSKING_PARAM_NAMES[i];
 			name[0] = (char) std::toupper((unsigned char) name[0]);
-			configInput(MOD_INPUT + i, name + " CV (adds to the knob; 10 V = full range)");
+			configInput(MOD_INPUT + i, name + " CV (adds to the knob; 10 V = full range; polyphonic: channel N to track N)");
 		}
 		linkDivider.setDivision(256);
 	}
@@ -106,6 +140,34 @@ struct HoskingCVDisplay : TransparentWidget {
 	}
 };
 
+// Below each input with a polyphonic cable: one dot in the colour of each track that the cable changes.
+// CXXFLAGS=-DHOSKING_CV_PREVIEW_POLY make dist shows the dots in the headless screenshot.
+struct HoskingCVPolyDots : TransparentWidget {
+	HoskingCV* module = nullptr;
+
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1) {
+			for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i) {
+				int count = module ? module->polyTrackCount(HoskingCV::MOD_INPUT + i) : 0;
+#ifdef HOSKING_CV_PREVIEW_POLY
+				count = i == 3 ? 4 : i == 4 ? 3 : i == 9 ? 2 : 0;
+#endif
+				if (!count)
+					continue;
+				float x = (i % 2 == 0 ? 24.f : 66.f) - 2.5f * (count - 1);
+				float y = HOSKING_CV_JACK_Y + (i / 2) * HOSKING_CV_ROW + 17.f;
+				for (int c = 0; c < count; ++c) {
+					nvgBeginPath(args.vg);
+					nvgCircle(args.vg, x + 5.f * c, y, 1.7f);
+					nvgFillColor(args.vg, hoskingShade(hoskingTrackColor(c), 1.f));
+					nvgFill(args.vg);
+				}
+			}
+		}
+		Widget::drawLayer(args, layer);
+	}
+};
+
 // Track selector. The pointer has the colour of the selected track.
 struct HoskingCVTrackKnob : EpColorKnob {
 	HoskingCVTrackKnob() {
@@ -133,6 +195,11 @@ struct HoskingCVWidget : EpModuleWidget {
 		display->box.size = Vec(70, 18);
 		addChild(display);
 
+		HoskingCVPolyDots* dots = new HoskingCVPolyDots;
+		dots->module = module;
+		dots->box.size = box.size;
+		addChild(dots);
+
 		addParam(createParamCentered<HoskingCVTrackKnob>(Vec(45, 101), module, HoskingCV::TRACK_PARAM));
 		for (int i = 0; i < HOSKING_PARAMS_PER_TRACK; ++i) {
 			Vec pos(i % 2 == 0 ? 24.f : 66.f, HOSKING_CV_JACK_Y + (i / 2) * HOSKING_CV_ROW);
@@ -145,6 +212,9 @@ struct HoskingCVWidget : EpModuleWidget {
 	void appendContextMenu(Menu* menu) override {
 		if (auto* m = dynamic_cast<HoskingCV*>(module)) {
 			menu->addChild(new MenuSeparator);
+			menu->addChild(createIndexSubmenuItem("Polyphonic cables", {HOSKING_CV_POLY_NAMES[0], HOSKING_CV_POLY_NAMES[1]},
+				[m]() { return m->polyTracks.load(); },
+				[m](int index) { m->polyTracks = index; }));
 			m->addPanelThemeMenu(menu);
 		}
 	}

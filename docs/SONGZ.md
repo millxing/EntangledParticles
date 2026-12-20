@@ -2,15 +2,15 @@
 
 <p align="center"><img src="screenshots/Songz.png" alt="Songz panel" height="420"></p>
 
-Songz plays the arrangement of a song from a text file. The file says which sections the song has, which voices play in each section, and what changes at which bar: a drum fill, a filter ramp, a pad that stops two beats before the chorus, one bell note in bar 51.
+A modular patch is good at a loop and bad at a song. Songz is the part that knows the song. It plays the arrangement from a text file that sits next to your patch. The file says which sections the song has, which voices play in each section, and what changes at which bar: a drum fill, a filter ramp, a pad that stops two beats before the chorus, one bell note in bar 51.
 
-The module is made for AI agents that write songs through RackMCP. RackMCP can add modules, connect cables and set parameters. It cannot write an arrangement into a module. A text file can hold an arrangement, an agent can write a text file, and a person can read it.
+The module is made for AI agents that write songs through RackMCP. RackMCP can add modules, connect cables and set parameters, but it cannot write an arrangement into a module. A text file gets around that: it can hold an arrangement, an agent can write it, and a person can read it. So you can open the file and see what the agent did, or write the song yourself.
 
-Songz does not make sound. It plays drums with velocity, written notes, transitions, one-time events, and the end of the song.
+Songz does not make sound. It tells the rest of the patch what to do and when: it plays drums with velocity, written notes, transitions, one-time events, and the end of the song.
 
-Songz can also make the melodic parts of a song from one **theme**: the forms of the theme for each section (higher, mirrored, backwards, slower), the chords, a bass from the chords, and a counter-melody. See [Themes](#themes), [Chords](#chords) and [Counter-melodies](#counter-melodies).
+Songz can also make the melodic parts of a song from one **theme**: the forms of the theme for each section (higher, mirrored, backwards, slower), the chords, a bass from the chords, and a counter-melody. Because every part grows from the same few notes, the parts belong together. See [Themes](#themes), [Chords](#chords) and [Counter-melodies](#counter-melodies).
 
-Songz also works with Hosking. Songz tells each Hosking Snap which slot to play. Use Hosking when a person plays the song with the knobs. Use themes when the song is in the file.
+Songz also works with Hosking. Songz tells each Hosking Snap which slot to play, so a section of the song can select a saved Hosking pattern. Use Hosking when a person plays the song with the knobs. Use themes when the song is in the file.
 
 | Contents | |
 |---|---|
@@ -22,33 +22,35 @@ Songz also works with Hosking. Songz tells each Hosking Snap which slot to play.
 
 ## Quick start
 
+Five steps take you from an empty patch to a song that starts, plays through and stops by itself.
+
 1. Save the patch. For example: `MySong.vcv`.
 2. Put a text file with the same name and the extension `.score` in the same folder: `MySong.score`. The part [Language](#language) starts with an example that you can copy.
 3. Connect a clock that gives sixteenth notes to `CLK`, and the reset of the clock to `RST`.
-4. Connect the numbered outputs. The label above each output shows the name of its lane.
+4. Connect the numbered outputs. The label above each output shows the name of its lane, so you can see what goes where.
 5. Start the clock. The song starts on the first clock pulse after a reset, and it stops at its end.
 
-You can also use no clock module: leave `CLK` with no cable and click `PLAY` on the display. See [The own clock](#the-own-clock).
+You don't need a clock module at all: leave `CLK` with no cable and click `PLAY` on the display. See [The own clock](#the-own-clock).
 
-The module reads the file again each time the file changes. You do not have to click anything. If the file has an error, the display shows the line number and the reason, and the last good score continues to play.
+The module reads the file again each time the file changes. You do not have to click anything: save the text and listen. If the file has an error, the display shows the line number and the reason, and the last good score continues to play, so a typing mistake never stops the music.
 
 ## The panel
 
 | Jack | Function |
 |---|---|
-| `CLK` input | A steady clock. The score says how many pulses there are for each beat (`clock 4` = sixteenth notes, the default). Do not use swing on this clock. With no cable here, the module makes the clock: see [The own clock](#the-own-clock). |
+| `CLK` input | A steady clock. The score says how many pulses there are for each beat (`clock 4` = sixteenth notes, the default). Do not use swing on this clock. With no cable here, the module makes the clock itself: see [The own clock](#the-own-clock). |
 | `RST` input | Goes to the start of the song (or to the start bar of the menu). The song then waits for the next clock pulse. |
-| `1` to `48` | The outputs of the lanes. A drum lane and a note lane use two outputs side by side, with a line between them. |
+| `1` to `48` | The outputs of the lanes. A drum lane and a note lane each use two outputs side by side, with a line between them. |
 | `SLOT` | The voltage for the `SLOT` input of each Hosking Snap. It changes at the start of each section that has `snap`. |
-| `CLK` output | The clock from the `CLK` input (or the own clock), but only while the song plays. Use it for Hosking and for each sequencer, and they stop at the end of the song. |
+| `CLK` output | The clock from the `CLK` input (or the own clock), but only while the song plays. Use it for Hosking and for each sequencer, and they all stop at the end of the song. |
 | `RUN` | 10 V while the song plays. 0 V before the start, after the end, and while the clock is stopped. |
 | `END` | One trigger at the end of the song. Connect it to the run input of the clock module to stop the clock. |
 
-The display shows the title, the bar, the sections with a playhead, the section that plays, the number of bars to the next section, the time (`1:05 / 2:00` = the song is at 1 minute and 5 seconds, and its length is 2 minutes), one light for each output, and the file name. At the right, it shows the lanes, each with the boxes `M` and `S`. You can click the sections, the box `LOOP` and the boxes `M` and `S`: see [Listen to a part of the song](#listen-to-a-part-of-the-song). The box `NOTES` changes the right part to the notes of the lanes: see [The notes of the lanes](#the-notes-of-the-lanes).
+The display tells you where you are in the song. It shows the title, the bar, the sections with a playhead, the section that plays, the number of bars to the next section, the time (`1:05 / 2:00` = the song is at 1 minute and 5 seconds, and its length is 2 minutes), one light for each output, and the file name. At the right, it shows the lanes, each with the boxes `M` and `S`. You can click the sections, the box `LOOP` and the boxes `M` and `S`: see [Listen to a part of the song](#listen-to-a-part-of-the-song). The box `NOTES` changes the right part to the notes of the lanes: see [The notes of the lanes](#the-notes-of-the-lanes).
 
-While the song plays, the time comes from the clock, so it is correct also if the clock does not have the tempo of the `tempo` line. Before the start, the length comes from the `tempo` line. With the own clock, the times come from the `tempo` line and the tempos of the sections.
+While the song plays, the time comes from the clock, so it is correct even if the clock does not have the tempo of the `tempo` line. Before the start, the length comes from the `tempo` line. With the own clock, the times come from the `tempo` line and the tempos of the sections.
 
-The song follows the clock, not the `tempo` line of the file. Between two clock pulses the module measures the clock, so that events between the pulses (triplets, a shift of 8 ms, a ramp) play at the correct time.
+The song follows the clock, not the `tempo` line of the file. Between two clock pulses the module measures the clock, so events that fall between the pulses (triplets, a shift of 8 ms, a ramp) play at the correct time.
 
 Voltages:
 
@@ -61,30 +63,30 @@ Voltages:
 | cv | −10 V to 10 V |
 | `SLOT` | slot 1 = 0.625 V, slot 2 = 1.875 V, then +1.25 V for each slot (slot 8 = 9.375 V) |
 
-Before the start and after the end, each gate and trigger is low, and each voltage keeps the value of that position. While the clock is stopped in the middle of the song, the gates go low and the song waits.
+Before the start and after the end, each gate and trigger is low, and each voltage keeps the value of that position. If the clock stops in the middle of the song, the gates go low and the song waits.
 
 ### Return to bar 1
 
-Click **RESET** between **LOOP** and the playback state. The button flashes and sets the start bar to 1. If the song is paused, it stays stopped. Click **PLAY** to start from bar 1. If the song is playing, it restarts immediately. With an external clock, Songz waits for the next pulse.
+Click **RESET** between **LOOP** and the playback state. The button flashes and sets the start bar to 1. If the song is paused, it stays stopped: click **PLAY** to start from bar 1. If the song is playing, it restarts immediately. With an external clock, Songz waits for the next pulse.
 
 **RESET** keeps the loop, mute and solo settings. To return to a selected section instead, click that section or send a pulse to the **RST** input.
 
 ### The own clock
 
-With no cable in the `CLK` input, Songz makes the clock itself. You do not need a clock module.
+With no cable in the `CLK` input, Songz makes the clock itself. You do not need a clock module, and the song can change tempo from section to section.
 
 - The `tempo` line of the score gives the tempo.
 - The state at the right of `RESET` becomes a box. Click `PLAY` to start the song. Click it again to pause. Click `PAUSED` to continue from that position. The menu item **Play (own clock)** does the same.
 - At the end of the song, Play goes off. The next Play starts the song again.
-- `RST`, a click on a section and `LOOP` work as with a clock from a cable. If the song plays, it continues to play from the new position.
+- `RST`, a click on a section and `LOOP` work the same way as with a clock from a cable. If the song plays, it continues to play from the new position.
 - The `CLK` output gives the own clock (`clock` pulses for each beat) while the song plays. Connect it to Hosking, to each sequencer, and to the sync input of a delay.
 - Play is not saved. A patch that you load does not start by itself.
-- A section can have its own tempo: `section outro 8 bars tempo 80 play pad`. The tempo changes at the first pulse of that section. Only the own clock uses these tempos. With a cable in `CLK`, that clock gives the tempo of all of the song.
+- A section can have its own tempo: `section outro 8 bars tempo 80 play pad`. The tempo changes at the first pulse of that section. Only the own clock uses these tempos. With a cable in `CLK`, that clock gives the tempo of the whole song.
 - A cable in `CLK` has priority: Play then has no function and the display has no `PLAY` box. While that clock is stopped, the display shows `EXT CLOCK` in the place of the box. Start the clock module to start the song. While the song plays, the display shows `PLAY`.
 
 ### The notes of the lanes
 
-Click `NOTES` on the display (or the menu item **Show the notes of the lanes on the display**). The right part of the display then shows one row for each lane, in place of the list with `M` and `S`:
+To see the music and not only the list of lanes, click `NOTES` on the display (or the menu item **Show the notes of the lanes on the display**). The right part of the display then shows one row for each lane, in place of the list with `M` and `S`:
 
 - a mark for each hit of a drum or trig lane,
 - a line for each note of a note lane (a high note is high in the row, and a chord has one line for each of its notes),
@@ -92,11 +94,11 @@ Click `NOTES` on the display (or the menu item **Show the notes of the lanes on 
 
 <p align="center"><img src="screenshots/SongzNotes.png" alt="Songz with the notes of the lanes and the own clock" height="420"></p>
 
-The view shows 4 bars with a playhead. When the song gets to the end of these bars, the view shows the next 4 bars. With more than 8 lanes, there are two columns, and each shows 2 bars. The name of a lane is bright while the lane plays. A lane that is silent because of a mute or a solo is faint. This setting is saved in the patch. Click `NOTES` again to get the list with `M` and `S`. For the full song in one picture, use [The picture](#the-picture).
+The view shows 4 bars with a playhead. When the song gets to the end of these bars, the view moves on to the next 4 bars. With more than 8 lanes, there are two columns, and each shows 2 bars. The name of a lane is bright while the lane plays. A lane that is silent because of a mute or a solo is faint. This setting is saved in the patch. Click `NOTES` again to get the list with `M` and `S` back. For the full song in one picture, use [The picture](#the-picture).
 
 ### Listen to a part of the song
 
-These controls are for listening. They are not saved in the patch: a patch that you load always plays the full song from bar 1.
+When you work on a chorus, you don't want to sit through the intro each time. These controls let you jump to a section, repeat it, and pick out the lanes you want to hear. They are for listening only. They are not saved in the patch: a patch that you load always plays the full song from bar 1.
 
 | To do this | Click this on the display | In the menu |
 |---|---|---|
@@ -105,10 +107,10 @@ These controls are for listening. They are not saved in the patch: a patch that 
 | Make a lane silent | `M` before the name of the lane | **Mute** |
 | Hear only one lane, or only some lanes | `S` before the name of each of these lanes | **Solo** |
 
-- A click on a section also sets the start bar. Thus a reset goes to that section. To go back to the full song, click the first section.
+- A click on a section also sets the start bar, so a reset goes to that section. To go back to the full song, click the first section.
 - With `LOOP` on, the section that plays starts again at its end, and the song does not end. A frame shows the section that repeats. Click a different section to repeat that one.
 - A muted lane gives no trigger and no gate. Its pitch and its level continue. `M` is stronger than `S`.
-- Only a lane with events has the boxes: a drum, note, trig or gate lane. A cv lane is a control (for example a filter ramp), so it always continues. Then a lane that you solo sounds as it does in the song.
+- Only a lane with events has the boxes: a drum, note, trig or gate lane. A cv lane is a control (for example a filter ramp), so it always continues. That way a lane that you solo sounds as it does in the song.
 - A solo also makes each gate lane low. If a gate lane opens the voice that you want to hear, give that gate lane an `S` too.
 - Songz can mute only its own lanes. A Hosking voice has no lane, but the gate lane that opens it does.
 - The display has space for 20 lanes. If the score has more, the others are in the menu.
@@ -124,12 +126,14 @@ These controls are for listening. They are not saved in the patch: a patch that 
 - **Play (own clock)**: starts and stops the song when `CLK` has no cable. See [The own clock](#the-own-clock).
 - **Loop the section that plays**, **Mute**, **Solo**, **All lanes on (no mute, no solo)**: see [Listen to a part of the song](#listen-to-a-part-of-the-song).
 - **Show the notes of the lanes on the display**: see [The notes of the lanes](#the-notes-of-the-lanes).
-- **Seeds of the themes and chords**: other themes or other chords with no change of the file. See [Other seeds](#other-seeds).
+- **Seeds of the themes and chords**: gives you other themes or other chords with no change of the file. See [Other seeds](#other-seeds).
 - **Make a theme line from a MIDI file**: see [A theme from a MIDI file](#a-theme-from-a-midi-file).
 - **Start at**: the bar that a reset goes to, with one item for each section. This is for listening to one part of the song. It is not saved: a loaded patch starts at bar 1. Hosking starts its loop at the reset, so its notes at that bar can be different from the full song, unless the bar is at a multiple of the loop length.
-- **Score file number**: 1 uses `MySong.score`. 2 to 8 use `MySong.2.score` to `MySong.8.score`. Use this to compare versions, or for two Songz modules in one patch.
+- **Score file number**: 1 uses `MySong.score`. 2 to 8 use `MySong.2.score` to `MySong.8.score`. Use this to compare versions of a song, or for two Songz modules in one patch.
 
 ## How to connect it
+
+Songz sits in the middle of the patch. The clock goes in, and everything that makes sound takes its timing and its notes from Songz.
 
 | From | To | Why |
 |---|---|---|
@@ -144,7 +148,7 @@ These controls are for listening. They are not saved in the patch: a patch that 
 | A cv lane | A filter cutoff, a send level, a mixer level | Ramps and changes. |
 | A trig lane | A sampler or an envelope | One-time events. |
 
-For each Hosking Snap:
+For each Hosking Snap, four settings make the slot of the score and the slot of the Snap agree:
 
 - Set `PLAY` on.
 - Turn off the menu item **NEXT, RST, and SLOT use only slots with data**. Then slot 3 of the score is always slot 3 of the Snap.
@@ -157,15 +161,19 @@ Do not connect Songz `CLK` to Hosking through a module that changes the tempo of
 
 ## The score file
 
+The score is an ordinary text file, and Songz watches it for you. Edit it in any text editor while the song plays.
+
 - The file is next to the patch file and has the same name: `MySong.vcv` → `MySong.score`. A patch that is not saved has no folder, so save the patch first.
-- The module reads the file some times each second and loads it when the text changed.
-- The text of the last good file is saved in the patch. The patch plays without the file. The display then shows `(saved in the patch)`.
+- The module reads the file a few times each second and loads it when the text has changed.
+- The text of the last good file is saved in the patch, so the patch plays without the file. The display then shows `(saved in the patch)`.
 - A file with an error does not replace the score that plays.
 - A new score does not move the position. If the song plays, it continues at the same bar with the new score.
 
 ## Language
 
-One line is one statement. Capital and small letters are the same, but note names need a capital letter (`C3`, `F#2`). A comment starts with `#` at the start of a line or after a space.
+The score language is small, and you can read most of it at first sight. One line is one statement. Capital and small letters mean the same thing, with one exception: note names need a capital letter (`C3`, `F#2`). A comment starts with `#`, at the start of a line or after a space.
+
+Here is a short but complete song. You can copy it and change it:
 
 ```
 title  Night Drive
@@ -196,17 +204,19 @@ crash  chorus bar 1
 
 ### Header
 
+The header lines describe the song as a whole. Each one has a default, so you only write the lines you need.
+
 | Line | Meaning | Default |
 |---|---|---|
 | `title My Song` | The name on the display. | none |
-| `tempo 96` | The tempo of the song. With a cable in `CLK`, that clock gives the speed, and this line is for the length in the report and for `shift` in ms: give it the tempo of the Rack clock. With no cable in `CLK`, this line gives the speed (see [The own clock](#the-own-clock)). | 120 |
+| `tempo 96` | The tempo of the song. With a cable in `CLK`, that clock sets the speed. This line is then used for the length in the report and for `shift` in ms, so give it the tempo of the Rack clock. With no cable in `CLK`, this line sets the speed (see [The own clock](#the-own-clock)). | 120 |
 | `meter 4/4` | The length of a bar. A beat is the note of the second number (in 6/8, a beat is an eighth note). Put this line before the first section. | 4/4 |
 | `clock 4` | The number of clock pulses at `CLK` for each beat, 1 to 96. | 4 |
-| `key D dorian` | The key of the degrees in note lanes. The scales are those of Hosking: major, dorian, phrygian, lydian, mixolydian, minor, locrian, major pentatonic, minor pentatonic, phrygian dominant, chromatic. | C major |
+| `key D dorian` | The key of the degrees in note lanes. The scales are the same as in Hosking: major, dorian, phrygian, lydian, mixolydian, minor, locrian, major pentatonic, minor pentatonic, phrygian dominant, chromatic. | C major |
 
 ### Lanes
 
-A lane is one part of the arrangement. Each lane has a kind, a name, and an output number.
+A lane is one part of the arrangement: a kick, a bass line, a filter sweep. Each lane has a kind, a name, and an output number. The kind decides which outputs the lane uses and what you can write on it.
 
 | Line | Outputs | Use |
 |---|---|---|
@@ -217,7 +227,7 @@ A lane is one part of the arrangement. Each lane has a kind, a name, and an outp
 | `cv filter out 7` | 7 = voltage | Ramps and values. |
 | `ref pluck` | none | Notes for the report only (for example the notes of a Hosking track). |
 
-Options after the output number:
+You can put options after the output number:
 
 | Option | For | Meaning |
 |---|---|---|
@@ -227,9 +237,11 @@ Options after the output number:
 | `octave 2` | note, ref | The octave of degree 1. The default is 3: degree 1 in C is C3. |
 | `len 50%` | note, ref | The gate length of a note, as a part of its step. The default is 80 %. |
 
-A name has letters, digits and `_`, and starts with a letter. A lane and a section cannot have the same name.
+A name is made of letters, digits and `_`, and it starts with a letter. A lane and a section cannot have the same name.
 
 ### Sections and form
+
+Sections are what turn a loop into a song. You name each one, say how long it is and which lanes play in it, and then put the sections in order with `form`.
 
 ```
 section verse 16 bars snap 2 play kick bass pad
@@ -244,17 +256,19 @@ form intro verse chorus verse chorus outro
 
 ### Event lines
 
-All other lines are event lines:
+Every other line is an event line. It says which lane does what, and where:
 
 ```
 <lane> <place> = <what>
 ```
 
 - A line with no place gives the **main pattern** of the lane: `kick = | X . . . |`. It plays in each section that has the lane after `play`.
-- A line with a place plays there, also when the lane is not in the `play` list of that section.
+- A line with a place plays there, even when the lane is not in the `play` list of that section.
 - A trig lane and a gate lane can have a line with no `=`: `crash chorus bar 1` is one trigger, and `pad chorus bar 1..4` is a gate that is high for four bars.
 
 ### Places
+
+A place says where in the song a line applies. It can be as wide as the whole song or as narrow as half a beat, and it is how you write the small changes that make an arrangement sound alive.
 
 | Place | Meaning |
 |---|---|
@@ -270,11 +284,11 @@ All other lines are event lines:
 | `song` | All of the song. |
 | `song bar 17` | Bar 17 of the song. |
 
-A place with one beat number is a moment, with no length. It is for one trigger or one hit. `off`, `on`, a pattern, `ramp` and `hold` need a place with a length: a section, a bar, or a range of beats.
+A place with one beat number is a moment, with no length. Use it for one trigger or one hit. `off`, `on`, a pattern, `ramp` and `hold` need a place with a length: a section, a bar, or a range of beats.
 
 ### Patterns
 
-A pattern is a row of steps. There are three ways to write it.
+A pattern is a row of steps, and it is how you write a rhythm or a line without placing each event by hand. Write a drum bar once and it repeats for as long as its place lasts. There are three ways to write a pattern, and they differ in how the steps find their time.
 
 | Form | Meaning | Example |
 |---|---|---|
@@ -282,11 +296,13 @@ A pattern is a row of steps. There are three ways to write it.
 | `/4 ...` | Four steps for each beat. The pattern repeats and can be longer or shorter than a bar. | `/4 1 . 3 5 . 4 .` = a loop of 7 sixteenth notes |
 | `...` | The steps divide the place in equal parts. No repeat. | `snare before chorus 2 beats = x x x x x x` = six hits in two beats |
 
-A group can have any number of steps: 16, 12, 8, 32, or 15. The tool gives no warning for a step that is missing, so use `score bars` to see where each step plays.
+A group can have any number of steps: 16, 12, 8, 32, or 15. That freedom has a cost. The tool gives no warning for a step that is missing, so use `score bars` to see where each step plays.
 
 `.` is a silent step. `-` continues the step before it. In drum, trig and gate lanes you can write the steps with no spaces: `|X...o...X...o.g.|`.
 
 ### Drum, trigger and gate lanes
+
+These three kinds of lane share the same step letters. A drum lane also takes velocity, so a pattern can have loud hits, soft hits and ghost notes.
 
 | Step | Drum | Trig | Gate |
 |---|---|---|---|
@@ -297,7 +313,7 @@ A group can have any number of steps: 16, 12, 8, 32, or 15. The tool gives no wa
 | `-` | no hit | no trigger | the gate stays high |
 | `.` | no hit | no trigger | the gate is low |
 
-Other values after `=`:
+Other values can follow the `=`:
 
 - `off`: the lane is silent in this place. For example `kick before chorus 2 beats = off`.
 - `on` (gate lanes only): the gate is high in this place. Use it for a voice that is not in the `play` list of the section: `pad verse bar 1 beat 1..2 = on` lets the pad continue for two beats into the verse.
@@ -305,6 +321,8 @@ Other values after `=`:
 - One velocity at one moment adds one hit and changes nothing else: `kick verse#2 bar -1 beat 4.5 = 90`.
 
 ### Note lanes
+
+On a note lane you write pitches. The usual way is in degrees of the key, so the same line still fits when you change the `key` line. You can also write note names where you want an exact pitch.
 
 | Step | Meaning |
 |---|---|
@@ -316,11 +334,11 @@ Other values after `=`:
 | `.` | A rest. |
 | `-` | A tie: the note before it continues. |
 
-The gate of a note is `len` of its step. With a tie, the note continues through the tied steps, and `len` applies to the last one. Two notes with no gap get a gap of 1 ms, so an envelope starts again.
+The gate of a note is `len` of its step. With a tie, the note continues through the tied steps, and `len` applies to the last one. Two notes with no gap between them get a gap of 1 ms, so an envelope starts again.
 
 ### Themes
 
-A theme is one short melody with a name. You write it one time. Then each section plays the theme or a form of it, so the song has one idea that the listener can recognise.
+A song holds together when the listener keeps hearing the same idea in new forms. A theme gives you that. It is one short melody with a name. You write it one time, and then each section plays the theme or a form of it, so the song has one idea that the listener can recognise.
 
 ```
 theme main = | 1 . 3 5 . 4 - 2 | 3 . 5 6 . 5 - - |
@@ -331,7 +349,7 @@ lead bridge = main invert slow 2
 lead outro  = main reverse end 1
 ```
 
-A theme line has the word `theme`, a name, and the notes. There are four ways to give the notes:
+A theme line has the word `theme`, a name, and the notes. There are four ways to give the notes: write them yourself in one of two forms, let Songz make them from a seed, or take them from a Hosking track.
 
 | Line | Meaning |
 |---|---|
@@ -342,12 +360,12 @@ A theme line has the word `theme`, a name, and the notes. There are four ways to
 
 - The notes are degrees of the key, so the theme plays in the key of the score. A step cannot be a chord.
 - A `gen` theme is the fastest start: change the seed to get a different theme. The same seed gives the same degrees in each key. The `THEME` block of the report shows its notes, its form and its ending. The rules of the generator are under [Random themes](#random-themes). It makes themes for a scale of seven notes and bars of 4 beats. With a different scale or meter the line gives a warning.
-- The name has small letters, digits and `_`. It cannot be a word of the language, a note name, or the name of a lane or a section.
+- The name is made of small letters, digits and `_`. It cannot be a word of the language, a note name, or the name of a lane or a section.
 - A theme plays on a note lane or a ref lane. The `octave` of the lane gives the octave: degree 1 is the root note of the key in that octave.
 - A theme that is shorter than its place plays again and again to the end of the place.
 - The numbers of a Hosking theme are the Rack parameter values of a Hosking track in units of 0.05: `seed` 0 to 10000, `steps` 1 to 64, `dens` 0 to 20, `diff` −20 to 20, `ar` −18 to 18, `disp` 0 to 20, `transpose` −7 to 7, `shift` −8 to 8. `per 4` gives the steps for each beat (default 4). The same numbers give the same notes as the Hosking module with `VAR` at 0. The report prints the notes.
 
-The words after the name of the theme change it. They apply from left to right. Each one is a relation that a listener can hear:
+The words after the name of the theme change it, and this is where a theme earns its keep. The words apply from left to right. Each one is a relation that a listener can hear, so the changed theme still sounds like a relative of the original:
 
 | Word | Meaning |
 |---|---|
@@ -370,11 +388,11 @@ The words after the name of the theme change it. They apply from left to right. 
 
 A length is a number of beats (`2` or `2 beats`) or of bars (`1 bar`). `follow`, `fit` and `roots` need a `chords` line.
 
-Lines with a theme obey the same rule as other lines: a line that is later in the file plays where two lines are in the same place. Thus one line can give the plain theme to all of the song, and later lines give a form to some sections: `lead = main` and then `lead chorus = main up 2`.
+Lines with a theme obey the same rule as other lines: where two lines are in the same place, the line that is later in the file plays. So one line can give the plain theme to all of the song, and later lines can give a form to some sections: `lead = main` and then `lead chorus = main up 2`.
 
 #### Other seeds
 
-To try a different `gen` theme, you can change the seed in the file. You can also keep the file and use the menu **Seeds of the themes and chords**:
+A `gen` theme is only as good as its seed, so you will want to audition a few. You can change the seed in the file. You can also leave the file alone and use the menu **Seeds of the themes and chords**:
 
 - **Next themes** adds 1 to the *theme seed shift*. The module adds this shift to the seed of each `theme ... = gen` line. **Themes before** subtracts 1.
 - **Next chords** and **Chords before** do the same for each `chords ... = gen` line, with the *chord seed shift*.
@@ -387,7 +405,7 @@ While a shift is not 0, the module plays other notes than `score check` reports 
 
 #### A theme from a MIDI file
 
-You can play a melody on a keyboard and use it as the theme:
+If you would sooner play a melody than type it, play it on a keyboard and use it as the theme:
 
 1. Record the melody in your DAW, in the tempo grid, and export the clip as a MIDI file. Start the clip on beat 1 of a bar.
 2. In the menu of Songz, click **Make a theme line from a MIDI file** and select the file. Or use the tool: `score theme melody.mid MySong.score`.
@@ -397,7 +415,7 @@ You can play a melody on a keyboard and use it as the theme:
 theme melody = | 1 . 3 5 | 4 - - 2 | 5' . 7, 1 | 3 - 2 - |
 ```
 
-- The notes become degrees of the `key` line of the score, so set the key first. A note that is not in the scale gets a `#`, and the result tells you how many there are. Many such notes mean that the key line is not the key that you played in.
+- The notes become degrees of the `key` line of the score, so set the key first. A note that is not in the scale gets a `#`, and the result tells you how many there are. If there are many, the key line is probably not the key that you played in.
 - The lane gives the octave, not the file: the importer selects the octave that needs the smallest number of `'` and `,` marks.
 - A theme is one melody. Of notes that start together, the highest stays. A note stops when the next note starts.
 - The importer finds the grid: 1, 2, 3 (triplets), 4, 6 or 8 steps for each beat, the smallest number that agrees with each note. A note can be a small time early or late. If no grid agrees, each note goes to the nearest sixteenth note, and the result tells you. Quantize the clip in the DAW for a better result.
@@ -407,7 +425,7 @@ theme melody = | 1 . 3 5 | 4 - - 2 | 5' . 7, 1 | 3 - 2 - |
 
 ### Chords
 
-A `chords` line gives the chords of a place. It plays nothing. Lanes play the chords with the words `chords` and `roots`.
+Write the harmony of the song in one place and let several lanes use it. A `chords` line gives the chords of a place. It plays nothing by itself. Lanes play the chords with the words `chords` and `roots`, so a pad, a keys part and a bass can all follow the same progression, and one edit changes all three.
 
 ```
 chords song   = | 1 | 6 | 3 | 7 |
@@ -425,16 +443,16 @@ bass verse  = roots  | x . . x . . x . |
 | `chords verse = \| 1+3+5+7 \| 4+6+1' \|` | Written chords, with any notes. |
 | `chords chorus = gen seed 3 count 4` | Generated chords: 4 chords from seed 3, one bar each, again and again. `bars 2` gives each chord two bars. `start 4` gives the first chord (default 1). The same seed gives the same chords. |
 
-- The place is a section, bars, or `song`. Where two `chords` lines are in the same place, the later line is the one.
+- The place is a section, bars, or `song`. Where two `chords` lines are in the same place, the later line is the one that applies.
 - Generated chords start on degree 1 (or on `start`), do not repeat a chord immediately, and do not end on their first chord. Roots that move by a fourth or a fifth are the most frequent. The chord on the diminished degree is rare.
 - `pad = chords` plays each chord for all of its length. With a rhythm (`x` = start, `-` = hold, `.` = silence), the lane plays the chord of that moment at each `x`.
-- A chord from one number, and a generated chord, plays with all its notes in the octave above the root note of the key (in the octave of the lane). Thus the notes move little from one chord to the next. A written chord plays as written.
+- A chord from one number, and a generated chord, plays with all its notes in the octave above the root note of the key (in the octave of the lane). This keeps the notes close together from one chord to the next. A written chord plays as written.
 - `roots` plays only the root of each chord, near the root note of the key. `bass = roots` is a bass line of long notes. `bass = roots | x . . x . . x . |` gives it a rhythm.
 - The report prints the name of each chord for each bar (`Am | D | G | C`), so check there what a seed gives.
 
 ### Counter-melodies
 
-A counter-melody is a second melody that goes with a first one. Songz can make it:
+A counter-melody is a second melody that goes with a first one. It fills the gaps of the lead and makes two lines sound like a conversation. Writing a good one by hand takes care, so Songz can make it for you:
 
 ```
 alto chorus = against lead
@@ -461,11 +479,11 @@ These are preferences, not laws. The result can break one of them where a differ
 
 - The other lane can be a note lane or a ref lane. It can play a theme, written notes, or a counter-melody of a third lane. Two lanes cannot be the counter-melody of each other.
 - If the other melody repeats each 1, 2, 4 or 8 bars, the counter-melody repeats with it.
-- The report gets a `COUNTER` block for the two lanes with no `counter` line. Read it: it shows the parallel fifths and the dissonant moments that stay.
+- The report gets a `COUNTER` block for the two lanes, with no `counter` line needed. Read it: it shows the parallel fifths and the dissonant moments that stay.
 
 ### CV lanes
 
-A cv lane needs a place on each line (`filter song = set 5` for all of the song).
+A cv lane writes the movement of the song: the filter that opens into the chorus, the level that fades at the end. It needs a place on each line (`filter song = set 5` for all of the song).
 
 | What | Meaning |
 |---|---|
@@ -480,7 +498,9 @@ A value is in volts (−10 to 10), a percentage of 10 V (`50%`), or a slot volta
 
 ### Which line wins
 
-- **Drum, note, trig, gate and ref lanes:** where two lines are in the same place, the line that is later in the file plays. The main pattern is below all other lines. A line for one bar replaces the main pattern in that bar only. Thus you write the pattern one time and then write only the changes: a fill in the bar before the chorus, a silent bar, a variation in the second verse.
+Two lines can cover the same place. These rules decide which one you hear, and they are what lets you write a pattern once and then write only the exceptions.
+
+- **Drum, note, trig, gate and ref lanes:** where two lines are in the same place, the line that is later in the file plays. The main pattern is below all other lines. A line for one bar replaces the main pattern in that bar only. So you write the pattern one time and then write only the changes: a fill in the bar before the chorus, a silent bar, a variation in the second verse.
 - **CV lanes:** at each moment, the event that started last is in use. A `hold` is in use only inside its place.
 
 Two report lines can be in the file. They play nothing:
@@ -492,7 +512,7 @@ counter lead bass      # how two melodies move against each other
 
 ## The score tool
 
-The tool reads a score file with the same code as the module, so its report shows what the module plays.
+You don't have to open Rack to find out what a score does. The score tool reads a score file with the same code as the module, so its report shows exactly what the module plays.
 
 ```
 make score-tool                    # builds build/score
@@ -506,25 +526,25 @@ build/score example                # prints an example score file
 build/score hosking ...            # the notes of Hosking tracks
 ```
 
-`check` gives exit code 0 if the module can load the file, and 1 if the file has an error. Each error gives the line number, the reason, and the correct form. Correct the first error first and run the check again: one bad `section` line causes more messages on the lines that use that section.
+`check` gives exit code 0 if the module can load the file, and 1 if the file has an error. Each error gives you the line number, the reason, and the correct form. Fix the first error first and run the check again: one bad `section` line causes more messages on every line that uses that section.
 
-A `WARN` line does not stop the module. `this line changes nothing` means that the lane plays the same with the line and without it: for example `lead verse = on` where the verse has the lead in its `play` list, `kick before chorus 2 beats = off` where the kick does not play before the chorus, or a line that a later line replaces fully. Correct or remove such a line. The report does not count it as an event.
+A `WARN` line does not stop the module. `this line changes nothing` means that the lane plays the same with the line and without it. Examples are `lead verse = on` where the verse already has the lead in its `play` list, `kick before chorus 2 beats = off` where the kick does not play before the chorus, or a line that a later line replaces fully. Correct or remove a line like that. The report does not count it as an event.
 
 ### The picture
 
-`view` writes one web page that shows the song as an arrangement: time goes from left to right, and each lane has one row. The menu item **Save a picture of the score and show it** of the module writes the same file and opens it. To write the page to a different file, give its name: `build/score view MySong.score Picture.html`.
+A long score is hard to hear in your head, so `view` draws it. It writes one web page that shows the song as an arrangement: time runs from left to right, and each lane has one row. The menu item **Save a picture of the score and show it** of the module writes the same file and opens it. To write the page to a different file, give its name: `build/score view MySong.score Picture.html`.
 
 - The top band shows the sections with their names, slots and start times. A section that plays again has the same color.
-- A drum hit is a vertical mark. A higher mark is a higher velocity. A note is a horizontal mark: higher on the row is a higher pitch. A CV lane is a line.
+- A drum hit is a vertical mark, and a higher mark is a higher velocity. A note is a horizontal mark: higher on the row is a higher pitch. A CV lane is a line.
 - A box in a row is a one-time event, by the same rule as the `ONE-TIME EVENTS` block of the report. The row below the sections has one mark for each of them: a full mark is away from a section change, and an empty mark is near one.
-- Move the pointer on the picture to read each lane at that step: the bar and beat, the section, the time, the velocity, the notes, and the voltage. With the keyboard, use the left and right arrow keys.
-- One row of the picture has 64 bars or less. A longer song continues in the next row, from the left. A section that goes across the end of a row has the word `continued` in the next row.
+- Move the pointer over the picture to read each lane at that step: the bar and beat, the section, the time, the velocity, the notes, and the voltage. With the keyboard, use the left and right arrow keys.
+- One row of the picture holds 64 bars or less. A longer song continues in the next row, from the left. A section that runs across the end of a row has the word `continued` in the next row.
 - `Zoom` changes the width of one bar.
 - The text report is at the bottom of the page.
 
 If the score has chords, a row below the lanes shows them, and the box at the pointer shows the name of the chord.
 
-The picture shows only what Songz plays. It does not show the notes of a Hosking, because Hosking makes them. It shows the slot that each section selects. To see Hosking notes in the picture, write them in a `ref` lane (see "Hosking notes").
+The picture shows only what Songz plays. It does not show the notes of a Hosking, because Hosking makes those itself. It does show the slot that each section selects. To see Hosking notes in the picture, write them in a `ref` lane (see "Hosking notes").
 
 ### MIDI files
 
@@ -553,11 +573,13 @@ What each kind of lane gives:
 | cv | Not in the files: a cv lane has no notes. |
 
 - Each file has the tempo and the meter of the score, and one marker for each section.
-- The notes have the `shift` of their lane, so a hat that is 7 ms late in the song is 7 ms late in the file.
+- The notes keep the `shift` of their lane, so a hat that is 7 ms late in the song is 7 ms late in the file.
 - The files show what Songz plays. A Hosking is not in them, unless its notes are in a `ref` lane.
 - A new save replaces the files of the save before it.
 
 ### How to read the report
+
+The report is where an arrangement gets better. Each block tells you one thing about the song, and the last column says what to listen for in it.
 
 | Block | What it shows | What to look for |
 |---|---|---|
@@ -574,31 +596,31 @@ What each kind of lane gives:
 | `THEME IN THE SONG` | The sections with no form of a theme, and the notes of each lane that are not a form of a theme. | A song with one theme has a form of it in most sections. |
 | `CHORDS` | The chord names for each bar of each section, and for each lane the part of its notes on a beat that are notes of the chord. | A melody with a low part can sound as if it is in a different song. `fit` moves its strong notes to the chords. A bass must be near 100 %. |
 
-The report gives facts. It does not judge the song.
+The report gives facts. It does not judge the song. That part is yours.
 
 ### Random themes
 
-`themes` prints random themes as JSON data. It is for a program that plays the themes, so that a person can listen and keep the good ones.
+`themes` prints random themes as JSON data. It is made for a program that plays the themes, so that a person can listen and keep the good ones.
 
 ```
 build/score themes key=A,dorian count=8 bars=2 seed=1
 ```
 
-Each theme has the line for a score file (`line`), the numbers that made it, and its notes with their times in beats and their MIDI numbers for a lane with octave 3. The same `seed` gives the same themes. Each theme also has its own `seed`: `theme main = gen seed <that seed> bars <bars>` in a score file gives the same theme.
+Each theme comes with the line for a score file (`line`), the numbers that made it, and its notes with their times in beats and their MIDI numbers for a lane with octave 3. The same `seed` gives the same themes. Each theme also has its own `seed`: `theme main = gen seed <that seed> bars <bars>` in a score file gives the same theme.
 
-The themes come from the same generator as a `gen` theme line. It makes a theme the way a short tune is made:
+The themes come from the same generator as a `gen` theme line. It builds a theme the way a short tune is built:
 
 - The theme starts on beat 1, on a note of the root chord.
 - The notes have different lengths (sixteenth notes to half notes), and the last note is one beat or longer.
 - The theme has one short idea. In a theme of 2 or 4 bars, the idea is one bar, and the next bar has the same rhythm: with the same notes and a new ending (`repeat`), with the same shape higher or lower (`sequence`), with the mirror of the notes (`mirror`), or with new notes (`answer`). A theme of 1 bar is one phrase (`free`), or half a bar and its rhythm again (`half`).
-- The melody moves by scale steps most of the time. After a leap it steps back. Notes on the beats are notes of the root chord more frequently than other notes.
+- The melody moves by scale steps most of the time. After a leap it steps back. Notes on the beats are notes of the root chord more often than other notes.
 - The ending is `closed` (the last note is degree 1) or `open` (degree 5 or 2). A theme of 4 bars is open after bar 2 and closed after bar 4.
 
 `kind=hosking` gives themes from the Hosking engine instead: all notes are sixteenth notes.
 
 ### Hosking notes
 
-Hosking makes its notes from its settings, and the same settings always give the same notes. The tool can print them, so that you can write a counter-melody or a bass against them:
+Hosking makes its notes from its settings, and the same settings always give the same notes. That means the tool can print them ahead of time, so you can write a counter-melody or a bass against a melody that Hosking has not played yet:
 
 ```
 build/score hosking key=D,dorian t1=5000,16,12,8,10,6,2,0,0,0
@@ -613,10 +635,10 @@ track 1: seed 5000, 16 steps, tempo x1, 10 notes, C3 to A3
            hosking1 song = /4 1 . 7, . 1 . 4 4 5 5 . . 5 5 . 4
 ```
 
-Then `counter lead hosking1` in the score gives the facts about your melody against the Hosking melody.
+Then `counter lead hosking1` in the score gives you the facts about your melody against the Hosking melody.
 
-- Hosking does not start its loop again at a section change. It counts from its reset. Thus `song` is the correct place for a track that keeps its settings for all of the song.
-- If a Hosking Snap changes the track in a section, run the command with the values of that slot, and write one line for that section (`hosking1 chorus = ...`). Such a line starts the loop at the start of the section. It agrees with Hosking only if the section starts on a multiple of the loop length.
+- Hosking does not start its loop again at a section change. It counts from its reset. So `song` is the correct place for a track that keeps its settings for the whole song.
+- If a Hosking Snap changes the track in a section, run the command with the values of that slot, and write one line for that section (`hosking1 chorus = ...`). A line like that starts the loop at the start of the section. It agrees with Hosking only if the section starts on a multiple of the loop length.
 - The lines are correct only if Hosking gets the `CLK` output of Songz, and a reset only at the start of the song.
 
 ## Steps for an agent
@@ -624,7 +646,7 @@ Then `counter lead hosking1` in the score gives the facts about your melody agai
 1. Add the module: plugin `EntangledParticles`, model `Songz`.
 2. Save the patch with `save_patch`, so that the patch has a folder and a name. RackMCP can limit the folders that it saves to. The score file must be in the folder of the patch that is open in Rack. If you copy the patch to a different folder later, copy the score file with it.
 3. Write the score file next to the patch file, with the same name and the extension `.score`.
-4. Run `score check` on the file. Correct each error. Read the report and improve the arrangement. Do this again until the report shows the song that you want.
+4. Run `score check` on the file. Correct each error. Read the report and improve the arrangement. Repeat this until the report shows the song that you want.
 5. Wait one second. Then read the module with `inspect_module` and `includeOpaqueState`. The saved values are under `module.opaqueState.data`:
 
    | Key | Value |
@@ -643,7 +665,7 @@ Then `counter lead hosking1` in the score gives the facts about your melody agai
 
 Facts that matter for RackMCP:
 
-- The patch data of Songz changes only when the score changes. The module does not save its position. Thus the running song does not cause `PATCH_CONFLICT`. Hosking and Hosking Snap do not save their position either.
+- The patch data of Songz changes only when the score changes. The module does not save its position, so the running song does not cause `PATCH_CONFLICT`. Hosking and Hosking Snap do not save their position either.
 - When the score file changes, the patch data changes one time. Read the patch again before the next edit.
 - A change of the score needs no RackMCP call at all: write the file, and the module loads it.
 - To change the arrangement, change the file. Do not add sequencers, switches and counters for things that one line of the score can do.
@@ -665,9 +687,9 @@ Facts that matter for RackMCP:
 | `Menu: Panel theme` | 10 | 0 = Light, 1 = Dark |
 | `Menu: Display color` | 11 | 0 to 5 |
 
-`Panel theme` and `Display color` had the IDs 6 and 7 before the own clock came. Find a parameter by its name, not only by its ID.
+`Panel theme` and `Display color` had the IDs 6 and 7 before the own clock was added. Find a parameter by its name, not only by its ID.
 
-An agent that writes the score file does not need the seed shifts: change the seed in the file, so that the file, the report and the module agree. Keep the two shifts at 0. They are for a person who listens and tries seeds.
+An agent that writes the score file does not need the seed shifts. Change the seed in the file instead, so that the file, the report and the module agree. Keep the two shifts at 0. They are for a person who listens and tries seeds.
 
 `Solo output` and `Mute output` take the number of one of the outputs of a lane, as in the `out` word of the score. Each sets one lane, and removes the other solos (or mutes). A number with no drum, note, trig or gate lane changes nothing, and the parameter goes back. To hear one section again and again: set `Start bar` to the first bar of the section, and set `Loop the section that plays` to 1. Set these three parameters back to 0, and `Start bar` to 1, before you save the patch or measure the full song.
 
@@ -682,25 +704,25 @@ An agent that writes the score file does not need the seed shifts: change the se
 | Output `RUN` | 26 |
 | Output `END` | 27 |
 
-Outputs 25 to 48 came in a later version. Their ports are after `END`, so that the ports of outputs 1 to 24 and of `SLOT`, `CLK`, `RUN` and `END` did not change. The report of `score check` gives this rule when a score uses an output above 24.
+Outputs 25 to 48 were added in a later version. Their ports come after `END`, so that the ports of outputs 1 to 24 and of `SLOT`, `CLK`, `RUN` and `END` did not change. The report of `score check` gives this rule when a score uses an output above 24.
 
-Use the IDs that `inspect_module` reports if they are different.
+If `inspect_module` reports different IDs, use the IDs that it reports.
 
 ## Problems
 
 | Problem | Cause and solution |
 |---|---|
-| The display shows `NO SCORE`. | The patch is not saved. Save it. |
-| The display shows `NO SCORE FILE`. | There is no file with the name on the display in the folder of the patch. Write the file. The part "Language" starts with an example, and `score example` prints one. |
-| After **Initialize**, the same song comes back. | That is correct. The song is in the file, not in the module. Initialize sets the start bar and the file number back to 1 and reads the file again. To remove the song, remove the file and then initialize the module. |
-| The display shows `FILE ERROR` and a line number. | The file has an error. The last good score plays. Run `score check` for the full list. |
+| The display shows `NO SCORE`. | The patch is not saved yet. Save it. |
+| The display shows `NO SCORE FILE`. | The folder of the patch has no file with the name on the display. Write the file. The part "Language" starts with an example, and `score example` prints one. |
+| After **Initialize**, the same song comes back. | That is correct. The song lives in the file, not in the module. Initialize sets the start bar and the file number back to 1 and reads the file again. To remove the song, remove the file and then initialize the module. |
+| The display shows `FILE ERROR` and a line number. | The file has an error. The last good score keeps playing. Run `score check` for the full list. |
 | Nothing plays. The display shows `EXT CLOCK` and no `PLAY` box. | `CLK` has a cable and that clock is stopped. Start the clock module (for example, `RUN` on Clocked). The song continues with the next pulse. To use the `PLAY` box, remove the cable from `CLK`. |
 | Nothing plays. The display shows a box with `PLAY`. | `CLK` has no cable, so the module uses its own clock. Click `PLAY`, or connect a clock to `CLK`. |
-| The song has the wrong tempo, and the `tempo` line has no effect. | `CLK` has a cable: that clock gives the tempo. Change the tempo of the clock module, or remove the cable and use the own clock. |
+| The song has the wrong tempo, and the `tempo` line has no effect. | `CLK` has a cable, and that clock sets the tempo. Change the tempo of the clock module, or remove the cable and use the own clock. |
 | The module plays other notes than the report of `score check` shows. | A seed shift is not 0 (the display shows `SEED T+… C+…`). Use **Seeds of the themes and chords** in the menu: write the seeds into the file, or set the shifts to 0. |
 | Nothing plays after the song ended. | The song stays at its end. Send a reset, then start the clock. |
-| The display shows `PAUSED`. | You use the own clock and you clicked the `PLAY` box while the song played. Click the box again to continue. |
-| The time on the display does not agree with the `tempo` line. | The time comes from the Rack clock while the song plays. Set the clock to the tempo of the score, or change the `tempo` line. |
+| The display shows `PAUSED`. | You are using the own clock and you clicked the `PLAY` box while the song played. Click the box again to continue. |
+| The time on the display does not agree with the `tempo` line. | While the song plays, the time comes from the Rack clock. Set the clock to the tempo of the score, or change the `tempo` line. |
 | The song is too fast or too slow by a fixed factor. | The `clock` line does not agree with the clock. `clock 4` needs sixteenth notes: a clock module output at ×4. |
 | The Snap plays the wrong slot. | Turn off **NEXT, RST, and SLOT use only slots with data** on the Snap, and set `PLAY` on. |
 | A lane in the `play` list is silent. | A drum, note or trig lane needs a main pattern (a line with no place). |

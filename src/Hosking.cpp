@@ -283,13 +283,20 @@ struct Hosking : HoskingHostBase {
 			// A Hosking MIDI expander in the row has no voltages. Continue to the next module.
 			if (expander->model != modelHoskingCV)
 				continue;
-			int t = hosking::clampValue((int) std::round(expander->params[HOSKING_CV_TRACK_PARAM].getValue()) - 1, 0, hosking::TRACK_COUNT - 1);
+			HoskingCVBase* cv = static_cast<HoskingCVBase*>(expander);
+			int knobTrack = hosking::clampValue((int) std::round(expander->params[HOSKING_CV_TRACK_PARAM].getValue()) - 1, 0, hosking::TRACK_COUNT - 1);
 			for (int i = 0; i < PARAMS_PER_TRACK; ++i) {
 				if (!expander->inputs[i].isConnected())
 					continue;
-				ParamQuantity* quantity = paramQuantities[paramId(t, i)];
-				offset[t][i] += expander->inputs[i].getVoltage() / 10.f * (quantity->maxValue - quantity->minValue);
-				active[t][i] = true;
+				// A polyphonic cable gives channel N to track N. A mono cable goes to the track of the knob.
+				int polyTracks = cv->polyTrackCount(i);
+				int count = polyTracks ? polyTracks : 1;
+				for (int c = 0; c < count; ++c) {
+					int t = polyTracks ? c : knobTrack;
+					ParamQuantity* quantity = paramQuantities[paramId(t, i)];
+					offset[t][i] += expander->inputs[i].getVoltage(c) / 10.f * (quantity->maxValue - quantity->minValue);
+					active[t][i] = true;
+				}
 			}
 		}
 	}

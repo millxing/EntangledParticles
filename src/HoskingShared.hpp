@@ -137,6 +137,25 @@ struct HoskingOverrideBox {
 	}
 };
 
+// The part of the Hosking CV expander that Hosking reads.
+struct HoskingCVBase : EpPanelModule {
+	// How an input uses a polyphonic cable.
+	//   1: channel N goes to track N (channels 1 to 4). A mono cable goes to the track of the knob.
+	//   0: channel 1 goes to the track of the knob, and the other channels have no effect.
+	// A new module starts with 1. A module from a patch that has no saved value gets 0,
+	// so that an older patch plays as before (see HoskingCV::fromJson).
+	std::atomic<int> polyTracks{1};
+
+	// The number of tracks that the cable of this input changes as a polyphonic cable: 2 to 4.
+	// 0 if the cable is mono, if there is no cable, or if polyTracks is off.
+	int polyTrackCount(int input) {
+		if (!polyTracks.load())
+			return 0;
+		int channels = inputs[input].getChannels();
+		return channels > 1 ? std::min(channels, (int) hosking::TRACK_COUNT) : 0;
+	}
+};
+
 // The part of the Hosking Snap expander that Hosking reads.
 struct HoskingSnapBase : EpPanelModule {
 	HoskingOverrideBox wanted;

@@ -2,13 +2,15 @@
 
 ![Onde Formantique panel](screenshots/OndeFormantique.png)
 
-Onde Formantique is a 48 HP voice with four formants. A formant is a short burst of a wave. Its frequency gives the sound a strong tone in that region. The four formants together can suggest a vowel.
+Onde Formantique is a 48 HP voice that can sing. It is built from four formants. A formant is a short burst of a wave, and its frequency gives the sound a strong tone in that region. Put four of them at the right frequencies and the ear hears a vowel.
+
+One knob, `VOWEL`, sweeps the whole voice from A through E, I and O to U, and a CV can do the sweep for you. From there you can take each formant apart and shape it by hand: how long its burst rings, whether its pitch chirps up or down, how softly it starts. `MASK` drops bursts in a pattern, which pulls the pitch down and adds rhythm, and each formant can swap its internal wave for an external signal, so the bursts can shape a sound you patch in. Five screens show each burst and the state of the voice while you work. It is polyphonic too, with up to 16 voices (see [section 11](#11-polyphony)).
 
 **Credit:** The name is from FOF synthesis (*fonction d'onde formantique*, formant wave function), a method that Xavier Rodet and his group made at IRCAM. Inspired by the XAOC Devices [Sofia](https://xaocdevices.com/main/sofia/) hardware formant oscillator (independent implementation; not affiliated with XAOC Devices).
 
 Onde Formantique is part of the Entangled Particles plugin. Go back to the [Entangled Particles manual](../README.md).
 
-Onde Formantique has 8 factory presets. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
+Onde Formantique has 8 factory presets, and they are a quick way to hear its range. Right-click the panel and choose **Preset**. See [Factory presets](../README.md#factory-presets).
 
 **Contents**
 
@@ -34,9 +36,9 @@ Onde Formantique has 8 factory presets. Right-click the panel and choose **Prese
 
 ## 1. How Onde Formantique works
 
-Onde Formantique makes a sine wave called the fundamental. In each cycle of the fundamental, each formant starts a new burst. A burst is a wave that fades out. Each formant has its own wave frequency, fade time and level.
+The idea is small, and once you have it the whole panel makes sense. Onde Formantique makes a sine wave called the fundamental. In each cycle of the fundamental, each formant starts a new burst. A burst is a wave that fades out. Each formant has its own wave frequency, fade time and level.
 
-At the start of each burst, the fade restarts. The pattern repeats at the fundamental frequency. The sound then has strong harmonics near the wave frequency of each formant. Four formants at the right frequencies sound like a vowel.
+At the start of each burst, the fade restarts, so the pattern repeats at the fundamental frequency. That is the pitch you hear. The sound then has strong harmonics near the wave frequency of each formant, and those are the tone. Four formants at the right frequencies sound like a vowel.
 
 The VOWEL knob sets the four wave frequencies and four level weights for you. You can then change each formant by hand.
 
@@ -44,21 +46,23 @@ The VOWEL knob sets the four wave frequencies and four level weights for you. Yo
 
 ## 2. Sweep the vowels
 
+Here is a first sound. It shows you the two ideas at the heart of this module: vowels and masks.
+
 1. Connect `MAIN` to a mixer. Start at a low level.
-2. Keep the four `FREQ` knobs at noon and the frequency switches at **FIXED**. Play a low note, near C3. With no cable at `V/OCT`, the module plays C3.
-3. Turn `VOWEL` slowly from A through E, I and O to U. The center screen shows the vowel or the mix between two vowels.
-4. For an automatic sweep, set `VOWEL` fully counterclockwise. Connect a slow 0–10 V triangle wave to the `VOWEL` jack below `START`.
+2. Keep the four `FREQ` knobs at noon and the frequency switches at **FIXED**. Play a low note, near C3. With no cable at `V/OCT`, the module plays C3 on its own.
+3. Turn `VOWEL` slowly from A through E, I and O to U. The center screen shows the vowel, or the mix between two vowels.
+4. For an automatic sweep, set `VOWEL` fully counterclockwise. Then connect a slow 0–10 V triangle wave to the `VOWEL` jack below `START`.
 5. Set `BLEND` fully clockwise and `MASK` to 2. Listen for the lower pitch. Try 3, then switch `START` to **STEP**.
 
-To restore the defaults, right-click the panel and select **Initialize**. See [section 10](#10-right-click-menu) for what Initialize does not change.
+To get back to the defaults, right-click the panel and select **Initialize**. See [section 10](#10-right-click-menu) for what Initialize does not change.
 
 ---
 
 ## 3. Panel overview
 
-The panel has five groups. From left to right they are formant A, formant B, the center group, formant C and formant D. Each group has a screen above it. The spectrum view covers all five screens.
+The panel is wide, but it repeats itself, so there is less to learn than it seems. It has five groups. From left to right they are formant A, formant B, the center group, formant C and formant D. Each group has a screen above it. The spectrum view covers all five screens.
 
-**Formant group (A, B, C, D).** Each group has the same layout. Read it from top to bottom:
+**Formant group (A, B, C, D).** Each group has the same layout, so learn one and you know all four. Read it from top to bottom:
 
 1. Three large knobs: `FREQ`, `RING` and `CHIRP`.
 2. Below each knob, a switch. Under `FREQ` and `RING`, the two switches are **FIXED** or **TRACK**. They share the label `TRACKING`. Under `CHIRP`, the switch is **SINE** or **SQR**. Its label is `WAVE`.
@@ -82,13 +86,13 @@ The panel has five groups. From left to right they are formant A, formant B, the
 | Under formant C | `FUND`, `C OUT`, `ENV C` |
 | Under formant D | `D OUT`, `ENV D`, `RESET` (input) |
 
-The voltage at a CV jack adds to the knob in the same column. The small depth knob above a CV jack sets how much of the voltage you use. In this manual, "the `FREQ` jack of A" means the jack in the `FREQ` column of formant A.
+The rule for CV is the same across the panel: the voltage at a CV jack adds to the knob in the same column, and the small depth knob above the jack sets how much of that voltage you use. In this manual, "the `FREQ` jack of A" means the jack in the `FREQ` column of formant A.
 
 ---
 
 ## 4. Vowel control
 
-The knob and voltage add together. The following voltages apply with the knob at A. Frequency and level change continuously between positions. These are the starting frequencies for this instrument, in Hz.
+`VOWEL` is the one control that moves all four formants at once. The knob and the voltage add together. The voltages in the table apply with the knob at A. Between positions, frequency and level change continuously, so a sweep glides from one vowel into the next. These are the starting frequencies for this instrument, in Hz.
 
 | Vowel | Voltage | Formant A | Formant B | Formant C | Formant D |
 |---|---|---|---|---|---|
@@ -98,7 +102,7 @@ The knob and voltage add together. The following voltages apply with the knob at
 | O | 7.5 V | 500 | 800 | 2600 | 3400 |
 | U | 10 V | 325 | 700 | 2350 | 3250 |
 
-Each vowel also has a level weight for each formant. The higher formants are quieter, to keep the vowel round. The `LEVEL` knob of the formant multiplies the weight.
+Each vowel also has a level weight for each formant. The higher formants are quieter, which keeps the vowel round. The `LEVEL` knob of the formant multiplies the weight.
 
 | Vowel | Weight A | Weight B | Weight C | Weight D |
 |---|---|---|---|---|
@@ -108,7 +112,7 @@ Each vowel also has a level weight for each formant. The higher formants are qui
 | O | 1 | 0.75 | 0.17 | 0.09 |
 | U | 1 | 0.42 | 0.10 | 0.06 |
 
-The `VOWEL` knob goes from 0 (A) to 4 (U). The voltage at the `VOWEL` jack is divided by 10 V and limited to ±1. The result is multiplied by 4 and added to the knob. So +10 V moves four vowel steps. A negative voltage moves toward A. The sum stops at A and at U.
+The `VOWEL` knob goes from 0 (A) to 4 (U). The voltage at the `VOWEL` jack is divided by 10 V and limited to ±1. The result is multiplied by 4 and added to the knob. So +10 V moves four vowel steps, and a negative voltage moves toward A. The sum stops at A and at U.
 
 At a mix between two vowels, the center screen shows text such as `A > E 50%`.
 
@@ -116,7 +120,7 @@ At a mix between two vowels, the center screen shows text such as `A > E 50%`.
 
 ## 5. Shape each formant
 
-All four sections have the same controls. Use **LEVEL** to silence three sections while you adjust the fourth.
+The vowel gives you a starting point. These controls are where you leave it behind. All four sections have the same controls. A good way to work is to use **LEVEL** to silence three sections while you adjust the fourth.
 
 | Control | Effect |
 |---|---|
@@ -129,25 +133,27 @@ All four sections have the same controls. Use **LEVEL** to silence three section
 | LEVEL | Sets the level of the formant in `MAIN`. |
 | EXT | Replaces the internal wave for this formant with an external signal up to ±5 V. RISE, RING, LEVEL and MASK still work. The screen shows the envelope. |
 
-The small knobs above the CV jacks control the depth for **FREQ**, **RING** and **CHIRP**. They start at zero. A negative depth reverses the effect on **CHIRP**.
+The small knobs above the CV jacks set the CV depth for **FREQ**, **RING** and **CHIRP**. They start at zero, so turn one up after you patch a cable. A negative depth reverses the effect on **CHIRP**.
 
 ### FREQ
 
-The range is from −3 to +3 octaves. The knob shows octaves. The default is noon (0 oct). The knob has an exponential response, so each octave takes the same turn of the knob.
+The range is from −3 to +3 octaves, and the knob shows octaves. The default is noon (0 oct). The knob has an exponential response, so each octave takes the same turn of the knob.
 
 ### RING
 
-RING sets how fast the burst fades. Times are for a fall to 37 % of the level. At 0 % this takes about 1/460 of a cycle. At the default of 68 % it takes about 0.6 of a cycle. At 100 % it takes about 8.7 cycles. In FIXED mode, one cycle is one cycle of C4. In TRACK mode, one cycle is one cycle of the pitch. A new burst always restarts the fade.
+RING sets how fast the burst fades, which is the difference between a click and a ringing tone. Times are for a fall to 37 % of the level. At 0 % this takes about 1/460 of a cycle. At the default of 68 % it takes about 0.6 of a cycle. At 100 % it takes about 8.7 cycles. In FIXED mode, one cycle is one cycle of C4. In TRACK mode, one cycle is one cycle of the pitch. A new burst always restarts the fade.
 
 ### CHIRP
 
-CHIRP changes the wave frequency during the burst. At +100 %, the burst starts at twice its nominal frequency. At −100 %, it starts at zero. In both cases the frequency moves in a straight line to the nominal frequency at the end of one cycle. After that, the frequency stays at the nominal value.
+CHIRP bends the wave frequency during the burst. At +100 %, the burst starts at twice its nominal frequency. At −100 %, it starts at zero. In both cases the frequency moves in a straight line to the nominal frequency at the end of one cycle. After that, the frequency stays at the nominal value.
 
 ### RISE
 
-RISE sets how long the burst takes to reach full level. The knob shows 0 to 50 % of a cycle. The default is 12 % on the knob, which shows 6 % of a cycle. The rise follows a smooth S shape. The rise time counts in cycles of the fundamental, so it stops if the fundamental stops.
+RISE sets how long the burst takes to reach full level, so it softens the start of each burst. The knob shows 0 to 50 % of a cycle. The default is 12 % on the knob, which shows 6 % of a cycle. The rise follows a smooth S shape. The rise time counts in cycles of the fundamental, so it stops if the fundamental stops.
 
 ### Tracking
+
+The two tracking switches decide whether a formant holds still while you play, as a vowel does, or follows the notes.
 
 | Setting | Frequency switch | Ring switch |
 |---|---|---|
@@ -162,37 +168,39 @@ TRACK uses the pitch after `PITCH FM` and before `GLOBAL FM`. At the default oct
 
 ### EXT
 
-When a cable is in the `EXT` jack, the formant uses that signal in place of its internal wave. The signal is limited to ±5 V. `A OUT` (or B, C, D) then gives the same signal, limited to ±5 V. `FREQ`, `CHIRP` and `WAVE` have no effect on this formant. The burst screen shows `EXT` in place of a frequency.
+Patch a cable into the `EXT` jack and the formant uses that signal in place of its internal wave, so the burst envelope now chops up your own sound. The signal is limited to ±5 V. `A OUT` (or B, C, D) then gives the same signal, limited to ±5 V. `FREQ`, `CHIRP` and `WAVE` have no effect on this formant. The burst screen shows `EXT` in place of a frequency.
 
 ---
 
 ## 6. Timing and mix
 
+These controls set when the bursts start, which of them play, and how the parts are mixed.
+
 - **START** at **ALL** starts all bursts together. **STEP** starts A, B, C and D a quarter cycle apart. With STEP, the formants B, C and D stay silent until their first start. Each change of this switch restarts the fundamental and the mask pattern.
-- **MASK** plays one burst every 1 to 8 cycles. The eight marks on the center display show the pattern. A change takes effect at the next burst boundary. **RESET** restarts the fundamental and the pattern. The fundamental continues through skipped bursts.
+- **MASK** plays one burst every 1 to 8 cycles. The eight marks on the center display show the pattern. A change takes effect at the next burst boundary. **RESET** restarts the fundamental and the pattern. The fundamental keeps running through skipped bursts.
 - **RESET** reacts to a rise through 1 V. The input must fall below 0.1 V before it can trigger again. A restart sets the wave, the fade and the rise of every formant back to the start.
 - **BALANCE** mixes A and B as a pair against C and D. **BLEND** goes from the fundamental to the formants. At full clockwise you hear only the bursts. A 5 V change covers the full travel of either mix knob. **MASK CV** takes 10 V for its full range.
 - **MAIN** is the mix. **FUND** is the sine fundamental. **A OUT** through **D OUT** give the waves before the envelopes. **ENV A** through **ENV D** give the envelopes after masking, from 0 to 8 V.
 
 `BALANCE` at 0 % plays A and B only. At 100 % it plays C and D only. At 50 % each of the four gets half of its level. `BLEND` at 0 % gives the fundamental only. The sum of the four formants passes through a soft limiter before the mix. The fundamental does not.
 
-`A OUT` to `D OUT` have no envelope, no mask, no `LEVEL` and no `BALANCE`. The `ENV` outputs include the mask and `RISE`. They do not include `LEVEL`.
+The separate outputs are raw material for the rest of your patch. `A OUT` to `D OUT` have no envelope, no mask, no `LEVEL` and no `BALANCE`. The `ENV` outputs include the mask and `RISE`. They do not include `LEVEL`.
 
 ---
 
 ## 7. Pitch and FM
 
-`PITCH` tunes from −12 to +12 semitones. `OCTAVE` selects a register. With no pitch cable and `PITCH` at zero, the fundamental has these values.
+`PITCH` tunes from −12 to +12 semitones, and `OCTAVE` selects a register. With no pitch cable and `PITCH` at zero, the fundamental has these values.
 
 | OCTAVE | Lo | 64 ft | 32 ft | 16 ft (default) | 8 ft | 4 ft | 2 ft | 1 ft |
 |---|---|---|---|---|---|---|---|---|
 | Frequency (Hz) | 1.02 | 32.7 | 65.4 | 130.8 | 261.6 | 523.3 | 1046.5 | 2093.0 |
 
-Use **Lo** to see single bursts on a scope or to use the `ENV` outputs as slow modulation.
+Use **Lo** to see single bursts on a scope, or to use the `ENV` outputs as slow modulation.
 
 `V/OCT` takes a standard pitch signal. Add 1 V to raise the note one octave. The input stops at ±10 V.
 
-The `PITCH FM` and `GLOBAL FM` columns each have a mode switch, a depth knob and an input jack. The switch selects **EXP** (exponential) or **TZ** (linear through-zero). The default is TZ for both. Both depth knobs start at 0 %.
+There are two FM inputs, and they do different things to a formant sound. The `PITCH FM` and `GLOBAL FM` columns each have a mode switch, a depth knob and an input jack. The switch selects **EXP** (exponential) or **TZ** (linear through-zero). The default is TZ for both. Both depth knobs start at 0 %.
 
 - In **EXP** mode, +1 V at full depth doubles the frequency. −1 V halves it.
 - In **TZ** mode, +1 V at full depth doubles the frequency. −1 V stops it. −2 V runs it backward at its original speed. At half depth the stop point is −2 V.
@@ -206,13 +214,13 @@ The `PITCH FM` and `GLOBAL FM` columns each have a mode switch, a depth knob and
 
 When the fundamental runs backward, the center screen shows a minus sign before the frequency. When it stops, the current bursts keep ringing and fading. New bursts start when the fundamental moves again.
 
-To hear the difference, set A to a long ring and select both TRACK switches. Patch a slow triangle wave into the `PITCH FM` jack and raise its depth knob slightly. Then move the cable to the `GLOBAL FM` jack and use the same depth. Watch the screen of A as you listen.
+The difference is easier to hear than to read about. Set A to a long ring and select both TRACK switches. Patch a slow triangle wave into the `PITCH FM` jack and raise its depth knob slightly. Then move the cable to the `GLOBAL FM` jack and use the same depth. Watch the screen of A as you listen.
 
 ---
 
 ## 8. Displays
 
-Onde Formantique has four burst screens, one center screen and a spectrum view. In a polyphonic patch, all screens and the modulation marks show voice 1. The screens update about every 256 samples.
+The screens are there so you can see a burst while you shape it. Onde Formantique has four burst screens, one center screen and a spectrum view. In a polyphonic patch, all screens and the modulation marks show voice 1. The screens update about every 256 samples.
 
 ### Burst screens (A, B, C, D)
 
@@ -227,7 +235,7 @@ At the top left, the screen shows `FORMANT A` (or B, C, D). At the top right, it
 | 10 kHz to below 100 kHz | One decimal in kHz |
 | 100 kHz and above | Whole kHz |
 
-When a cable is in the `EXT` jack, the screen shows `EXT` in place of the frequency. It then draws the fade only, because the wave is unknown.
+When a cable is in the `EXT` jack, the screen shows `EXT` in place of the frequency. It then draws the fade only, because the module cannot know the wave.
 
 When a burst has too many waves to draw one by one, the screen shows a solid shape. The edge of that shape is the fade.
 
@@ -241,11 +249,11 @@ The center screen has three parts:
 
 ### Modulation marks
 
-When a cable is in the `FREQ`, `RING`, `CHIRP`, `BALANCE`, `BLEND`, `VOWEL` or `MASK` jack, a mark around the matching knob shows the value in use. A blue arc goes from the knob setting to the value in use. A blue dot shows the value in use. The knob does not move. `RISE`, `LEVEL`, `PITCH` and `OCTAVE` have no marks.
+When a cable is in the `FREQ`, `RING`, `CHIRP`, `BALANCE`, `BLEND`, `VOWEL` or `MASK` jack, a mark around the matching knob shows the value in use. A blue arc runs from the knob setting to the value in use, and a blue dot marks that value. The knob does not move, so you see both your setting and what the CV does to it. `RISE`, `LEVEL`, `PITCH` and `OCTAVE` have no marks.
 
 ### Spectrum view
 
-Right-click the panel and select **Show spectrum of MAIN**. The spectrum then covers all five screens. It shows channel 1 of `MAIN`. The title reads `MAIN   CH 1`.
+To see the formants as peaks, right-click the panel and select **Show spectrum of MAIN**. The spectrum then covers all five screens. It shows channel 1 of `MAIN`. The title reads `MAIN   CH 1`.
 
 - The frequency scale covers nine octaves, from 40 Hz to 20.5 kHz. Marks are at 40, 80, 160, 320, 640 Hz, then 1.3K, 2.6K, 5.1K, 10.2K and 20.5K.
 - The height scale covers 60 dB. Full height is a 5 V peak sine wave.
@@ -267,30 +275,30 @@ Right-click the panel and select **Display color** for the ink of the screens. S
 | Jack | Where | Range | Polyphony | Action |
 |---|---|---|---|---|
 | V/OCT | Bottom row, under A | ±10 V | Sets the channel count (1 to 16) | Pitch, 1 V per octave. |
-| PITCH FM | Center strip, left | ±10 V | Per channel | Adds frequency modulation before tracking. Depth knob above. |
-| GLOBAL FM | Center strip, middle | ±10 V | Per channel | Adds frequency modulation after tracking. Depth knob above. |
-| VOWEL | Center strip, right | ±10 V | Per channel | Adds to the `VOWEL` knob: 2.5 V for each vowel step. +10 V adds four steps. No depth knob. |
+| PITCH FM | Center strip, left | ±10 V | Per channel | Adds frequency modulation before tracking. Its depth knob is above the jack. |
+| GLOBAL FM | Center strip, middle | ±10 V | Per channel | Adds frequency modulation after tracking. Its depth knob is above the jack. |
+| VOWEL | Center strip, right | ±10 V | Per channel | Adds to the `VOWEL` knob: 2.5 V for each vowel step, so +10 V adds four steps. No depth knob. |
 | BAL CV | Bottom row, center | ±5 V | Per channel | Adds to `BALANCE`. ±5 V covers the full travel. No depth knob. |
 | BLEND CV | Bottom row, center | ±5 V | Per channel | Adds to `BLEND`. ±5 V covers the full travel. No depth knob. |
-| MASK CV | Bottom row, center | ±10 V | Per channel | Adds to the `MASK` knob: 10 V for the full range. +10 V adds 7 to `MASK`. The result is rounded and stops at 1 and 8. No depth knob. |
+| MASK CV | Bottom row, center | ±10 V | Per channel | Adds to the `MASK` knob: 10 V for the full range, so +10 V adds 7 to `MASK`. The result is rounded and stops at 1 and 8. No depth knob. |
 | RESET | Bottom row, under D | Trigger above 1 V | Per channel | Restarts the fundamental and the mask pattern of that channel. |
-| FREQ (A to D) | Strip under `FREQ` | ±10 V | Per channel | Adds to the `FREQ` knob. Depth knob above. |
-| RING (A to D) | Strip under `RING` | ±10 V | Per channel | Positive voltage lengthens the burst. Depth knob above. |
-| CHIRP (A to D) | Strip under `CHIRP` | ±10 V | Per channel | Adds to `CHIRP`. Depth knob above. |
-| EXT (A to D) | Bottom of formant group | ±5 V | Per channel | External wave in place of the internal wave. |
+| FREQ (A to D) | Strip under `FREQ` | ±10 V | Per channel | Adds to the `FREQ` knob. Its depth knob is above the jack. |
+| RING (A to D) | Strip under `RING` | ±10 V | Per channel | A positive voltage makes the burst longer. Its depth knob is above the jack. |
+| CHIRP (A to D) | Strip under `CHIRP` | ±10 V | Per channel | Adds to `CHIRP`. Its depth knob is above the jack. |
+| EXT (A to D) | Bottom of formant group | ±5 V | Per channel | An external wave that takes the place of the internal wave. |
 
-A cable with one channel at a "per channel" input applies to all voices. A cable with several channels gives each voice its own channel. A voice beyond the end of that cable gets 0 V. A value that is not a number counts as 0 V.
+"Per channel" works the same way at every input. A cable with one channel applies to all voices, so one LFO can move every voice together. A cable with several channels gives each voice its own channel. A voice beyond the end of that cable gets 0 V. A value that is not a number counts as 0 V.
 
 ### Outputs
 
 | Jack | Signal | Range | Polyphony |
 |---|---|---|---|
 | MAIN | The mix of the fundamental and the four formants. | −5 to +5 V | Same count as `V/OCT` |
-| FUND | Sine at the fundamental frequency. | −5 to +5 V | Same count as `V/OCT` |
+| FUND | A sine at the fundamental frequency. | −5 to +5 V | Same count as `V/OCT` |
 | A OUT to D OUT | The wave of each formant before the envelope. With a cable at `EXT`, this is the external signal. | −5 to +5 V | Same count as `V/OCT` |
 | ENV A to ENV D | The envelope of each formant after masking. | 0 to +8 V | Same count as `V/OCT` |
 
-An output that has no cable stays at 0 V.
+An output with no cable stays at 0 V.
 
 ### Knobs, center group
 
@@ -324,19 +332,19 @@ An output that has no cable stays at 0 V.
 | TRACKING, right (each formant) | FIXED, TRACK | FIXED |
 | WAVE (each formant) | SINE, SQR | SINE |
 
-Click a switch to select the next value.
+Click a switch to go to its next value.
 
 ### Depth knobs
 
 | Depth knob | Range | Default | Notes |
 |---|---|---|---|
-| PITCH FM | 0 to 100 % | 0 % | In both modes, voltage times depth gives the FM amount. |
+| PITCH FM | 0 to 100 % | 0 % | In both modes, the voltage times the depth gives the FM amount. |
 | GLOBAL FM | 0 to 100 % | 0 % | Same rule. |
 | FREQ (each formant) | 0 to 100 % | 0 % | At 100 %, 10 V moves `FREQ` over its full travel. |
 | RING (each formant) | 0 to 100 % | 0 % | At 100 %, 10 V moves `RING` over its full travel. |
 | CHIRP (each formant) | −100 to +100 % | 0 % | A negative depth reverses the effect of the voltage. |
 
-For `FREQ`, `RING` and `CHIRP`, the knob value plus (voltage / 10 V) times depth gives the value in use. The sum stops at the ends of the knob. For example, with `FREQ` depth at 100 %, +1 V moves `FREQ` by 0.6 octave. With depth at 50 %, +1 V moves it by 0.3 octave.
+For `FREQ`, `RING` and `CHIRP`, the value in use is the knob value plus (voltage / 10 V) times depth. The sum stops at the ends of the knob. For example, with the `FREQ` depth at 100 %, +1 V moves `FREQ` by 0.6 octave. With the depth at 50 %, +1 V moves it by 0.3 octave.
 
 The `VOWEL`, `BAL CV`, `BLEND CV` and `MASK CV` jacks have no depth knob. They add at full scale.
 
@@ -352,17 +360,19 @@ Right-click an empty part of the panel. The Onde Formantique items are below the
 | Panel theme | Light, Dark | Dark |
 | Display color | Green, Amber, Cyan, Magenta, White, Red | Green |
 
-**Initialize** sets all knobs and switches to their defaults. It also sets **Display color** to Green and turns the spectrum off. **Panel theme** does not change.
+**Initialize** sets all knobs and switches back to their defaults. It also sets **Display color** to Green and turns the spectrum off. **Panel theme** stays as it is.
 
-The three menu items also exist as hidden parameters named `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`. Controller software can use them. They are not part of the sound.
+The three menu items also exist as hidden parameters named `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`, so controller software can reach them. They are not part of the sound.
 
 ---
 
 ## 11. Polyphony
 
+Onde Formantique is a full polyphonic voice. Play a chord into `V/OCT` and you get a choir: up to 16 voices, each one a complete set of four formants.
+
 The cable at `V/OCT` sets the channel count for all outputs, up to 16. With no cable at `V/OCT`, Onde Formantique runs one voice. A cable with several channels at any other input does not change the channel count.
 
-Each voice has its own fundamental, its own four bursts and its own mask pattern. The panel knobs and switches apply to every voice. CV inputs follow the rule in [section 9](#inputs). The screens and the spectrum show voice 1.
+Each voice has its own fundamental, its own four bursts and its own mask pattern. The panel knobs and switches apply to every voice, so one setting shapes the whole chord. The CV inputs follow the rule in [section 9](#inputs): a mono cable moves all voices together, and a polyphonic cable gives each voice its own value. That lets every note of a chord have its own vowel, its own balance or its own formant shape. The screens and the spectrum show voice 1.
 
 When the channel count rises, the new voices start from the beginning of a cycle. When the module is reset, all voices restart.
 
@@ -383,7 +393,11 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 
 ## 13. Patch examples
 
+Four patches to start from. Each one shows a different side of the module: a choir, a voice that talks, a way to put your own sound inside the bursts, and a use that makes no sound at all.
+
 ### Vowel pad
+
+A chord that slowly sings its way through the vowels.
 
 1. Connect a polyphonic pitch source to `V/OCT`. Play chords.
 2. Keep both tracking switches of each formant at **FIXED**. The vowel then keeps its place when the notes change.
@@ -394,6 +408,8 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 
 ### Talking bass
 
+A bass line where every step of a sequencer says a different vowel.
+
 1. Set `OCTAVE` to **64 ft** or **32 ft**. Play a bass line at `V/OCT`.
 2. Set the `RING` switch of each formant to **TRACK**. The bursts keep their shape at every note.
 3. Set `BLEND` to 70 %. The fundamental then adds weight.
@@ -402,6 +418,8 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 
 ### External carrier through EXT
 
+Your own sound, chopped into bursts that you play from the keyboard.
+
 1. Connect a sound source to the `EXT` jack of formant A. Keep the signal within ±5 V.
 2. Set `BALANCE` to 0 % to hear A and B. Set `BLEND` to 100 %.
 3. Set `LEVEL` of B to 0 %. Now only A sounds.
@@ -409,6 +427,8 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 5. Connect `V/OCT` to a keyboard. The burst rate follows the keys. The sound of the source does not change pitch.
 
 ### Slow rhythm from the envelopes
+
+Slow the module right down and its four envelopes become a rhythm generator.
 
 1. Set `OCTAVE` to **Lo**. The fundamental is about 1 Hz.
 2. Set `START` to **STEP**. The four `ENV` outputs now start a quarter cycle apart.
@@ -420,25 +440,27 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 
 ## 14. Problems
 
+Most surprises with this module come from one of a few controls: `BLEND`, `BALANCE`, a depth knob at zero, or a tracking switch. Find your symptom here.
+
 | Symptom | Reason | What to do |
 |---|---|---|
 | I hear no formants. | `BLEND` is at 0 %, or every `LEVEL` knob is at 0 %. | Raise `BLEND` and `LEVEL`. |
-| I hear only formants C and D, or only A and B. | `BALANCE` is at one end. | Move `BALANCE` to the center. |
+| I hear only formants C and D, or only A and B. | `BALANCE` is at one end. | Move `BALANCE` back to the center. |
 | Turning `FREQ`, `CHIRP` or `WAVE` of a formant has no effect. | A cable is in the `EXT` jack of that formant. | Remove the cable. |
-| The pitch is lower than expected. | `MASK` is above 1, or `OCTAVE` is at 16 ft. | Set `MASK` to 1. Check `OCTAVE`. |
+| The pitch is lower than I expected. | `MASK` is above 1, or `OCTAVE` is at 16 ft. | Set `MASK` to 1. Check `OCTAVE`. |
 | The vowel changes when I play other notes. | The frequency switch is at **TRACK**. | Set the frequency switch to **FIXED**. |
 | The formants do not follow the notes. | The frequency switch is at **FIXED**. This is the default. | Set the switch to **TRACK**. |
-| A high formant becomes quiet or disappears. | The wave fades out from one quarter to one half of the sample rate. | Lower `FREQ`, lower the pitch, or set the switch to **FIXED**. |
+| A high formant gets quiet or disappears. | The wave fades out from one quarter to one half of the sample rate. | Lower `FREQ`, lower the pitch, or set the switch to **FIXED**. |
 | A burst is very quiet. | `RISE` is long and `RING` is short. | Lower `RISE` or raise `RING`. |
-| A `FREQ`, `RING`, `CHIRP` or FM cable has no effect. | The depth knob is at 0 %. | Raise the depth knob above the jack. |
+| A `FREQ`, `RING`, `CHIRP` or FM cable has no effect. | The depth knob is at 0 %. | Turn up the depth knob above the jack. |
 | A `VOWEL`, `BAL CV`, `BLEND CV` or `MASK CV` cable has no effect. | The voltage is outside the range, or the knob is already at the end. | Check the voltage. See the range in [section 9](#inputs). |
 | `A OUT` does not change with `RING`, `LEVEL` or `MASK`. | `A OUT` gives the wave before the envelope. | Use `ENV A`, or listen at `MAIN`. |
 | The pitch stops or runs backward. | The FM switch is at **TZ** and the FM voltage goes below −1 V at full depth. | Lower the depth, or set the switch to **EXP**. |
-| A click occurs when I move `START`. | Each change of `START` restarts the fundamental. | Change `START` when `MAIN` is quiet. |
-| I hear only one note of a chord. | The cable at `V/OCT` has one channel. | Use a polyphonic cable at `V/OCT`. Check the VCA and the mixer. |
+| I hear a click when I move `START`. | Each change of `START` restarts the fundamental. | Change `START` while `MAIN` is quiet. |
+| I hear only one note of a chord. | The cable at `V/OCT` has one channel. | Use a polyphonic cable at `V/OCT`. Check the VCA and the mixer too. |
 | The center screen shows `---`. | The fundamental is below 0.4 Hz. | Raise `OCTAVE` or `PITCH`. |
 | The burst screens are hidden. | The spectrum view is on. | Click the spectrum, or clear **Show spectrum of MAIN**. |
-| The sound continues when I release a key. | Onde Formantique runs all the time. | Use an envelope and a VCA. |
+| The sound goes on when I release a key. | Onde Formantique runs all the time. | Use an envelope and a VCA. |
 
 ---
 
@@ -451,11 +473,11 @@ Rack does not save the position in a cycle, the mask count or the screen values.
 | Inputs | 24 |
 | Outputs | 10 |
 | Fundamental limit | ±12 kHz |
-| Processing | Four internal steps per Rack sample, then a low-pass filter on each connected output |
-| Screens | Update about every 256 samples |
+| Processing | Four internal steps for each Rack sample, then a low-pass filter on each connected output |
+| Screens | Updated about every 256 samples |
 | Spectrum | 2048-sample window, 96 columns, 40 Hz to 20.5 kHz, 60 dB range |
 
-Let **f** be the fundamental after both FM inputs. Let **F**, **R** and **C** be the values of `FREQ`, `RING` and `CHIRP` after CV. `F` and `R` run from 0 to 1. `C` runs from −1 to +1.
+For anyone who wants the math: let **f** be the fundamental after both FM inputs, and let **F**, **R** and **C** be the values of `FREQ`, `RING` and `CHIRP` after CV. `F` and `R` run from 0 to 1. `C` runs from −1 to +1.
 
     pitch, in octaves from C4  = octave step + PITCH / 12 + V/OCT
                                  (octave step: Lo = −8, 64 ft = −3, 32 ft = −2, 16 ft = −1, 8 ft = 0 ... 1 ft = +3)

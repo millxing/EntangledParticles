@@ -551,6 +551,66 @@ static void testExpanderTrackSelect() {
 	CHECK(h.m.engine.tracks[0].dispersion == 1.0);
 }
 
+// A polyphonic cable: channel N goes to track N. The menu switch gives the earlier behaviour.
+static void testExpanderPolyphonicCable() {
+	ExpanderHarness h;
+	CHECK(h.cv.polyTracks == 1);  // a new module
+	h.cv.params[HoskingCV::TRACK_PARAM].setValue(3.f);
+	Input& input = h.cv.inputs[HoskingCV::MOD_INPUT + Hosking::DISPERSION];
+	input.channels = 6;  // channels 5 and 6 have no track
+	const float volts[6] = {5.f, -5.f, 2.5f, 0.f, 5.f, 5.f};
+	for (int c = 0; c < 6; ++c)
+		input.setVoltage(volts[c], c);
+	h.tick(64);
+	CHECK(h.m.engine.tracks[0].dispersion == 1.0);
+	CHECK(h.m.engine.tracks[1].dispersion == 0.0);
+	CHECK(h.m.engine.tracks[2].dispersion == 0.75);
+	CHECK(h.m.engine.tracks[3].dispersion == 0.5);
+	for (int t = 0; t < 4; ++t)
+		CHECK(h.m.modulated[t][Hosking::DISPERSION]);
+	CHECK(h.cv.polyTrackCount(HoskingCV::MOD_INPUT + Hosking::DISPERSION) == 4);
+
+	// Two channels change tracks 1 and 2 only.
+	input.channels = 2;
+	h.tick(64);
+	CHECK(h.m.engine.tracks[2].dispersion == 0.5);
+	CHECK(!h.m.modulated[2][Hosking::DISPERSION]);
+	CHECK(h.cv.polyTrackCount(HoskingCV::MOD_INPUT + Hosking::DISPERSION) == 2);
+
+	// A mono cable on a different input of the same expander goes to the track of the knob.
+	h.volts(h.cv, Hosking::TRANSPOSE, 5.f);
+	h.tick(64);
+	CHECK(h.m.engine.tracks[2].transpose == 7);
+	CHECK(h.m.engine.tracks[0].transpose == 0);
+
+	// Switch off: channel 1 goes to the track of the knob, the other channels do nothing.
+	h.cv.polyTracks = 0;
+	h.tick(64);
+	CHECK(h.m.engine.tracks[2].dispersion == 1.0);
+	CHECK(h.m.engine.tracks[0].dispersion == 0.5);
+	CHECK(h.m.engine.tracks[1].dispersion == 0.5);
+	CHECK(h.cv.polyTrackCount(HoskingCV::MOD_INPUT + Hosking::DISPERSION) == 0);
+
+	// A patch from before this setting has no saved value: the module reads channel 1 only.
+	// A patch with the value keeps it.
+	HoskingCV old;
+	json_t* saved = json_pack("{s:s, s:{s:b}}", "version", "2.0.99", "data", "darkPanel", 1);
+	old.keepOldCableRule(saved);
+	old.dataFromJson(json_object_get(saved, "data"));
+	json_decref(saved);
+	CHECK(old.polyTracks == 0);
+	HoskingCV fresh;
+	json_t* data = fresh.dataToJson();
+	CHECK(json_integer_value(json_object_get(data, "polyTracks")) == 1);
+	json_t* root = json_pack("{s:s, s:o}", "version", "2.0.99", "data", data);
+	HoskingCV again;
+	again.polyTracks = 0;
+	again.keepOldCableRule(root);
+	again.dataFromJson(json_object_get(root, "data"));
+	json_decref(root);
+	CHECK(again.polyTracks == 1);
+}
+
 static void testExpanderChainAndLink() {
 	ExpanderHarness h;
 	HoskingCV second;
@@ -1487,6 +1547,7 @@ int main() {
 	testMidiExpanderInTheRow();
 	testExpanderAddsToTheKnob();
 	testExpanderTrackSelect();
+	testExpanderPolyphonicCable();
 	testExpanderChainAndLink();
 	testDefaultsAndUnits();
 	testGateAndSilentTracks();
