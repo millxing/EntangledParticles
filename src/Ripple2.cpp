@@ -83,6 +83,20 @@ constexpr float defaultRing = 0.68f;
 constexpr float defaultRise = 0.12f;
 const char* vowelNames[] = {"A", "E", "I", "O", "U"};
 
+// Keep the shortest clicks near zero and give the middle range finer control.
+// The quadratic ends match the adjacent slopes at 10%, 60% and 68%.
+float ringExponent(float ring) {
+	if (ring < 0.1f)
+		return ring * (6.9f - 32.f * ring);
+	if (ring < 0.6f)
+		return 0.32f + 0.5f * ring;
+	if (ring < defaultRing) {
+		float gap = defaultRing - ring;
+		return ring + 3.125f * gap * gap;
+	}
+	return ring;
+}
+
 float riseGain(float age, float rise) {
 	if (rise <= 0.f || age >= rise) return 1.f;
 	float t = age / rise;
@@ -231,13 +245,13 @@ struct Ripple2 : EpSpectrumModule {
 				v.carrier[i] = v.decay[i] = v.age[i] = 0.;
 			}
 		}
-		auto mod = [&](int param, int input, float depth, float range = 10.f, float low = 0.f) {
-			float x = math::clamp(params[param].getValue() + cv(input, channel, range)*depth, low, 1.f);
+		auto mod = [&](int param, int input, float depth, float low = 0.f) {
+			float x = math::clamp(params[param].getValue() + cv(input, channel)*depth, low, 1.f);
 			if (update) effective[param].store(inputs[input].isConnected() ? (x-low)/(1-low) : -1.f, std::memory_order_relaxed);
 			return x;
 		};
-		float balance = mod(BALANCE, BAL_CV, 1, 5);
-		float blend = mod(BLEND, BLEND_CV, 1, 5);
+		float balance = mod(BALANCE, BAL_CV, 1);
+		float blend = mod(BLEND, BLEND_CV, 1);
 		float vowel = math::clamp(params[VOWEL].getValue() + 4 * cv(VOWEL_CV, channel), 0.f, 4.f);
 		int mask = math::clamp(int(std::round(params[MASK].getValue() + 7 * cv(MASK_CV, channel))), 1, 8);
 		int k = std::min(int(vowel), 3);
@@ -247,7 +261,8 @@ struct Ripple2 : EpSpectrumModule {
 			auto& r = parts[i];
 			float ratio = mod(FREQ+i, FREQ_CV+i, params[FREQ_DEPTH+i].getValue());
 			float damp = mod(RING+i, RING_CV+i, params[RING_DEPTH+i].getValue());
-			r.chirp = mod(CHIRP+i, CHIRP_CV+i, params[CHIRP_DEPTH+i].getValue(), 10, -1);
+			// Chirp spans -1 to +1, twice the travel of frequency and ring.
+			r.chirp = mod(CHIRP+i, CHIRP_CV+i, 2.f * params[CHIRP_DEPTH+i].getValue(), -1);
 			r.rise = 0.5f * params[RISE+i].getValue();
 			r.square = params[WAVE+i].getValue() > 0.5f;
 			r.patched = inputs[EXT+i].isConnected();
@@ -260,7 +275,7 @@ struct Ripple2 : EpSpectrumModule {
 			bool trackFreq = params[TRACK_FREQ+i].getValue() > 0.5f;
 			bool trackRing = params[TRACK_RING+i].getValue() > 0.5f;
 			r.hz = fixed * (trackFreq ? tracked / referenceHz : 1.f);
-			float rate = 460.f * v.damp[i].get(0.00025f, damp);
+			float rate = 460.f * v.damp[i].get(0.00025f, ringExponent(damp));
 			r.rate = rate * (trackRing ? std::fabs(tracked) : referenceHz);
 			if (update) {
 				float period = 1.f / math::clamp(noteHz, 0.4f, 12000.f);

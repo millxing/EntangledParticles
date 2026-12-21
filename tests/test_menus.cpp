@@ -313,14 +313,28 @@ int main() {
 		controls += m->bindings.size();
 		modules.push_back(std::move(m));
 	}
-	assert(modules.size() == 22);
+	assert(modules.size() == 21);
+	// The slugs are frozen since 2026-12-20 (before the public beta). A patch stores the slug,
+	// so a change or a removal breaks the patches of each user. A new module adds a slug here.
+	static const char* const FROZEN_SLUGS[] = {
+		"Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "SplineLab", "Impulse",
+		"Spool", "Orbitz", "Bounce", "BounceView", "Quantizz", "QuantizzConvert", "OndeSpectrale",
+		"OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe", "Spin",
+	};
+	assert(plugin.slug == "EntangledParticles");
+	for (const char* slug : FROZEN_SLUGS) {
+		if (!plugin.getModel(slug)) {
+			std::printf("Frozen slug is missing: %s\n", slug);
+			assert(false);
+		}
+	}
 	json_t* manifest = json_load_file("plugin.json", 0, nullptr);
 	assert(manifest);
 	plugin.modulesFromJson(json_object_get(manifest, "modules"));
 	json_decref(manifest);
-	assert(modelSplineLab->hidden && !modelSplineLab2->hidden);
+	assert(!modelSplineLab2->hidden);
 	assert(modelSplineLab2->name == "SplineLab");
-	assert(plugin.getModel("SplineLab") && plugin.getModel("SplineLab2"));
+	assert(plugin.getModel("SplineLab") && !plugin.getModel("SplineLab2"));
 	checkSplineLab2Import();
 	checkHosking();
 	checkSpin();

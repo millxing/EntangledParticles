@@ -141,7 +141,9 @@ The range is from −3 to +3 octaves, and the knob shows octaves. The default is
 
 ### RING
 
-RING sets how fast the burst fades, which is the difference between a click and a ringing tone. Times are for a fall to 37 % of the level. At 0 % this takes about 1/460 of a cycle. At the default of 68 % it takes about 0.6 of a cycle. At 100 % it takes about 8.7 cycles. In FIXED mode, one cycle is one cycle of C4. In TRACK mode, one cycle is one cycle of the pitch. A new burst always restarts the fade.
+RING sets how fast the burst fades, which is the difference between a click and a ringing tone. The first 10 % of the knob covers the shortest clicks. From 10 % to 60 %, you have finer control over the ringing tone. In FIXED mode, the fade takes about 0.18 ms at 10 %, 0.33 ms at 25 % and 0.94 ms at 50 %. Settings from 68 % up sound the same as in earlier versions.
+
+Times are for a fall to 37 % of the level. At 0 % this takes about 1/460 of a cycle. At the default of 68 % it takes about 0.6 of a cycle. At 100 % it takes about 8.7 cycles. In FIXED mode, one cycle is one cycle of C4. In TRACK mode, one cycle is one cycle of the pitch. A new burst always restarts the fade.
 
 ### CHIRP
 
@@ -179,7 +181,7 @@ These controls set when the bursts start, which of them play, and how the parts 
 - **START** at **ALL** starts all bursts together. **STEP** starts A, B, C and D a quarter cycle apart. With STEP, the formants B, C and D stay silent until their first start. Each change of this switch restarts the fundamental and the mask pattern.
 - **MASK** plays one burst every 1 to 8 cycles. The eight marks on the center display show the pattern. A change takes effect at the next burst boundary. **RESET** restarts the fundamental and the pattern. The fundamental keeps running through skipped bursts.
 - **RESET** reacts to a rise through 1 V. The input must fall below 0.1 V before it can trigger again. A restart sets the wave, the fade and the rise of every formant back to the start.
-- **BALANCE** mixes A and B as a pair against C and D. **BLEND** goes from the fundamental to the formants. At full clockwise you hear only the bursts. A 5 V change covers the full travel of either mix knob. **MASK CV** takes 10 V for its full range.
+- **BALANCE** mixes A and B as a pair against C and D. **BLEND** goes from the fundamental to the formants. At full clockwise you hear only the bursts. A 10 V change covers the full travel of either mix knob. **MASK CV** takes 10 V for its full range.
 - **MAIN** is the mix. **FUND** is the sine fundamental. **A OUT** through **D OUT** give the waves before the envelopes. **ENV A** through **ENV D** give the envelopes after masking, from 0 to 8 V.
 
 `BALANCE` at 0 % plays A and B only. At 100 % it plays C and D only. At 50 % each of the four gets half of its level. `BLEND` at 0 % gives the fundamental only. The sum of the four formants passes through a soft limiter before the mix. The fundamental does not.
@@ -278,8 +280,8 @@ Right-click the panel and select **Display color** for the ink of the screens. S
 | PITCH FM | Center strip, left | ±10 V | Per channel | Adds frequency modulation before tracking. Its depth knob is above the jack. |
 | GLOBAL FM | Center strip, middle | ±10 V | Per channel | Adds frequency modulation after tracking. Its depth knob is above the jack. |
 | VOWEL | Center strip, right | ±10 V | Per channel | Adds to the `VOWEL` knob: 2.5 V for each vowel step, so +10 V adds four steps. No depth knob. |
-| BAL CV | Bottom row, center | ±5 V | Per channel | Adds to `BALANCE`. ±5 V covers the full travel. No depth knob. |
-| BLEND CV | Bottom row, center | ±5 V | Per channel | Adds to `BLEND`. ±5 V covers the full travel. No depth knob. |
+| BAL CV | Bottom row, center | ±10 V | Per channel | Adds to `BALANCE`. With the knob fully left, +5 V selects the midpoint and +10 V selects the right end. No depth knob. |
+| BLEND CV | Bottom row, center | ±10 V | Per channel | Adds to `BLEND`. With the knob fully left, +5 V selects the midpoint and +10 V selects the right end. No depth knob. |
 | MASK CV | Bottom row, center | ±10 V | Per channel | Adds to the `MASK` knob: 10 V for the full range, so +10 V adds 7 to `MASK`. The result is rounded and stops at 1 and 8. No depth knob. |
 | RESET | Bottom row, under D | Trigger above 1 V | Per channel | Restarts the fundamental and the mask pattern of that channel. |
 | FREQ (A to D) | Strip under `FREQ` | ±10 V | Per channel | Adds to the `FREQ` knob. Its depth knob is above the jack. |
@@ -342,9 +344,11 @@ Click a switch to go to its next value.
 | GLOBAL FM | 0 to 100 % | 0 % | Same rule. |
 | FREQ (each formant) | 0 to 100 % | 0 % | At 100 %, 10 V moves `FREQ` over its full travel. |
 | RING (each formant) | 0 to 100 % | 0 % | At 100 %, 10 V moves `RING` over its full travel. |
-| CHIRP (each formant) | −100 to +100 % | 0 % | A negative depth reverses the effect of the voltage. |
+| CHIRP (each formant) | −100 to +100 % | 0 % | At 100 %, 10 V moves `CHIRP` over its full travel. Negative depth reverses the direction. |
 
-For `FREQ`, `RING` and `CHIRP`, the value in use is the knob value plus (voltage / 10 V) times depth. The sum stops at the ends of the knob. For example, with the `FREQ` depth at 100 %, +1 V moves `FREQ` by 0.6 octave. With the depth at 50 %, +1 V moves it by 0.3 octave.
+For `FREQ`, `RING` and `CHIRP`, the voltage is limited to ±10 V. The fraction of full knob travel added to the current position is (voltage / 10 V) times depth, where 100 % depth is 1. The result stops at the ends of the knob. For example, with the `FREQ` depth at 100 %, +1 V moves `FREQ` by 0.6 octave. With the depth at 50 %, +1 V moves it by 0.3 octave.
+
+At 100 % depth, set `CHIRP` fully left for a 0 to 10 V sweep, or set it to noon for a −5 to +5 V sweep. Both sweeps go from −100 % through zero to +100 %. To keep the same sound in a patch made before this change, halve the previous `CHIRP` CV depth.
 
 The `VOWEL`, `BAL CV`, `BLEND CV` and `MASK CV` jacks have no depth knob. They add at full scale.
 
@@ -483,7 +487,11 @@ For anyone who wants the math: let **f** be the fundamental after both FM inputs
                                  (octave step: Lo = −8, 64 ft = −3, 32 ft = −2, 16 ft = −1, 8 ft = 0 ... 1 ft = +3)
     formant frequency          = vowel table value × 2^(6 × F − 3)
                                  (× pitch / 261.63 Hz in TRACK mode)
-    fade rate per cycle        = 460 × 0.00025^R
+    ring exponent E            = R × (6.9 − 32 × R)          for R < 0.10
+                                 0.32 + 0.5 × R              for 0.10 ≤ R < 0.60
+                                 R + 3.125 × (0.68 − R)²     for 0.60 ≤ R < 0.68
+                                 R                           for R ≥ 0.68
+    fade rate per cycle        = 460 × 0.00025^E
     envelope                   = exp(−fade rate per cycle × time / cycle length)
                                  (cycle length: one cycle of C4 in FIXED mode, one cycle of the pitch in TRACK mode)
     burst wave frequency       = formant frequency × (1 + C × (1 − u))

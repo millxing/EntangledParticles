@@ -54,10 +54,10 @@ Entangled Particles is a free, open-source collection of 21 modules. It is not a
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.0.99-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.0.99-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.0.99-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.0.99-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.1.0-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.1.0-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.1.0-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.1.0-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, choose `Help` → `Open user folder`, then open the folder named in the table.
 3. Drop the downloaded file into that folder.
@@ -787,7 +787,7 @@ Read the [Songz manual](docs/SONGZ.md) for the score language, the score tool, p
 
 ## SplineLab
 
-<p align="center"><img src="docs/screenshots/SplineLab2.png" alt="SplineLab oscillator" height="420"></p>
+<p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab oscillator" height="420"></p>
 
 <p align="center"><b>The oscillator you draw, then set in motion</b><br><sub>16 HP · Oscillator · Up to 16 voices</sub></p>
 
@@ -795,203 +795,7 @@ Most oscillators give you a few fixed waves and a shape knob. SplineLab gives yo
 
 That gives you four independent ways to bend one drawing, each under a knob or a CV. The oscillator has hard sync, linear FM and a VCA input, always runs at 4× oversampling, and plays up to 16 voices: `V/OCT`, `SYNC`, `FM`, `VCA` and the four modulation inputs all take polyphonic cables. If you'd like a starting point, right-click and choose **Load waveform** to try Bend, Pinch, Hollow, Teeth, Fold or Vowel.
 
-Read the [SplineLab guide](docs/SPLINELAB2.md) for editing, sync and FM. Rack loads patches saved with the SplineLab 2 prototype directly. For RackMCP, use model ID `SplineLab2` and audio output 0.
-
-<p align="right"><a href="#contents">↑ Contents</a></p>
-
----
-
-## SplineLab Legacy
-
-This is the first SplineLab. Rack keeps its original model ID `SplineLab` so that your existing patches load as before, but this version is hidden from the module browser. For new patches, use the [SplineLab](#splinelab) oscillator.
-
-<p align="center"><img src="docs/screenshots/SplineLab.png" alt="SplineLab panel" height="420"></p>
-
-<p align="center"><b>Curve instrument: LFO, oscillator, envelope, and sequencer</b><br><sub>16 HP · Up to 16 voices</sub></p>
-
-SplineLab Legacy is a curve instrument (16 HP). You draw one cycle of a curve with 2 to 16 nodes, and the module plays that curve as a loop. What the curve becomes is up to you: play it slowly and it's an LFO, play it at audio rate and it's an oscillator, play it once per gate and it's an envelope, or read its nodes one at a time and it's a step sequencer.
-
-It plays up to 16 voices. All voices share the curve you drew, but each one has its own playhead, so a polyphonic pitch cable gives you a chord and a polyphonic gate cable gives each note its own envelope.
-
-The display shows time from left to right (one cycle) and voltage from bottom to top (-5 V to +5 V). The curve is a closed loop: after the last node it runs back to the first node.
-
-### Basic use
-
-1. Connect `OUT` to a destination. With the default settings you get a slow wave (1 Hz) that is almost a sine wave.
-2. Drag the nodes in the display to change the shape.
-3. Turn `TENS`, `CONT`, and `BIAS` to change how the curve bends between the nodes.
-
-### Mouse (in the display)
-
-- **Drag a node** to move it. A node cannot go past its neighbors.
-- **Double-click an empty area** to add a node there.
-- **Double-click a node** to delete it. The minimum is 2 nodes.
-- **Click `+` or `-`** at the bottom right of the display to change the number of nodes. `+` adds a node in the middle of the widest space between two nodes. The new node lands on the curve, so the shape stays almost the same. `-` removes the node that has the least space around it. That means `-` right after `+` puts the curve back.
-- **Right-click a node** to set its gate (see `GATE` below) or to delete it.
-- **Hold the mouse on a node** to read its number, time, voltage, and gate setting at the bottom of the display.
-- **Hold Cmd while you drag** to snap the node to the grid. If "Snap nodes to grid" is on in the menu, Cmd does the opposite and stops the snap.
-- Rack undo (Cmd+Z) works for each change of the curve, so you can experiment freely.
-
-Right-click the panel and choose **Display color** to change the color of the curve and its nodes together. Right-click an individual node to set its gate mode.
-
-<p align="center"><img src="docs/screenshots/SplineLabNodes.png" alt="Cyan SplineLab curve with a filled circle, a square at the peak, and a hollow circle at the trough" width="440"><br><em>A filled circle sends a trigger. A filled square holds the gate high until the next node. A hollow circle sends no gate.</em></p>
-
-### Knobs
-
-| Knob | Range | Function |
-|---|---|---|
-| `FREQ` | 0.016 Hz to 64 Hz (LFO), 4 Hz to 16.7 kHz (VCO) | The speed of the cycle. At the center you get 1 Hz (LFO) or C4 (VCO). In `LFO` range with a clock connected, it sets the ratio to the clock. |
-| `TENS` | -1 to 1 | Tension. At +1 the curve sits flat at each node and runs steep between the nodes. At -1 the bends are large and can swing above a node. |
-| `CONT` | -1 to 1 | Continuity. At 0 the curve passes smoothly through each node. At -1 there is a sharp corner at each node (straight lines). At +1 the corner points the opposite way. |
-| `BIAS` | -1 to 1 | Bias. Leans each bend toward the time before the node (negative) or after the node (positive). |
-| `LEVEL` | 0 % to 200 % | The output level of `OUT`. Above 100 %, the curve goes past ±5 V. The clip mode (right-click menu) then changes the shape, so `OUT` always stays in -5 V to +5 V. |
-
-`TENS`, `CONT`, and `BIAS` only have an effect when `CURVE` is `SPLINE`.
-
-Each knob has an input below it:
-
-- `V/OCT` adds to `FREQ`, 1 V for each octave.
-- The `CV` inputs of `TENS`, `CONT`, and `BIAS` add to the knob. 5 V covers the full range of the knob. The sum can reach -2 or +2, which gives more extreme shapes than the knob alone. The display shows the curve in use, so you can watch the modulation bend it.
-- The `CV` input of `LEVEL` also adds to the knob. 5 V is 100 %, and a negative voltage lowers the level. The sum stays in 0 % to 200 %. To use an envelope as a VCA, set `LEVEL` to 0 %: an envelope of 5 V then gives 100 %. The display shows the level in use.
-- The right-click menu item **LEVEL CV input → VCA** turns this input into a VCA control: the voltage multiplies the level of the knob. 0 V is silent and 10 V is the level of the knob. Use this for an envelope or a velocity of 0 V to 10 V.
-- While a cable is connected to one of these inputs, modulation marks appear around its knob: a blue arc runs from the knob setting to the value in use (voice 1). If the value in use goes past the end of the knob, the mark stops at the end. With a clock in `LFO` range, `FREQ` shows no marks, because `V/OCT` has no effect there.
-
-### Switches
-
-Click a switch to go to the next setting.
-
-- `RANGE`: `LFO` or `VCO`. In `VCO`, the module makes four points for each sample and filters them to reduce aliasing. This adds a delay of 4 samples to `OUT`. In `VCO`, the module ignores the `CLK` input, and the display does not show the playhead.
-- `PLAY`: `LOOP` or `ONCE`. In `ONCE`, the curve plays one time for each pulse at `SYNC`, then stops. This is the setting for envelopes.
-- `CURVE`: `SPLINE` (smooth curve), `LINEAR` (straight lines), or `STEP` (each node holds its voltage until the next node).
-
-### Inputs and outputs
-
-| Jack | Function |
-|---|---|
-| `SYNC` | A pulse starts the cycle from the beginning. |
-| `CLK` | Clock input, for the `LFO` range only. With a cable here and `RANGE` at `LFO`, `FREQ` sets the speed as a ratio of the clock: /32, /16, /8, /4, /3, /2, x1, x2, x3, x4, x8, x16, x32. At x1, one clock pulse is one cycle. At /4, four clock pulses are one cycle. `V/OCT` has no effect, and the display shows `CLK` and the ratio. With `RANGE` at `VCO`, the clock has no effect: `FREQ` and `V/OCT` set the pitch. The cycle stays in step with the clock pulses. If the clock stops, the playhead stops. |
-| `GATE` | +10 V gate or trigger, taken from the gate setting of each node. **Trigger**: a 1 ms pulse when the playhead reaches the node. **Gate**: high from this node until the next node. **Off**: nothing. A node that you add with a double-click starts as Trigger. A node that you add with `+` or **Number of nodes** gets the gate setting of the node before it. |
-| `STEP` | The voltage of the last node that the playhead passed. Use it as a pitch sequence (see below). |
-| `EOC` | A 1 ms pulse (+10 V) at the end of each cycle. |
-| `OUT` | The curve, -5 V to +5 V. |
-
-### Polyphony
-
-SplineLab can play up to 16 voices. All voices play the same curve, and each voice has its own playhead.
-
-- The number of voices is the largest number of channels on these inputs: `V/OCT`, `SYNC`, and the four `CV` inputs. With mono cables only, there is one voice.
-- `OUT`, `GATE`, `STEP`, and `EOC` have one channel for each voice.
-- A polyphonic cable gives channel N to voice N. A mono cable goes to all voices. For example, a mono `SYNC` pulse starts all voices together, and a polyphonic `SYNC` cable starts each voice with its own pulse.
-- For a chord, set `RANGE` to `VCO` and connect a polyphonic pitch cable to `V/OCT`.
-- For polyphonic envelopes, set `PLAY` to `ONCE` and connect a polyphonic gate cable to `SYNC`.
-- `CLK` is mono. With a clock in `LFO` range, all voices run at the speed of the clock.
-- The display shows the playhead of voice 1. With more than one voice, the bottom line shows the number of voices (for example `POLY 4`).
-- Each voice uses processor time. In `VCO` range, a voice uses more than in `LFO` range.
-
-### Step sequencer
-
-Each node is one step. The time between two nodes is the length of the step, so your steps don't all have to be the same length.
-
-1. Right-click the panel and select **Load shape → 8-step sequence**.
-2. Connect a clock to `CLK` and set `FREQ` to `/8`: each step is then one clock pulse.
-3. Connect `STEP` to the V/oct input of a voice and `GATE` to its gate input.
-4. Drag the nodes up and down to change the notes.
-
-The right-click menu has the settings of the `STEP` output:
-
-- **STEP output range**: the voltage of a node at the top of the display: 1 V, 2 V, or 5 V. The bottom is the same voltage, negative. The default (1 V) gives two octaves from bottom to top.
-- **STEP quantizer scale**: Off, Chromatic, Major, Minor, Dorian, Mixolydian, Major pentatonic, Minor pentatonic, Blues, Whole tone. With a scale selected, the display shows the note name of a node when you hold the mouse on it.
-- **STEP quantizer root note**: C to B.
-
-`LEVEL` has no effect on `STEP`.
-
-### Right-click menu
-
-- **Load shape**: Sine, Triangle, Saw, Square, Envelope, 8-step sequence, or Random. A shape replaces the nodes. The six fixed shapes also set the `CURVE` switch. **Random** makes 4 to 10 nodes with Trigger gates and leaves `CURVE` alone.
-- **Number of nodes**: 2 to 16. This does the same as the `+` and `-` buttons, in one step.
-- **Space nodes evenly in time**: puts the nodes at equal distances. The voltages and the gates stay the same. Use this for a step sequence.
-- **Clipping (above 5 V)**: what happens when the curve goes outside -5 V to +5 V. **Hard** makes it flat. **Soft** makes it round. **Fold** sends it back in the opposite direction. **Wrap** brings it in at the opposite limit.
-- **LEVEL CV input**: **Adds to the knob** (default): 5 V is 100 %, and a negative voltage lowers the level. **VCA**: the voltage multiplies the level of the knob. 0 V is silent and 10 V is the level of the knob.
-- **STEP output range**, **STEP quantizer scale**, **STEP quantizer root note**: see above.
-- **Snap nodes to grid** and **Grid divisions**: with the snap on, a node that you drag goes to the nearest grid line in time (4 to 32 divisions of the cycle) and to the nearest 0.5 V. If the quantizer has a scale, the node goes to the nearest note of the scale.
-
-Rack's Randomize makes random nodes. It does not change `RANGE`, `PLAY`, or `LEVEL`.
-
-### Notes
-
-- The spline is a Kochanek-Bartels spline. Tension, continuity, and bias are the three parameters of that spline.
-- Inspired by the Splines Eurorack module by Thorn Audio (independent panel, editor, and implementation).
-
-### Patch ideas
-
-#### Envelope for a VCA
-
-1. Right-click the panel. Select **Load shape → Envelope**.
-2. Set `PLAY` to `ONCE`.
-3. Connect a gate or a trigger to `SYNC`.
-4. Connect `OUT` to the CV input of a VCA.
-5. Use `FREQ` to set the length. At the center, the cycle takes 1 s.
-6. Drag the nodes to change the attack, the decay, and the sustain level.
-
-The peak of this envelope is 5 V. For a polyphonic synth, connect a polyphonic gate to `SYNC`, and each voice gets its own envelope. To give each voice its own level too, set `LEVEL` to 0 % and connect the velocity cable to the `CV` input of `LEVEL`. A velocity of 5 V gives the full level. A higher velocity goes above 5 V, and the clip mode limits it. For a velocity of 0 V to 10 V, select **LEVEL CV input → VCA** in the right-click menu and set `LEVEL` to 100 %.
-
-#### Wave folder oscillator
-
-1. Set `RANGE` to `VCO`.
-2. Select **Load shape → Sine**.
-3. Select **Clipping (above 5 V) → Fold**.
-4. Connect a pitch cable to `V/OCT`. Connect `OUT` to your mixer.
-5. Turn `LEVEL` above 100 %. The curve goes above 5 V and folds back. More level gives more folds.
-
-For a fold depth that moves, set `LEVEL` to 0 % and connect an envelope (0 V to 10 V) to the `CV` input of `LEVEL`. The level then travels from 0 % to 200 %, so the envelope works as a VCA at the same time.
-
-#### Oscillator with a changing wave
-
-1. Set `RANGE` to `VCO`. Select **Load shape → Sine**.
-2. Connect a pitch cable to `V/OCT`.
-3. Connect a slow LFO to the `CV` input of `CONT`.
-
-The wave moves between a smooth wave and a wave made of straight lines. At -1 on `CONT`, the curve is straight lines between the nodes. Drag a node up or down to change the sound further. Try the same thing with `TENS` and `BIAS`.
-
-#### Filter sweep that follows the clock
-
-1. Select **Load shape → Sine**. Keep `RANGE` at `LFO`.
-2. Connect a clock to `CLK`.
-3. Set `FREQ` to `/16`. The display shows `CLK /16`. If the clock pulses are 16th notes, one cycle is one bar.
-4. Connect `OUT` to the cutoff CV of a filter. Use `LEVEL` to set the depth.
-5. Connect a reset pulse to `SYNC`. The sweep then starts again at each reset.
-
-#### Random melody in a scale
-
-1. Set `CURVE` to `STEP`.
-2. Select **Load shape → Random**. Select **Number of nodes → 8**.
-3. Select **Space nodes evenly in time**.
-4. Set **STEP quantizer scale** to **Minor pentatonic**. Set **STEP quantizer root note** to your key.
-5. Connect a clock to `CLK`. Set `FREQ` to `/8`. Each step is one clock pulse.
-6. Connect `STEP` to the V/oct input of a voice. Connect `GATE` to its envelope.
-
-Don't like the tune? Select **Load shape → Random** again for a new melody. Every node gives a trigger.
-
-#### Vibrato that starts again on each note
-
-1. Keep `RANGE` at `LFO` and `PLAY` at `LOOP`. Select **Load shape → Sine**.
-2. Set `FREQ` to about 5 Hz. The display shows the value.
-3. Connect the gate of your keyboard to `SYNC`. The wave starts from the first node on each key press.
-4. Connect `OUT` to an attenuator. Connect the attenuator to the V/oct input of the oscillator.
-5. Set the attenuator to a very low level. Full level gives a large pitch change.
-
-### Problems and solutions
-
-| Problem | Cause and solution |
-|---|---|
-| `OUT` stays at one voltage. | `PLAY` is `ONCE` and no pulse arrives at `SYNC`. Connect a pulse, or set `PLAY` to `LOOP`. Also make sure that `LEVEL` is not at 0 %. A negative voltage at the `CV` input of `LEVEL` can also bring the level down to 0 %. |
-| `FREQ` shows a ratio, and `V/OCT` has no effect. | A cable is connected to `CLK` and `RANGE` is `LFO`, so the clock sets the speed. Remove the cable, or set `RANGE` to `VCO`. |
-| The cycle does not follow the clock. | The module needs two clock pulses to measure the speed. If the clock stops, the playhead stops. In `VCO` range, the module ignores `CLK`. |
-| `TENS`, `CONT`, and `BIAS` have no effect. | They work only when `CURVE` is `SPLINE`. Set `CURVE` to `SPLINE`. |
-| The peaks of the curve are flat, or the shape is not what I drew. | `LEVEL` is above 100 %, so the curve goes outside -5 V to +5 V and the clip mode changes the shape. Select a different mode in **Clipping (above 5 V)**, or turn `LEVEL` down. |
-| `GATE` gives no pulse, or the pulse is too short. | A hollow node gives no gate. Right-click the node and select **Trigger** or **Gate**. A trigger is 1 ms long. Select **Gate** for a module that needs a longer signal. |
-| The notes from `STEP` are out of tune. | **STEP quantizer scale** is **Off**. Select a scale and a root note. Also check **STEP output range**: a node at the top gives 1 V, 2 V, or 5 V. |
-| I cannot add a node, or move a node past another node. | The maximum is 16 nodes, and a node cannot go past its neighbors. Delete the node and add a new one where you want it. |
+Read the [SplineLab guide](docs/SPLINELAB2.md) for editing, sync and FM. For RackMCP, use model ID `SplineLab` and audio output 0.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -2579,12 +2383,22 @@ Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David
 
 ## Versions
 
-The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the last part: release 0.99 is plugin version 2.0.99.
+The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
+
+### 1.0 (plugin version 2.1.0)
+
+- **Onde Formantique:** `RING` now gives finer control of short bursts. The first 10 % of the knob covers the shortest clicks, and 10 % to 60 % covers the ringing tones in smaller steps. Settings from 68 % up sound as before. A lower setting now rings longer than it did, so check `RING` in your older patches.
+- **Onde Formantique:** at 100 % depth, 10 V at a `CHIRP` CV input now moves `CHIRP` over its full travel. To keep the sound of an older patch, halve its `CHIRP` CV depth.
+- **Onde Formantique:** `BAL CV` and `BLEND CV` now take 10 V for the full travel of the knob (before, 5 V).
+- **Hosking CV:** a polyphonic cable now reaches all four tracks. Channel 1 goes to track 1, channel 2 to track 2, and so on. A mono cable changes the selected track, as before. A patch saved before this release keeps the earlier rule (channel 1 only) until you change **Polyphonic cables** in the menu.
+- **Spin:** you can copy the settings of a knob to its whole column.
+- **SplineLab Legacy** is no longer in the plugin. [SplineLab](#splinelab), the oscillator, is now the only SplineLab.
+- **Patches from release 0.99 or earlier:** Rack shows SplineLab as missing, because the oscillator has a new internal name. Add the module again. Do not open an old patch that has SplineLab Legacy: Rack loads the oscillator with the settings of the old module.
 
 ### 0.99 (plugin version 2.0.99)
 
 - **[SplineLab](#splinelab)** is a new oscillator. You draw one cycle of the waveform with 2 to 16 nodes, and four controls, each with a CV input, move the nodes. It has hard sync, FM, a VCA input, and up to 16 voices. See the [SplineLab guide](docs/SPLINELAB2.md).
-- The first SplineLab now has the name **[SplineLab Legacy](#splinelab-legacy)**. Patches that use it load as before. It is hidden in the module browser.
+- The first SplineLab now has the name **SplineLab Legacy**. Patches that use it load as before. It is hidden in the module browser.
 
 ### 0.98 (plugin version 2.0.98)
 

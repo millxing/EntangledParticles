@@ -1,6 +1,6 @@
 # SplineLab
 
-SplineLab is a 16 HP oscillator that you draw. Sketch one cycle of a wave, tell each node where it should travel, and then move the wave with four knobs or four CVs. It runs continuously. Rack loads earlier SplineLab 2 patches with this oscillator. The original curve instrument loads as SplineLab Legacy in older patches.
+SplineLab is a 16 HP oscillator that you draw. Sketch one cycle of a wave, tell each node where it should travel, and then move the wave with four knobs or four CVs. It runs continuously.
 
 ![SplineLab panel](screenshots/SplineLab2.png)
 

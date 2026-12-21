@@ -273,6 +273,89 @@ static void patchStorage() {
 	assert(restored.params[R::MASK].getValue() == 3);
 }
 
+static void formantCvTravel() {
+	auto args = clockAt(48000);
+	auto check = [&](int param, int input, int depth = -1) {
+		for (float volts : {0.f, 2.5f, 5.f, 7.5f, 10.f, -5.f}) {
+			R cv, manual;
+			connect(cv);
+			connect(manual);
+			auto* q = cv.paramQuantities[param];
+			float start = volts < 0 ? q->getMaxValue() : q->getMinValue();
+			float target = start + (q->getMaxValue() - q->getMinValue()) * (volts / 10.f);
+			if (param == R::MASK) target = std::round(target);
+			cv.params[param].setValue(start);
+			manual.params[param].setValue(target);
+			if (depth >= 0) cv.params[depth].setValue(1.f);
+			patchInput(cv, input, volts);
+			for (int n = 0; n < 512; ++n) {
+				cv.process(args);
+				manual.process(args);
+				assert(std::fabs(cv.outputs[R::MAIN].getVoltage() - manual.outputs[R::MAIN].getVoltage()) < 1e-5f);
+			}
+			float position = (target - q->getMinValue()) / (q->getMaxValue() - q->getMinValue());
+			assert(std::fabs(cv.effective[param].load() - position) < 1e-6f);
+		}
+	};
+	check(R::BLEND, R::BLEND_CV);
+	check(R::BALANCE, R::BAL_CV);
+	check(R::VOWEL, R::VOWEL_CV);
+	check(R::MASK, R::MASK_CV);
+	for (int i = 0; i < 4; ++i) {
+		check(R::FREQ+i, R::FREQ_CV+i, R::FREQ_DEPTH+i);
+		check(R::RING+i, R::RING_CV+i, R::RING_DEPTH+i);
+		check(R::CHIRP+i, R::CHIRP_CV+i, R::CHIRP_DEPTH+i);
+	}
+}
+
+static void ringResponse() {
+	R m;
+	connect(m);
+	auto args = clockAt(48000);
+	float previous = 0.f;
+	for (int step = 0; step <= 1000; ++step) {
+		float knob = step / 1000.f;
+		for (int i = 0; i < 4; ++i) {
+			m.params[R::TRACK_RING+i].setValue(1.f);
+			m.params[R::RING+i].setValue(i % 2 ? 0.f : knob);
+			m.params[R::RING_DEPTH+i].setValue(1.f);
+			if (i % 2) patchInput(m, R::RING_CV+i, knob * 10.f);
+		}
+		m.displayClock = 0;
+		m.process(args);
+		float rate = m.burst[0][1].load();
+		if (step) assert(rate < previous);
+		previous = rate;
+		for (int i = 1; i < 4; ++i)
+			assert(std::fabs(m.burst[i][1].load() / rate - 1.f) < 1e-5f);
+		assert(std::fabs(m.effective[R::RING+1].load() - knob) < 1e-6f);
+		if (step == 0 || step >= 680 || step == 100 || step == 250) {
+			float exponent = step == 100 ? 0.37f : step == 250 ? 0.445f : knob;
+			assert(std::fabs(rate / (460.f * std::pow(0.00025f, exponent)) - 1.f) < 1e-5f);
+		}
+	}
+}
+
+static void chirpCv() {
+	struct Case { float knob, depth, volts, expected; };
+	for (Case c : {Case{-1, 1, 10, 1}, {-1, 1, 5, 0}, {-1, 1, 0, -1},
+	               {0, 1, -5, -1}, {0, 1, 5, 1}, {0, -1, 2.5f, -0.5f},
+	               {0, 0.5f, 5, 0.5f}, {0, 0.25f, 20, 0.5f}, {0, 1, 10, 1}}) {
+		R m;
+		connect(m);
+		for (int i = 0; i < 4; ++i) {
+			m.params[R::CHIRP+i].setValue(c.knob);
+			m.params[R::CHIRP_DEPTH+i].setValue(c.depth);
+			patchInput(m, R::CHIRP_CV+i, c.volts);
+		}
+		m.process(clockAt(48000));
+		for (int i = 0; i < 4; ++i) {
+			assert(m.burst[i][2].load() == c.expected);
+			assert(m.effective[R::CHIRP+i].load() == (c.expected + 1.f) / 2.f);
+		}
+	}
+}
+
 int main() {
 	Context context;
 	context.engine = new engine::Engine;
@@ -281,6 +364,9 @@ int main() {
 	detunePerNote();
 	bandsAndModels();
 	vowels();
+	chirpCv();
+	formantCvTravel();
+	ringResponse();
 	masks();
 	spectrum();
 	for (float rate : {44100.f, 48000.f, 96000.f}) {

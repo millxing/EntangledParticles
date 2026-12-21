@@ -43,8 +43,6 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_orbitz_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_rack.cpp -L $(RACK_DIR) -lRack -o build/test_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_rack
-	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_splinelab_rack.cpp -L $(RACK_DIR) -lRack -o build/test_splinelab_rack
-	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_splinelab_rack
 	$(CXX) -std=c++11 -O3 -funsafe-math-optimizations -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_splinelab2_rack.cpp -L $(RACK_DIR) -lRack -o build/test_splinelab2_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_splinelab2_rack
 	$(CXX) -std=c++11 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_impulse_rack.cpp -L $(RACK_DIR) -lRack -o build/test_impulse_rack

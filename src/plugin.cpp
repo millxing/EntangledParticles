@@ -3,7 +3,6 @@ Plugin* pluginInstance;
 
 #ifdef EP_SCREENSHOTS
 #include "EpDisplayColor.hpp"
-#include "SplineCore.hpp"
 #include <cstdlib>
 // Build for the pictures of the manual (see tools/screenshots.sh). Do not install this build.
 //
@@ -65,18 +64,10 @@ struct ShotModel : plugin::Model {
 		m->id = 1;
 		if (slug == "SquishLight")
 			static_cast<EpDisplayModule*>(m)->darkPanel = false;
-		// The second gallery shows the display colour option and SplineLab's three gate symbols.
+		// The second gallery shows the display colour option.
 		if (std::getenv("EP_SCREENSHOT_CYAN")) {
 			if (auto* display = dynamic_cast<EpDisplayModule*>(m))
 				display->color = 2;  // Cyan in the Display color menu.
-			if (inner == modelSplineLab) {
-				json_t* data = m->dataToJson();
-				json_t* nodes = json_object_get(data, "nodes");
-				json_object_set_new(json_array_get(nodes, 1), "gate", json_integer(splinelab::GATE_HOLD));
-				json_object_set_new(json_array_get(nodes, 3), "gate", json_integer(splinelab::GATE_OFF));
-				m->dataFromJson(data);
-				json_decref(data);
-			}
 		}
 		engine::Module* sides[2] = {nullptr, nullptr};
 		if (left) {
@@ -178,8 +169,7 @@ void init(Plugin* p) {
 	addShot(p, "HoskingMidi", modelHoskingMidi, modelHosking);
 	addShot(p, "HoskingSnap", modelHoskingSnap, modelHosking);
 	addShot(p, "Songz", modelScore);
-	addShot(p, "SplineLab", modelSplineLab);
-	addShot(p, "SplineLab2", modelSplineLab2);
+	addShot(p, "SplineLab", modelSplineLab2);
 	addShot(p, "Impulse", modelImpulse);
 	addShot(p, "Spool", modelSpool);
 	addShot(p, "Orbitz", modelOrbitz);
@@ -209,7 +199,6 @@ void init(Plugin* p) {
 	p->addModel(modelHoskingMidi);
 	p->addModel(modelHoskingSnap);
 	p->addModel(modelScore);
-	p->addModel(modelSplineLab);
 	p->addModel(modelSplineLab2);
 	p->addModel(modelImpulse);
 	p->addModel(modelSpool);

@@ -547,4 +547,4 @@ struct Panel : EpModuleWidget {
 	}
 };
 }
-Model* modelSplineLab2 = createModel<spline2::Osc,spline2::Panel>("SplineLab2");
+Model* modelSplineLab2 = createModel<spline2::Osc,spline2::Panel>("SplineLab");

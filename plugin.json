@@ -1,7 +1,7 @@
 {
   "slug": "EntangledParticles",
   "name": "Entangled Particles",
-  "version": "2.0.99",
+  "version": "2.1.0",
   "license": "MIT",
   "brand": "Entangled Particles",
   "author": "Spunoza",
@@ -67,21 +67,6 @@
     },
     {
       "slug": "SplineLab",
-      "name": "SplineLab Legacy",
-      "hidden": true,
-      "description": "The first SplineLab, kept for old patches. A curve instrument: draw a curve with 2 to 16 nodes and play it as an LFO, an oscillator, an envelope, or a step sequencer. Up to 16 voices.",
-      "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab-legacy",
-      "tags": [
-        "LFO",
-        "Oscillator",
-        "Envelope generator",
-        "Sequencer",
-        "Function generator",
-        "Polyphonic"
-      ]
-    },
-    {
-      "slug": "SplineLab2",
       "name": "SplineLab",
       "manualUrl": "https://github.com/millxing/EntangledParticles#splinelab",
       "description": "An oscillator you draw. Sketch one cycle of a waveform, give each node a destination, and move the nodes with four assignable X/Y modulation controls or CV inputs. Hard sync, linear FM and a VCA input. Up to 16 voices.",

@@ -34,10 +34,6 @@ python3 - "$WORK/user/plugins-mac-arm64/EntangledParticles/plugin.json" <<'PY'
 import json, sys
 path = sys.argv[1]
 manifest = json.load(open(path))
-# Render the legacy panel for the older patch instructions, too.
-for module in manifest["modules"]:
-    if module["slug"] == "SplineLab":
-        module.pop("hidden", None)
 for slug in ("QuantizzWithConvert", "SquishLight"):
     manifest["modules"].append({"slug": slug, "name": slug, "description": "", "tags": []})
 json.dump(manifest, open(path, "w"), indent=2)
