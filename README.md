@@ -2241,7 +2241,7 @@ Without a Twister, Spin is still a panel with 16 knobs that give voltages, and a
 
 ### What is necessary
 
-- A MIDI Fighter Twister with recent firmware. Spin was tested with the firmware of 20 November 2026. Use the Midi Fighter Utility of DJ TechTools to update the firmware.
+- A MIDI Fighter Twister with firmware dated 17 September 2026 (`20260917`) or later. That is the first firmware with the version of native mode that Spin uses; older firmware will not work. Spin was tested with the firmware of 20 November 2026. To see which firmware your Twister has, right-click Spin: the first line of the menu shows the firmware date. Use the Midi Fighter Utility of DJ TechTools to update the firmware.
 - No setup in the Midi Fighter Utility is necessary. Spin does not change the settings that are stored in the Twister.
 
 Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister, the Twister is in native mode, and other programs get different messages from it. When you remove the last Spin from the patch, or switch **Use the Twister** off in the menu, Spin puts the Twister back in its normal mode.
@@ -2348,7 +2348,7 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, up to 
 |---|---|
 | The `BANK` display shows `NO TWISTER`. | Rack does not find a MIDI device with the name `Midi Fighter Twister`. Connect the Twister. |
 | The `BANK` display shows `TWISTER OFF`. | **Use the Twister** is off in the right-click menu. Set it to on. |
-| The dot in the `BANK` display is orange. | The firmware is too old. Update it with the Midi Fighter Utility. |
+| The dot in the `BANK` display is orange. | The firmware is older than 17 September 2026 (`20260917`), the minimum for Spin. Update it with the Midi Fighter Utility. |
 | The knobs of the Twister do nothing, and its LEDs show the factory colors. | The Twister is in its normal mode. Select **Send all settings to the Twister again**, or disconnect and connect the USB cable. |
 | A knob on the Twister changes a different module than you think. | The Twister controls a different bank. Look at the `BANK` displays: the bright one is the bank in use. |
 | A knob needs too many turns, or it is too sensitive. | Change **Knob resolution**. Try **Fast turn gives larger steps** on and off. |
