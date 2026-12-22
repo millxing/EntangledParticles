@@ -41,6 +41,8 @@ struct SpinHub {
 	std::atomic<bool> enabled;           // false: the Twister is in its normal mode, for other programs
 	std::atomic<bool> resend;            // true: send all settings to the Twister again
 	std::atomic<int> firmwareDate;       // year * 10000 + month * 100 + day, or 0 if not known
+	std::atomic<bool> highlight;         // true: the panels of the banks that the Twister does not control are dim
+	std::atomic<int> modules;            // Spin modules that exist, with or without a bank
 	midi::InputQueue* input = nullptr;   // made by the panel thread
 	midi::Output* output = nullptr;
 	spin::Cache cache;
@@ -67,6 +69,8 @@ struct SpinHub {
 		enabled.store(true);
 		resend.store(true);
 		firmwareDate.store(0);
+		highlight.store(false);
+		modules.store(0);
 	}
 
 	// --- Functions that need the mutex. The caller locks it. ---
@@ -232,6 +236,15 @@ struct SpinHub {
 	void select(int bank) {
 		std::lock_guard<std::mutex> lock(mutex);
 		changeBank(bank);
+	}
+
+	// Engine: the same as select(), but it does not wait. Returns false if the mutex is in use.
+	bool trySelect(int bank) {
+		std::unique_lock<std::mutex> lock(mutex, std::try_to_lock);
+		if (!lock.owns_lock())
+			return false;
+		changeBank(bank);
+		return true;
 	}
 
 	// A message from the Twister, for tests.
@@ -444,13 +457,22 @@ struct Spin : EpDisplayModule {
 	bool toggled[spin::KNOBS];
 	bool wasPushed[spin::KNOBS];
 	std::atomic<bool> gate[spin::KNOBS];  // the gate output is high. The panel reads it for the colour.
-	float smooth[spin::KNOBS];
+	// The smoothed voltages are `double`. With `float`, the last small steps to a new value are lost in the
+	// rounding, and the output stops before it gets there (a knob at fully right gave 9.99989 V, not 10 V).
+	double smooth[spin::KNOBS];
 	bool snap = true;  // the outputs go to their values without smoothing (after a load or a reset)
-	float smoothStep = 1.f;
+	double smoothStep = 1.;
 	float smoothStepRate = 0.f;
 	int smoothStepSetting = -1;
 	int controlCounter = 0;
 	float ledTimer = 0.f;
+
+	// The parameter "Twister controls this bank": 1 on the module of the bank in use, 0 on the others.
+	// A controller writes 1 to select this bank: a MIDI note or controller that a mapping module (VCV
+	// MIDI-Map, MIDI-CAT) mapped to the bank display, or RackMCP. A write of 0 does nothing.
+	int selectParam = 0;        // number of the parameter
+	bool selectShown = false;   // the value that the module wrote to the parameter
+	bool selectWanted = false;  // a controller asked for this bank, and the hub did not get the message yet
 
 	int nameChars[spin::NAME_LENGTH];
 	void configureMenus();
@@ -483,9 +505,12 @@ struct Spin : EpDisplayModule {
 	}
 
 	Spin() {
+		spinHub.modules.fetch_add(1);
 		for (auto& c : nameChars) c = ' ';
 		configureMenus();
 		configWithMenus(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+		selectParam += PARAMS_LEN;
+		paramQuantities[selectParam]->description = "Write 1 to make the Twister control this bank";
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			configParam<KnobQuantity>(KNOB_PARAM + i, 0.f, 1.f, 0.f, string::f("Knob %d", i + 1), " V");
 			configOutput(CV_OUTPUT + i, string::f("Knob %d CV", i + 1));
@@ -493,7 +518,7 @@ struct Spin : EpDisplayModule {
 			toggled[i] = false;
 			wasPushed[i] = false;
 			gate[i].store(false);
-			smooth[i] = 0.f;
+			smooth[i] = 0.;
 		}
 		configOutput(POLY_OUTPUT, "All 16 knobs CV (polyphonic)");
 		configOutput(POLY_GATE_OUTPUT, "All 16 push switch gates (polyphonic)");
@@ -501,6 +526,10 @@ struct Spin : EpDisplayModule {
 
 	~Spin() {
 		leave();
+		// "Highlight the active bank" is for all Spin modules, and each module saves it. A patch with no
+		// Spin module starts with it off.
+		if (spinHub.modules.fetch_sub(1) == 1)
+			spinHub.highlight.store(false);
 	}
 
 	void join() {
@@ -621,9 +650,32 @@ struct Spin : EpDisplayModule {
 		return s;
 	}
 
+	// The parameter "Twister controls this bank". This is done in the engine, not on the panel, so a mapped
+	// MIDI note selects the bank also when the window of Rack is closed (Rack as a plugin in a DAW).
+	void serviceSelect() {
+		engine::Param& p = params[selectParam];
+		bool active = isActive();
+		// The parameter is 1 and the module did not write that: a controller asks for this bank.
+		if (p.getValue() >= 0.5f && !selectShown && !active && bank >= 0)
+			selectWanted = true;
+		if (selectWanted) {
+			if (bank < 0 || active)
+				selectWanted = false;
+			else if (spinHub.trySelect(bank)) {
+				selectWanted = false;
+				active = isActive();
+			}
+		}
+		if (!selectWanted) {
+			p.setValue(active ? 1.f : 0.f);
+			selectShown = active;
+		}
+	}
+
 	// The work that is not necessary for each sample: steps and pushes from the Twister, and the LEDs.
 	void control(float time) {
 		spinHub.poll(this, time);
+		serviceSelect();
 		if (bank < 0)
 			return;
 		float stepSize = 1.f / spin::RESOLUTION_STEPS[spin::clampInt(resolution, 0, spin::RESOLUTION_COUNT - 1)];
@@ -674,16 +726,18 @@ struct Spin : EpDisplayModule {
 			smoothStepSetting = setting;
 			smoothStepRate = args.sampleRate;
 			float time = spin::SMOOTHING_TIMES[setting];
-			smoothStep = time > 0.f ? 1.f - std::exp(-args.sampleTime / time) : 1.f;
+			smoothStep = time > 0.f ? 1. - std::exp(-(double) args.sampleTime / time) : 1.;
 		}
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			float volts = spin::toVolts(params[KNOB_PARAM + i].getValue(), knobs[i].range);
-			if (snap)
+			double difference = volts - smooth[i];
+			// The last microvolt is one step, so the output is exactly the value of the knob.
+			if (snap || std::fabs(difference) < 1e-6)
 				smooth[i] = volts;
 			else
-				smooth[i] += (volts - smooth[i]) * smoothStep;
-			outputs[CV_OUTPUT + i].setVoltage(smooth[i]);
-			outputs[POLY_OUTPUT].setVoltage(smooth[i], i);
+				smooth[i] += difference * smoothStep;
+			outputs[CV_OUTPUT + i].setVoltage((float) smooth[i]);
+			outputs[POLY_OUTPUT].setVoltage((float) smooth[i], i);
 			float gateVolts = gate[i].load() ? 10.f : 0.f;
 			outputs[GATE_OUTPUT + i].setVoltage(gateVolts);
 			outputs[POLY_GATE_OUTPUT].setVoltage(gateVolts, i);
@@ -724,6 +778,7 @@ struct Spin : EpDisplayModule {
 		json_object_set_new(root, "faceImage", json_string(faceImage.c_str()));
 		json_object_set_new(root, "imageLevel", json_integer(imageLevel));
 		json_object_set_new(root, "knobNumbers", json_boolean(knobNumbers));
+		json_object_set_new(root, "highlightBank", json_boolean(spinHub.highlight.load()));
 		json_t* list = json_array();
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			const spin::KnobSettings& k = knobs[i];
@@ -770,6 +825,8 @@ struct Spin : EpDisplayModule {
 			imageLevel = spin::clampInt((int) json_integer_value(j), 0, spin::IMAGE_LEVEL_COUNT - 1);
 		if ((j = json_object_get(root, "knobNumbers")))
 			knobNumbers = json_boolean_value(j);
+		if ((j = json_object_get(root, "highlightBank")))
+			spinHub.highlight.store(json_boolean_value(j));
 		json_t* list = json_object_get(root, "knobs");
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			json_t* item = list ? json_array_get(list, i) : nullptr;
@@ -816,6 +873,7 @@ static const float SPIN_BANK_Y = 294.f;  // the bank display, which also has the
 // The polyphonic jacks: label above the jack. The plate ends level with the bottom of the face.
 static const float SPIN_POLY_LABEL_Y = 324.f;
 static const float SPIN_POLY_Y = 345.f;
+static const float SPIN_DIM = 0.55f;  // "Highlight the active bank": how dark the panel of a bank that is not active becomes
 
 // The look of the plate behind the knobs, for the two widgets that draw on it.
 struct SpinLook {
@@ -1248,6 +1306,11 @@ void Spin::configureMenus() {
 	});
 	// New menu parameters go at the end, so the numbers of the parameters above do not change.
 	menuEdit("Copy knob settings to column", numbers, [this](int v) { copyKnob(v - 1, COPY_COLUMN); });
+	// The bank display on the panel is the control of this parameter. See serviceSelect().
+	selectParam = int(bindings.size());
+	menuSetting("Twister controls this bank", 0, 1, [this]() { return isActive() ? 1 : 0; },
+		[this](int v) { if (v && bank >= 0) spinHub.select(bank); }, {"Off", "On"});
+	menuToggle("Highlight the active bank", spinHub.highlight);
 }
 
 void SpinKnob::appendContextMenu(ui::Menu* menu) {
@@ -1294,6 +1357,40 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 }
 
 // The parts of the panel that are not controls: title, the dark plate, labels, and the names of the knobs.
+// Below each knob: its name. If the numbers do not show in the knobs, a knob with no name has its
+// number here. `lit`: the names in the colour of a lit display, for the panel of the active bank.
+static void spinDrawNames(NVGcontext* vg, Spin* module, int kind, bool lit) {
+	std::shared_ptr<window::Font> font = epFont();
+	if (!font)
+		return;
+	bool numbersInKnobs = !module || module->knobNumbers;
+	nvgFontFaceId(vg, font->handle);
+	nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+	for (int i = 0; i < spin::KNOBS; ++i) {
+		float x = SPIN_KNOB_X + SPIN_KNOB_DX * (i % 4);
+		float y = SPIN_KNOB_Y + SPIN_KNOB_DY * (i / 4) + SPIN_NAME_DY;
+		const char* name = module ? module->knobs[i].name : "";
+#ifdef SPIN_PREVIEW_HIGHLIGHT
+		static const char* const samples[4] = {"CUTOFF", "RESO", "DECAY", "LEVEL"};
+		if (i < 4)
+			name = samples[i];
+#endif
+		if (name[0]) {
+			nvgFontSize(vg, 10);
+			if (lit)
+				nvgFillColor(vg, nvgRGB(255, 255, 255));
+			else
+				nvgFillColor(vg, kind == 1 ? nvgRGB(40, 40, 46) : (kind == 2 ? nvgRGB(240, 240, 244) : nvgRGB(200, 200, 208)));
+			nvgText(vg, x, y, name, nullptr);
+		}
+		else if (!numbersInKnobs && !lit) {
+			nvgFontSize(vg, 9);
+			nvgFillColor(vg, kind == 1 ? nvgRGB(104, 104, 110) : (kind == 2 ? nvgRGBA(240, 240, 244, 150) : nvgRGB(96, 96, 104)));
+			nvgText(vg, x, y, string::f("%d", i + 1).c_str(), nullptr);
+		}
+	}
+}
+
 struct SpinFace : EpPanelArtwork {
 	Spin* module = nullptr;
 
@@ -1355,25 +1452,7 @@ struct SpinFace : EpPanelArtwork {
 		nvgText(vg, SPIN_POLY_CV_X, SPIN_POLY_LABEL_Y, "POLY CV", nullptr);
 		nvgText(vg, SPIN_POLY_GATE_X, SPIN_POLY_LABEL_Y, "POLY GT", nullptr);
 
-		// Below each knob: its name. If the numbers do not show in the knobs, a knob with no name has its
-		// number here.
-		bool numbersInKnobs = !module || module->knobNumbers;
-		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		for (int i = 0; i < spin::KNOBS; ++i) {
-			float x = SPIN_KNOB_X + SPIN_KNOB_DX * (i % 4);
-			float y = SPIN_KNOB_Y + SPIN_KNOB_DY * (i / 4) + SPIN_NAME_DY;
-			const char* name = module ? module->knobs[i].name : "";
-			if (name[0]) {
-				nvgFontSize(vg, 10);
-				nvgFillColor(vg, kind == 1 ? nvgRGB(40, 40, 46) : (kind == 2 ? nvgRGB(240, 240, 244) : nvgRGB(200, 200, 208)));
-				nvgText(vg, x, y, name, nullptr);
-			}
-			else if (!numbersInKnobs) {
-				nvgFontSize(vg, 9);
-				nvgFillColor(vg, kind == 1 ? nvgRGB(104, 104, 110) : (kind == 2 ? nvgRGBA(240, 240, 244, 150) : nvgRGB(96, 96, 104)));
-				nvgText(vg, x, y, string::f("%d", i + 1).c_str(), nullptr);
-			}
-		}
+		spinDrawNames(vg, module, kind, false);
 	}
 };
 
@@ -1381,7 +1460,11 @@ struct SpinFace : EpPanelArtwork {
 // control this bank. The dot at its left shows the connection to the Twister: green if the Twister is
 // found, orange if its firmware is too old, dark if there is no Twister.
 // Without a Twister the bank has no function, so the display shows NO TWISTER (not found) or
-// TWISTER OFF (menu item "Use the Twister" is off) and not the bank.
+// TWISTER OFF (menu item "Use the Twister" is off) and not the bank. A Twister with firmware that is
+// too old does not work with Spin, so the display shows OLD FIRMWARE: the user sees the cause on the
+// panel, not only in the menu.
+// The display is the control of the parameter "Twister controls this bank", so a mapping module (VCV
+// MIDI-Map, MIDI-CAT) can map a MIDI note or controller to it: start the mapping, then click the display.
 // The module browser and the manual picture show the connected condition.
 // CXXFLAGS=-DSPIN_PREVIEW_STATUS=n make dist shows a condition in the headless screenshot:
 // 0 connected, 1 firmware too old, 2 not found, 3 not in use.
@@ -1404,14 +1487,80 @@ static SpinStatus spinStatus(Spin* module) {
 	return date > 0 && date < spin::MINIMUM_FIRMWARE_DATE ? SPIN_OLD_FIRMWARE : SPIN_CONNECTED;
 }
 
-struct SpinBankDisplay : widget::OpaqueWidget {
-	Spin* module = nullptr;
+// Menu item "Highlight the active bank". The panel of the bank that the Twister controls has a bright
+// frame around its bank display and bright knob names. The panels of the other Spin modules are dim.
+// Without a Twister that works, no bank is in control, so no panel changes.
+// CXXFLAGS=-DSPIN_PREVIEW_HIGHLIGHT=n make dist shows a condition in the headless screenshot:
+// 1 the active bank, 2 a bank that is not active.
+enum SpinHighlight { SPIN_HIGHLIGHT_OFF, SPIN_HIGHLIGHT_ACTIVE, SPIN_HIGHLIGHT_DIM };
+
+static SpinHighlight spinHighlight(Spin* module) {
+#ifdef SPIN_PREVIEW_HIGHLIGHT
+	return (SpinHighlight) SPIN_PREVIEW_HIGHLIGHT;
+#endif
+	if (!module || !spinHub.highlight.load() || spinStatus(module) != SPIN_CONNECTED)
+		return SPIN_HIGHLIGHT_OFF;
+	return module->isActive() ? SPIN_HIGHLIGHT_ACTIVE : SPIN_HIGHLIGHT_DIM;
+}
+
+struct SpinBankDisplay : app::ParamWidget {
+	ui::Tooltip* tip = nullptr;
+
+	~SpinBankDisplay() {
+		closeTip();
+	}
 
 	void draw(const DrawArgs& args) override {
 		epDrawLcdBody(args.vg, box.size, module);
+		// The small square that Rack shows on a mapped control.
+		ParamWidget::draw(args);
+	}
+
+	// The text of the tooltip. The name of the parameter ("Menu: ...") is for controllers, not for the panel.
+	static std::string tipText(int bank, bool active, SpinStatus status) {
+		if (status == SPIN_NOT_FOUND)
+			return "No Twister found";
+		if (status == SPIN_NOT_IN_USE)
+			return "The Twister is not in use (menu: Use the Twister)";
+		if (status == SPIN_OLD_FIRMWARE)
+			return "The firmware of the Twister is too old. Update it.";
+		if (bank < 0)
+			return "No bank: all four banks are in use";
+		if (active)
+			return string::f("The Twister controls bank %d", bank + 1);
+		return string::f("Click to make the Twister control bank %d", bank + 1);
+	}
+
+	void closeTip() {
+		if (!tip)
+			return;
+		APP->scene->removeChild(tip);
+		delete tip;
+		tip = nullptr;
+	}
+
+	void onEnter(const EnterEvent& e) override {
+		Spin* m = dynamic_cast<Spin*>(module);
+		if (!settings::tooltips || tip || !m)
+			return;
+		tip = new ui::Tooltip;
+		tip->text = tipText(m->bank, m->isActive(), spinStatus(m));
+		APP->scene->addChild(tip);
+	}
+
+	void onLeave(const LeaveEvent& e) override {
+		closeTip();
+	}
+
+	void step() override {
+		Spin* m = dynamic_cast<Spin*>(module);
+		if (tip && m)
+			tip->text = tipText(m->bank, m->isActive(), spinStatus(m));
+		ParamWidget::step();
 	}
 
 	void drawLayer(const DrawArgs& args, int layer) override {
+		Spin* module = dynamic_cast<Spin*>(this->module);
 		std::shared_ptr<window::Font> font = epFont();
 		if (layer == 1 && font) {
 			const auto& ink = epDisplayInk(module);
@@ -1424,28 +1573,50 @@ struct SpinBankDisplay : widget::OpaqueWidget {
 				text = "NO TWISTER";
 			else if (status == SPIN_NOT_IN_USE)
 				text = "TWISTER OFF";
+			else if (status == SPIN_OLD_FIRMWARE)
+				text = "OLD FIRMWARE";
 			nvgFontFaceId(args.vg, font->handle);
 			nvgFontSize(args.vg, 10);
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgFillColor(args.vg, !twister ? ink.dim : (active ? ink.bright : ink.shade(0.4f)));
-			nvgText(args.vg, box.size.x / 2.f, box.size.y / 2.f, text.c_str(), nullptr);
+			nvgFillColor(args.vg, !twister ? ink.dim : (status == SPIN_OLD_FIRMWARE ? nvgRGB(255, 160, 40)
+				: (active ? ink.bright : ink.shade(0.4f))));
+			// The dot is at the left. Text that is as wide as the display starts after the dot.
+			float textX = status == SPIN_OLD_FIRMWARE ? box.size.x / 2.f + 6.f : box.size.x / 2.f;
+			nvgText(args.vg, textX, box.size.y / 2.f, text.c_str(), nullptr);
 
 			nvgBeginPath(args.vg);
 			nvgCircle(args.vg, 11.f, box.size.y / 2.f, 3.f);
 			nvgFillColor(args.vg, status == SPIN_OLD_FIRMWARE ? nvgRGB(255, 160, 40)
 				: (status == SPIN_CONNECTED ? nvgRGB(46, 210, 95) : nvgRGB(52, 66, 58)));
 			nvgFill(args.vg);
+
+			if (spinHighlight(module) == SPIN_HIGHLIGHT_ACTIVE) {
+				// A bright frame, with a soft glow around it.
+				nvgBeginPath(args.vg);
+				nvgRect(args.vg, -6.f, -6.f, box.size.x + 12.f, box.size.y + 12.f);
+				nvgRoundedRect(args.vg, 0.f, 0.f, box.size.x, box.size.y, 3.f);
+				nvgPathWinding(args.vg, NVG_HOLE);
+				NVGcolor glow = ink.bright;
+				glow.a = 0.45f;
+				nvgFillPaint(args.vg, nvgBoxGradient(args.vg, 0.f, 0.f, box.size.x, box.size.y, 3.f, 5.f,
+					glow, nvgRGBAf(glow.r, glow.g, glow.b, 0.f)));
+				nvgFill(args.vg);
+				nvgBeginPath(args.vg);
+				nvgRoundedRect(args.vg, 0.5f, 0.5f, box.size.x - 1.f, box.size.y - 1.f, 3.f);
+				nvgStrokeColor(args.vg, ink.bright);
+				nvgStrokeWidth(args.vg, 1.2f);
+				nvgStroke(args.vg);
+			}
 		}
 		Widget::drawLayer(args, layer);
 	}
 
 	void onButton(const ButtonEvent& e) override {
-		if (e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT && module && module->bank >= 0) {
-			spinHub.select(module->bank);
-			e.consume(this);
-			return;
-		}
-		OpaqueWidget::onButton(e);
+		Spin* m = dynamic_cast<Spin*>(module);
+		if (e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT && m && m->bank >= 0)
+			spinHub.select(m->bank);
+		// Rack records the click as a touch of the parameter. That is how a mapping module learns it.
+		ParamWidget::onButton(e);
 	}
 };
 
@@ -1470,13 +1641,37 @@ struct SpinWidget : EpModuleWidget {
 		addOutput(createOutputCentered<EpOutputJack>(Vec(SPIN_POLY_CV_X, SPIN_POLY_Y), module, Spin::POLY_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(SPIN_POLY_GATE_X, SPIN_POLY_Y), module, Spin::POLY_GATE_OUTPUT));
 
-		SpinBankDisplay* bankDisplay = new SpinBankDisplay;
-		bankDisplay->module = module;
-		bankDisplay->box.pos = Vec(SPIN_JACK_X - 10.f, SPIN_BANK_Y);
+		SpinBankDisplay* bankDisplay = createParam<SpinBankDisplay>(
+			Vec(SPIN_JACK_X - 10.f, SPIN_BANK_Y), module, module ? module->selectParam : 0);
 		bankDisplay->box.size = Vec(3.f * SPIN_JACK_DX + 20.f, 16.f);
-		addChild(bankDisplay);
+		addParam(bankDisplay);
 
 		epAddScrews(this);
+	}
+
+	// "Highlight the active bank". This is in layer 1, after the lights of the knobs: the lights of a
+	// bank that is not active become dim too. The bank display stays clear, because a click on it makes
+	// the bank active.
+	void drawLayer(const DrawArgs& args, int layer) override {
+		EpModuleWidget::drawLayer(args, layer);
+		if (layer != 1)
+			return;
+		Spin* m = dynamic_cast<Spin*>(module);
+		SpinHighlight highlight = spinHighlight(m);
+		if (highlight == SPIN_HIGHLIGHT_ACTIVE) {
+			// On a light face the names are dark, and they stay dark.
+			int kind = spinLook(m).kind;
+			if (kind != 1)
+				spinDrawNames(args.vg, m, kind, true);
+		}
+		else if (highlight == SPIN_HIGHLIGHT_DIM) {
+			nvgBeginPath(args.vg);
+			nvgRect(args.vg, 0.f, 0.f, box.size.x, box.size.y);
+			nvgRoundedRect(args.vg, SPIN_JACK_X - 12.f, SPIN_BANK_Y - 2.f, 3.f * SPIN_JACK_DX + 24.f, 20.f, 4.f);
+			nvgPathWinding(args.vg, NVG_HOLE);
+			nvgFillColor(args.vg, nvgRGBAf(0.f, 0.f, 0.f, SPIN_DIM));
+			nvgFill(args.vg);
+		}
 	}
 
 	void step() override {
@@ -1519,6 +1714,9 @@ struct SpinWidget : EpModuleWidget {
 			[=]() { return (size_t) m->smoothing; },
 			[=](size_t value) { m->smoothing = (int) value; }));
 
+		menu->addChild(createCheckMenuItem("Highlight the active bank", "",
+			[]() { return spinHub.highlight.load(); },
+			[]() { spinHub.highlight.store(!spinHub.highlight.load()); }));
 		menu->addChild(createBoolPtrMenuItem("Knob numbers in the knobs", "", &m->knobNumbers));
 		std::string faceName = m->face == spin::FACE_IMAGE ? "Image" : spin::FACES[spin::clampInt(m->face, 0, spin::FACE_COUNT - 1)].name;
 		menu->addChild(createSubmenuItem("Face colour", faceName, [=](ui::Menu* sub) {

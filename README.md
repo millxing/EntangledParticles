@@ -54,10 +54,10 @@ Entangled Particles is a free, open-source collection of 21 modules. It is not a
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.1.0-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.1.0-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.1.0-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.1.0-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.1.1-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.1.1-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.1.1-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.1.1-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, choose `Help` → `Open user folder`, then open the folder named in the table.
 3. Drop the downloaded file into that folder.
@@ -2241,7 +2241,7 @@ Without a Twister, Spin is still a panel with 16 knobs that give voltages, and a
 
 ### What is necessary
 
-- A MIDI Fighter Twister with firmware dated 17 September 2026 (`20260917`) or later. That is the first firmware with the version of native mode that Spin uses; older firmware will not work. Spin was tested with the firmware of 20 November 2026. To see which firmware your Twister has, right-click Spin: the first line of the menu shows the firmware date. Use the Midi Fighter Utility of DJ TechTools to update the firmware.
+- A MIDI Fighter Twister with firmware dated 17 September 2026 (`20260917`) or later. That is the first firmware with the version of native mode that Spin uses; older firmware will not work. Spin was tested with the firmware of 20 November 2026. If the firmware is too old, the `BANK` display shows `OLD FIRMWARE` in orange. To see which firmware your Twister has, right-click Spin: the first line of the menu shows the firmware date. Use the Midi Fighter Utility of DJ TechTools to update the firmware.
 - No setup in the Midi Fighter Utility is necessary. Spin does not change the settings that are stored in the Twister.
 
 Spin uses the "native mode" of the Twister firmware. While Spin uses the Twister, the Twister is in native mode, and other programs get different messages from it. When you remove the last Spin from the patch, or switch **Use the Twister** off in the menu, Spin puts the Twister back in its normal mode.
@@ -2302,7 +2302,7 @@ Give each row its own color and each knob a name. Then you can read the layout o
 - **`CV` jacks:** the voltage of each knob. The 16 jacks are in the same positions as the knobs, so the top left jack is knob 1.
 - All jacks of Spin are outputs, so each group of jacks is on a grey plate.
 - **`GATE` jacks:** 10 V while you push the knob on the Twister. The push action of the knob can change this (see above).
-- **`BANK` display:** the bank of this module. It is bright when the Twister controls this module. Click it to make the Twister control this module. If Spin does not find a Twister, the display shows `NO TWISTER`. If **Use the Twister** is off in the menu, it shows `TWISTER OFF`. In these two conditions, the bank of the module is in the right-click menu.
+- **`BANK` display:** the bank of this module. It is bright when the Twister controls this module. Click it to make the Twister control this module. If Spin does not find a Twister, the display shows `NO TWISTER`. If **Use the Twister** is off in the menu, it shows `TWISTER OFF`. If the firmware of the Twister is too old, it shows `OLD FIRMWARE`. In these three conditions, the bank of the module is in the right-click menu. You can map a MIDI note to this display (see [Banks](#banks)).
 - **Dot in the `BANK` display:** the connection to the Twister. Green: connected. Orange: the firmware of the Twister is too old. Dark: no Twister.
 - **`POLY CV` jack:** the 16 voltages in one polyphonic cable. Channel 1 is knob 1. Patch it into `BANDS` on [Onde Spectrale](#onde-spectrale) and the knobs become drawbars.
 - **`POLY GT` jack:** the 16 gates in one polyphonic cable. Channel 1 is knob 1.
@@ -2316,6 +2316,7 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, up to 
 - The Twister controls one bank at a time. On the Twister, the middle side button on the right goes to the next bank, and the middle side button on the left goes to the previous bank. Banks with no module are skipped.
 - The knobs of the other banks keep their positions and their voltages. Their rings are dim on the panel.
 - You can also click the `BANK` display of a module to make the Twister control that module.
+- The `BANK` display is a control that a MIDI mapping module can learn, so you can jump straight to a bank from a pad or a key, with no stepping through the banks. In Stoermelder MIDI-CAT or VCV MIDI-Map, start a mapping, click the `BANK` display of a Spin, then press the key or move the controller. VCV MIDI-Map listens to controller (CC) messages only, so for the notes of a keyboard or a pad use MIDI-CAT. In MIDI-CAT, move the mouse pointer off the display before you press the key: with the pointer still on the display, MIDI-CAT 2.7.0 can drop the mapping and show `Unmapped`. Do this for each Spin, and four keys select the four banks. In MIDI-CAT, keep the note mode **Momentary**. The control reads 1 on the bank in use and 0 on the others, so a mapping module with feedback can light the key of the bank in use.
 
 ### Right-click menu of the module
 
@@ -2328,6 +2329,7 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, up to 
 | **Knob resolution** | The number of steps for the full travel of a knob: 127, 254 (default), 508, or 1016. More steps give finer control and need more turns. |
 | **Fast turn gives larger steps** | On (default): a fast turn moves the value further than a slow turn of the same angle. |
 | **Smoothing of the CV outputs** | Off, 5 ms (default), 20 ms, or 100 ms. Smoothing removes the small steps in the voltage. |
+| **Highlight the active bank** | On: the Spin that the Twister controls stands out. Its `BANK` display gets a bright frame and its knob names turn white, while every other Spin goes dim, so with several banks side by side you see at a glance which one your hands are on. The dim panels still show their rings and values, and a click on a dim `BANK` display makes that bank active. Off (default): all panels look the same. This setting is for all Spin modules, and it is saved in the patch. It has no effect while Spin has no working Twister. |
 | **Knob numbers in the knobs** | On (default): the number of each knob is in the middle of the knob. Off: the number is below the knob, and a name replaces it there. |
 | **Face colour** | The color of the plate behind the knobs: black (default) and ten other colors. **Image file...** shows a PNG or JPEG picture on the plate. A square picture fits best; the parts of a different shape that do not fit are cut off. **Image brightness** dims the picture, so the LEDs stay easy to read (default 50 %). This setting changes only the panel, not the Twister. |
 | **All knobs** | Sets the ring style, the range, or the push action of all 16 knobs. |
@@ -2348,7 +2350,7 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, up to 
 |---|---|
 | The `BANK` display shows `NO TWISTER`. | Rack does not find a MIDI device with the name `Midi Fighter Twister`. Connect the Twister. |
 | The `BANK` display shows `TWISTER OFF`. | **Use the Twister** is off in the right-click menu. Set it to on. |
-| The dot in the `BANK` display is orange. | The firmware is older than 17 September 2026 (`20260917`), the minimum for Spin. Update it with the Midi Fighter Utility. |
+| The `BANK` display shows `OLD FIRMWARE`, and its dot is orange. | The firmware is older than 17 September 2026 (`20260917`), the minimum for Spin. Update it with the Midi Fighter Utility. |
 | The knobs of the Twister do nothing, and its LEDs show the factory colors. | The Twister is in its normal mode. Select **Send all settings to the Twister again**, or disconnect and connect the USB cable. |
 | A knob on the Twister changes a different module than you think. | The Twister controls a different bank. Look at the `BANK` displays: the bright one is the bank in use. |
 | A knob needs too many turns, or it is too sensitive. | Change **Knob resolution**. Try **Fast turn gives larger steps** on and off. |
@@ -2384,6 +2386,14 @@ Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David
 ## Versions
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
+
+### 1.1 (plugin version 2.1.1)
+
+- **Spin:** a knob at the end of its travel now gives the exact voltage. Before, with smoothing on, the output stopped a little short (9.99989 V for 10 V at 5 ms, and further off with longer smoothing).
+- **Spin:** you can map a MIDI note or controller to the `BANK` display with a mapping module such as MIDI-CAT or VCV MIDI-Map, and select a bank directly. See [Banks](#banks).
+- **Spin:** the `BANK` display shows `OLD FIRMWARE` when the firmware of the Twister is too old.
+- **Spin:** new menu item **Highlight the active bank**, which dims every Spin except the one that the Twister controls.
+- **All modules:** shorter descriptions on three lines in the module browser of Rack, which showed each one as a single long line and cut it off.
 
 ### 1.0 (plugin version 2.1.0)
 

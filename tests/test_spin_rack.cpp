@@ -151,6 +151,27 @@ static void testOutputs() {
 	CHECK(h.cv(0) > 5.f && h.cv(0) < 9.f);
 	h.run(0.3f);
 	CHECK(closeTo(h.cv(0), 10.f, 0.01f));
+
+	// With each smoothing time and each range, the output gets to the exact end of the range, and back.
+	// (A report from a user, 2026-12-22: a knob at fully right gave 9.99989 V, not 10 V.)
+	for (int setting = 0; setting < spin::SMOOTHING_COUNT; ++setting) {
+		for (int range = 0; range < spin::RANGE_COUNT; ++range) {
+			Harness e;
+			e.m.smoothing = setting;
+			e.m.setRange(0, range);
+			e.set(0, 0.f);
+			e.run();
+			e.set(0, 1.f);
+			e.run(3.f);
+			if (e.cv(0) != spin::RANGES[range].high)
+				std::printf("smoothing %d, range %d: %.7f V\n", setting, range, e.cv(0));
+			CHECK(e.cv(0) == spin::RANGES[range].high);
+			CHECK(e.m.outputs[Spin::POLY_OUTPUT].getVoltage(0) == spin::RANGES[range].high);
+			e.set(0, 0.f);
+			e.run(3.f);
+			CHECK(e.cv(0) == spin::RANGES[range].low);
+		}
+	}
 }
 
 static void testTwisterInput() {
@@ -347,6 +368,38 @@ static void testBanks() {
 	// A click on the bank display.
 	spinHub.select(1);
 	CHECK(b->m.isActive());
+	// The parameter "Twister controls this bank" (the bank display): 1 on the module of the bank in use.
+	auto shown = [](Harness* h) { return h->m.params[h->m.selectParam].getValue(); };
+	CHECK(a->m.paramQuantities[a->m.selectParam]->name == "Menu: Twister controls this bank");
+	runBoth();
+	CHECK(shown(a) == 0.f && shown(b) == 1.f);
+	// A MIDI note that is mapped to the display of bank 1 writes 1 (note on), then 0 (note off).
+	a->m.params[a->m.selectParam].setValue(1.f);
+	runBoth();
+	CHECK(a->m.isActive() && !b->m.isActive());
+	CHECK(shown(a) == 1.f && shown(b) == 0.f);
+	a->m.params[a->m.selectParam].setValue(0.f);
+	runBoth();
+	CHECK(a->m.isActive() && shown(a) == 1.f && shown(b) == 0.f);
+	// A side button changes the bank: the parameters follow, and the old bank does not take the Twister back.
+	side(spin::SIDE_NEXT_BANK, true);
+	runBoth(0.3f);
+	CHECK(b->m.isActive() && shown(a) == 0.f && shown(b) == 1.f);
+	// While a different thread uses the hub, the engine does not wait: the change is made a moment later.
+	{
+		std::lock_guard<std::mutex> lock(spinHub.mutex);
+		a->m.params[a->m.selectParam].setValue(1.f);
+		runBoth();
+		CHECK(b->m.isActive());
+	}
+	runBoth();
+	CHECK(a->m.isActive() && shown(a) == 1.f && shown(b) == 0.f);
+	// The same parameter from the panel thread (RackMCP with Rack stopped, or the menu sync).
+	b->m.params[b->m.selectParam].setValue(1.f);
+	b->m.stepMenus(nullptr);
+	CHECK(b->m.isActive());
+	runBoth();
+	CHECK(shown(a) == 0.f && shown(b) == 1.f);
 	// A bank that a different module has cannot be taken. A free bank can.
 	CHECK(!b->m.setBank(0));
 	CHECK(b->m.bank == 1);
@@ -501,6 +554,89 @@ static void testKnobNameEditor() {
 	APP->event->setSelectedWidget(nullptr);
 }
 
+// The panel with a module: the bank display is the control of the parameter "Twister controls this bank",
+// so a MIDI mapping module can learn it (Rack records a click on a parameter control as a "touch").
+// Menu item "Highlight the active bank": one setting for all Spin modules, saved by each module.
+static void testHighlight() {
+	std::printf("highlight\n");
+	CHECK(spinHub.modules.load() == 0);
+	CHECK(!spinHub.highlight.load());
+	spinHub.connected.store(true);
+	spinHub.enabled.store(true);
+	spinHub.firmwareDate.store(0);
+	{
+		Spin a, b;
+		a.onAdd(Module::AddEvent());
+		b.onAdd(Module::AddEvent());
+		CHECK(spinHub.modules.load() == 2);
+		spinHub.select(a.bank);
+		// Off: no panel changes.
+		CHECK(spinHighlight(&a) == SPIN_HIGHLIGHT_OFF && spinHighlight(&b) == SPIN_HIGHLIGHT_OFF);
+		// On, through the menu parameter of one module: it is for the two modules.
+		int param = -1;
+		for (auto* q : a.paramQuantities)
+			if (q->name == "Menu: Highlight the active bank")
+				param = q->paramId;
+		CHECK(param > a.selectParam);
+		if (param >= 0) {
+			a.params[param].setValue(1.f);
+			a.stepMenus(nullptr);
+		}
+		CHECK(spinHub.highlight.load());
+		b.stepMenus(nullptr);
+		CHECK(param >= 0 && b.params[param].getValue() == 1.f);
+		CHECK(spinHighlight(&a) == SPIN_HIGHLIGHT_ACTIVE && spinHighlight(&b) == SPIN_HIGHLIGHT_DIM);
+		spinHub.select(b.bank);
+		CHECK(spinHighlight(&a) == SPIN_HIGHLIGHT_DIM && spinHighlight(&b) == SPIN_HIGHLIGHT_ACTIVE);
+		// No Twister that works: no bank is in control, so no panel changes.
+		spinHub.connected.store(false);
+		CHECK(spinHighlight(&a) == SPIN_HIGHLIGHT_OFF && spinHighlight(&b) == SPIN_HIGHLIGHT_OFF);
+		spinHub.connected.store(true);
+		spinHub.enabled.store(false);
+		CHECK(spinHighlight(&a) == SPIN_HIGHLIGHT_OFF);
+		spinHub.enabled.store(true);
+		spinHub.firmwareDate.store(spin::MINIMUM_FIRMWARE_DATE - 1);
+		CHECK(spinHighlight(&b) == SPIN_HIGHLIGHT_OFF);
+		spinHub.firmwareDate.store(0);
+		CHECK(spinHighlight(&b) == SPIN_HIGHLIGHT_ACTIVE);
+		// Each module saves the setting. A patch brings it back.
+		json_t* saved = a.dataToJson();
+		CHECK(json_is_true(json_object_get(saved, "highlightBank")));
+		spinHub.highlight.store(false);
+		b.dataFromJson(saved);
+		CHECK(spinHub.highlight.load());
+		// A patch from a version without the setting does not change it.
+		json_object_del(saved, "highlightBank");
+		b.dataFromJson(saved);
+		CHECK(spinHub.highlight.load());
+		json_decref(saved);
+	}
+	// With no Spin module left, the setting is off again: a new patch starts without it.
+	CHECK(spinHub.modules.load() == 0);
+	CHECK(!spinHub.highlight.load());
+}
+
+static void testBankDisplay() {
+	std::printf("bank display\n");
+	Plugin plugin;
+	plugin.path = ".";
+	pluginInstance = &plugin;
+	Spin* m = new Spin;
+	m->onAdd(Module::AddEvent());
+	// The widget and its module are not deleted: Rack deletes a module widget through the engine.
+	SpinWidget* w = new SpinWidget(m);
+	app::ParamWidget* control = w->getParam(m->selectParam);
+	CHECK(dynamic_cast<SpinBankDisplay*>(control));
+	CHECK(control && control->getParamQuantity() == m->paramQuantities[m->selectParam]);
+	// The 16 knobs are still the controls of the first 16 parameters.
+	for (int i = 0; i < spin::KNOBS; ++i)
+		CHECK(dynamic_cast<SpinKnob*>(w->getParam(Spin::KNOB_PARAM + i)));
+	CHECK(SpinBankDisplay::tipText(1, false, SPIN_CONNECTED) == "Click to make the Twister control bank 2");
+	CHECK(SpinBankDisplay::tipText(1, true, SPIN_CONNECTED) == "The Twister controls bank 2");
+	CHECK(SpinBankDisplay::tipText(0, true, SPIN_OLD_FIRMWARE) == "The firmware of the Twister is too old. Update it.");
+	pluginInstance = nullptr;
+}
+
 int main() {
 	setvbuf(stdout, nullptr, _IONBF, 0);
 	testOutputs();
@@ -508,10 +644,12 @@ int main() {
 	testTwisterOutput();
 	testBanks();
 	testSaveLoad();
+	testHighlight();
 	Context context;
 	context.event = new widget::EventState;
 	contextSet(&context);
 	testKnobNameEditor();
+	testBankDisplay();
 	contextSet(nullptr);
 	if (failures == 0)
 		std::printf("spin rack: all tests passed\n");

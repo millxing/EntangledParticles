@@ -173,7 +173,7 @@ static void checkSettings(EpMenuModule& m) {
 	for (int i = m.firstMenu; i < int(m.params.size()); ++i) {
 		auto* q = m.paramQuantities[i];
 		if (q->name.find("Action: ") == 0 || q->name.find("Menu: Name character") == 0
-				|| q->name == "Menu: Use the Twister" || q->name == "Menu: Start bar"
+				|| q->name == "Menu: Use the Twister" || q->name == "Menu: Twister controls this bank" || q->name == "Menu: Start bar"
 				|| q->name == "Menu: Play (own clock)" || q->name == "Menu: Loop the section that plays" || q->name == "Menu: Solo output" || q->name == "Menu: Mute output") continue;
 		int v = q->minValue == m.params[i].getValue() ? int(q->minValue) + 1 : int(q->minValue);
 		if (q->name.find("colour") != std::string::npos) v = 2;

@@ -63,6 +63,8 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 ## Spin
 
 - **Use the Twister** affects all Spin modules. **Send all settings to the Twister again** takes 1. Bank accepts a free bank from 1–4. A reading of 0 means no bank.
+- **Twister controls this bank** reads 1 on the Spin whose bank the Twister controls, and 0 on the others. Write 1 to select the bank of that Spin. A write of 0 does nothing: the value returns to 1 while the bank is in use. The `BANK` display on the panel is the control of this parameter, so MIDI mapping modules can learn it.
+- **Highlight the active bank** affects all Spin modules: 1 dims every Spin except the one whose bank the Twister controls. Each Spin saves it in the patch.
 - Resolution selects 127, 254, 508 or 1016 steps. Smoothing selects Off, 5, 20 or 100 ms. Fast turns and knob numbers each have a switch.
 - Face colour selects Black, Graphite, Silver, White, Sand, Navy, Teal, Forest, Burgundy, Plum, Rust or the current image. Brightness selects 100%, 75%, 50% or 30%. **Open image file chooser** takes 1. A person must select the new image in the file dialog.
 - Each of the 16 knobs has a ring style, range, push action and two colors. Style selects Dot, Bar, Blended bar or Spread bar. Range selects 0–10, 0–5, 0–1, ±5, ±10 or ±1 V. Push selects Gate, Toggle, Reset or Fine. Color numbers 1–36 follow the swatches from left to right, top to bottom. The four bank colors are 37–40. A reading of 0 means a custom color.
