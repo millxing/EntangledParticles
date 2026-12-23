@@ -905,6 +905,20 @@ int main() {
 		cable.step(10.f);
 		CHECK(cable.runGate() == 10.f && cable.out(1) == 10.f);
 	}
+	// The score file: the module reads it through EpFile.hpp, also in a folder with letters outside ASCII.
+	{
+		const std::string folder = system::join(system::getTempDirectory(), "ep-score-test-J\xc3\xbcrgen");
+		system::createDirectories(folder);
+		const std::string path = system::join(folder, "s\xc3\xb8ng.score");
+		CHECK(epWriteFile(path, SONG));
+		std::string content;
+		CHECK(ScoreWidget::readText(path, content) && content == SONG);
+		Harness h;
+		CHECK(h.m.loadText(content, "test.score"));
+		system::remove(path);
+		CHECK(!ScoreWidget::readText(path, content) && content == SONG);
+		system::remove(folder);
+	}
 	if (failures == 0)
 		std::printf("Score Rack module: all tests pass\n");
 	return failures == 0 ? 0 : 1;

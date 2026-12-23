@@ -55,10 +55,10 @@ Entangled Particles is a free, open-source collection of 22 modules. It is not a
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.1.2-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.1.2-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.1.2-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.1.2-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.1.3-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.1.3-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.1.3-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.1.3-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, choose `Help` → `Open user folder`, then open the folder named in the table.
 3. Drop the downloaded file into that folder.
@@ -2414,9 +2414,9 @@ Placard has five font families in `res/fonts`, each under the SIL Open Font Lice
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
 
-### Next release
+### 1.3 (plugin version 2.1.3)
 
-- **Songz and Placard on Windows:** the score file and the text file now open when the name of the folder has letters outside the English alphabet, for example `C:\Users\Jürgen\Documents\Rack2\patches`. Before, the module did not find the file there. The same is true for the picture and the MIDI files that Songz saves.
+- **Songz and Placard on Windows:** the score file and the text file now open when the name of the folder has letters outside the English alphabet, for example `C:\Users\Jürgen\Documents\Rack2\patches`. Before, the module did not find the file there. The same is true for the picture and the MIDI files that Songz saves. This change is not yet tested on a Windows computer. If it does not work for you, please [open an issue](https://github.com/millxing/EntangledParticles/issues).
 
 ### 1.2 (plugin version 2.1.2)
 
