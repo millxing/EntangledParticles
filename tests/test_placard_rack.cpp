@@ -129,6 +129,35 @@ int main() {
 		m.changeText("\xef\xbb\xbf# Title");
 		CHECK(m.text == "# Title");
 	}
+	// The file functions of EpFile.hpp, with a path that has letters outside ASCII.
+	{
+		const std::string folder = system::join(system::getTempDirectory(), "ep-test-J\xc3\xbcrgen-\xe6\x97\xa5\xe6\x9c\xac");
+		system::createDirectories(folder);
+		const std::string path = system::join(folder, "s\xc3\xb8ng.placard");
+		const std::string bytes("a\0b\r\n\xff end", 10);
+		CHECK(epWriteFile(path, bytes));
+		std::string back = "old";
+		CHECK(epReadFile(path, back) && back == bytes);
+		CHECK(epReadFile(path, back, 3) && back == std::string("a\0b", 3));
+		CHECK(epWriteFile(path, "") && epReadFile(path, back) && back.empty());
+		std::time_t changed = 0;
+		CHECK(epFileTime(path, changed) && std::fabs(std::difftime(changed, std::time(nullptr))) < 60.0);
+		CHECK(PlacardModule::readFile(path, back));
+		CHECK(!PlacardModule::isOld(path));
+		system::remove(path);
+		back = "kept";
+		CHECK(!epReadFile(path, back) && back == "kept");
+		CHECK(!epFileTime(path, changed) && !PlacardModule::isOld(path));
+		// A folder is not a file.
+		CHECK(!epReadFile(folder, back) && back == "kept");
+		CHECK(!epWriteFile(folder, "x"));
+		// A big file comes back complete, and the limit cuts it.
+		const std::string big(100000, 'z');
+		CHECK(epWriteFile(path, big) && epReadFile(path, back) && back == big);
+		CHECK(PlacardModule::readFile(path, back) && back.size() == PLACARD_MAX_BYTES + 3);
+		system::remove(path);
+		system::remove(folder);
+	}
 	std::printf(failures ? "placard rack tests: %d failures\n" : "placard rack tests passed\n", failures);
 	return failures ? 1 : 0;
 }

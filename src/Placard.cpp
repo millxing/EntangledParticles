@@ -1,10 +1,9 @@
 #include "EpUi.hpp"
+#include "EpFile.hpp"
 #include "PlacardCore.hpp"
 #include <atomic>
 #include <patch.hpp>
-#include <sys/stat.h>
 #include <ctime>
-#include <fstream>
 #include <map>
 #include <mutex>
 #include <sstream>
@@ -174,20 +173,13 @@ struct PlacardModule : EpDisplayModule {
 	}
 
 	static bool readFile(const std::string& path, std::string& content) {
-		std::ifstream file(path.c_str(), std::ios::binary);
-		if (!file)
-			return false;
 		// Three bytes more than the limit, so that the cut at the limit does not go through a character.
-		std::string buffer(PLACARD_MAX_BYTES + 3, '\0');
-		file.read(&buffer[0], buffer.size());
-		buffer.resize(file.gcount());
-		content = buffer;
-		return true;
+		return epReadFile(path, content, PLACARD_MAX_BYTES + 3);
 	}
 
 	static bool isOld(const std::string& path) {
-		struct stat info;
-		return stat(path.c_str(), &info) == 0 && info.st_mtime < rackStart;
+		std::time_t changed = 0;
+		return epFileTime(path, changed) && changed < rackStart;
 	}
 
 	// Reads the file if it is new or changed.
@@ -232,10 +224,7 @@ struct PlacardModule : EpDisplayModule {
 		if ((APP->patch && APP->patch->path.empty() && isOld(path)) || !readFile(path, content))
 			return;
 		if (content != text) {
-			std::ofstream file(path.c_str(), std::ios::binary | std::ios::trunc);
-			file << text;
-			file.close();
-			if (!file) {
+			if (!epWriteFile(path, text)) {
 				WARN("Placard: cannot write %s", path.c_str());
 				return;
 			}
@@ -1070,10 +1059,8 @@ struct PlacardWidget : EpModuleWidget {
 	void showFile() {
 		PlacardModule* m = placardModule();
 		std::string path = m->currentPath();
-		if (!system::isFile(path) || (APP->patch->path.empty() && PlacardModule::isOld(path))) {
-			std::ofstream file(path.c_str(), std::ios::binary | std::ios::trunc);
-			file << m->text;
-		}
+		if (!system::isFile(path) || (APP->patch->path.empty() && PlacardModule::isOld(path)))
+			epWriteFile(path, m->text);
 		m->poll();
 		system::openDirectory(system::getDirectory(path));
 	}

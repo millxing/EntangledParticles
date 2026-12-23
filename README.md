@@ -2414,6 +2414,10 @@ Placard has five font families in `res/fonts`, each under the SIL Open Font Lice
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
 
+### Next release
+
+- **Songz and Placard on Windows:** the score file and the text file now open when the name of the folder has letters outside the English alphabet, for example `C:\Users\Jürgen\Documents\Rack2\patches`. Before, the module did not find the file there. The same is true for the picture and the MIDI files that Songz saves.
+
 ### 1.2 (plugin version 2.1.2)
 
 - **New module: [Placard](#placard).** Large formatted text for patch videos, on a panel of any width or pinned to the screen, with slides that follow a Songz song.

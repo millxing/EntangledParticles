@@ -1,5 +1,6 @@
 #include "plugin.hpp"
 #include "EpUi.hpp"
+#include "EpFile.hpp"
 #include "ScoreFacts.hpp"
 #include "ScoreMidi.hpp"
 #include "ScoreMidiIn.hpp"
@@ -7,7 +8,6 @@
 #include <osdialog.h>
 
 #include <atomic>
-#include <fstream>
 #include <mutex>
 #include <sstream>
 
@@ -1329,13 +1329,7 @@ struct ScoreWidget : EpModuleWidget {
 	}
 
 	static bool readText(const std::string& path, std::string& content) {
-		std::ifstream file(path.c_str(), std::ios::binary);
-		if (!file)
-			return false;
-		std::ostringstream buffer;
-		buffer << file.rdbuf();
-		content = buffer.str();
-		return true;
+		return epReadFile(path, content);
 	}
 
 	// Reads the score file if it is new or changed. A score file is small, so the module
@@ -1400,10 +1394,7 @@ struct ScoreWidget : EpModuleWidget {
 				return;
 			// A patch that is not saved has no folder: use the temporary folder and the title of the score.
 			const std::string page = path.empty() ? system::join(system::getTempDirectory(), scoreFileName(s->title) + ".score.html") : path + ".html";
-			std::ofstream file(page.c_str(), std::ios::binary);
-			file << score::Report::view(*s);
-			file.close();
-			if (file)
+			if (epWriteFile(page, score::Report::view(*s)))
 				system::openBrowser(scoreFileUrl(page));
 		}, !s));
 		// One MIDI file with all lanes, and one for each lane, in a folder next to the score file.
@@ -1415,12 +1406,8 @@ struct ScoreWidget : EpModuleWidget {
 			system::createDirectories(folder);
 			const std::vector<score::MidiFile> files = score::midiFiles(*s, base);
 			bool good = !files.empty();
-			for (size_t i = 0; i < files.size(); ++i) {
-				std::ofstream file(system::join(folder, files[i].name).c_str(), std::ios::binary);
-				file << files[i].bytes;
-				file.close();
-				good = good && file;
-			}
+			for (size_t i = 0; i < files.size(); ++i)
+				good = epWriteFile(system::join(folder, files[i].name), files[i].bytes) && good;
 			if (good)
 				system::openDirectory(folder);
 		}, !s));
@@ -1488,10 +1475,7 @@ struct ScoreWidget : EpModuleWidget {
 				if (path.empty() || !readText(path, content))
 					return;
 				const std::string changed = score::shiftSeeds(content, m->themeShift.load(), m->chordShift.load());
-				std::ofstream file(path.c_str(), std::ios::binary);
-				file << changed;
-				file.close();
-				if (!file)
+				if (!epWriteFile(path, changed))
 					return;
 				m->themeShift = 0;
 				m->chordShift = 0;
