@@ -18,11 +18,11 @@ SINGLE = {
     "Quantizz": "Quantizz", "Growl": "Growl",
     "OndeSpectrale": "OndeSpectrale", "OndeFormantique": "OndeFormantique",
     "Squish": "Squish", "Haas": "Haas", "Nob": "Nob", "Loupe": "Loupe", "Spin": "Spin",
-    "Songz": "Songz", "Spool": "Spool",
+    "Songz": "Songz", "Placard": "Placard", "Spool": "Spool",
 }
 # Keep each expander next to its host in the two-row overview.
 ROWS = [
-    ["Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "QuantizzWithConvert", "QuantizzConvert", "Spin"],
+    ["Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "Placard", "QuantizzWithConvert", "QuantizzConvert", "Spin"],
     ["SplineLab", "Impulse", "Orbitz", "Bounce", "BounceView", "Spool", "OndeSpectrale", "OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe"],
 ]
 BACKGROUND = (24, 25, 27)

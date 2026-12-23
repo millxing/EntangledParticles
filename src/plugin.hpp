@@ -23,3 +23,4 @@ extern Model* modelNob;
 extern Model* modelSquish;
 extern Model* modelSpool;
 extern Model* modelScore;
+extern Model* modelPlacard;

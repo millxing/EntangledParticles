@@ -37,6 +37,7 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 | Hosking MIDI | View selects Steps or Time. |
 | Hosking Snap | Slot change selects next clock or immediate. Three switches control key recall, continuing from a slot on LIVE and skipping empty slots. |
 | Songz (model `Songz`) | Start bar takes 1–9999. Loop the section that plays takes 0 or 1. Solo output and Mute output take 0 (none) or the number of an output of the lane, 1–48. Play (own clock) takes 0 or 1 and has a function only with no cable in CLK. These five are for listening and are not saved. Theme seed shift and Chord seed shift take 0–99. Lane view takes 0 or 1. Score file number takes 1–8. The arrangement is in a text file next to the patch, not in parameters: see the [Songz manual](SONGZ.md). |
+| Placard | Width takes 6–200 HP. Font is Mono, Sans, Condensed, Clear, Serif, Display. Auto-fit is Off, each slide by itself, one size for all slides. Also text size, alignment, transition, the pinned caption, File number 1–8, and Slide 1–100 with no cable at SLIDE. The text is in a file next to the patch, not in parameters: see the [Placard manual](PLACARD.md). |
 | SplineLab (`SplineLab`) | LFO range and Level compensation are switches. |
 | Impulse | Loop, Monophonic, Sum OUT to mono. ENV range selects 2.5, 5 or 10 V. |
 | Bounce | Range selects positive 10, 5, 3, 2, 1 V, then bipolar ranges in the same order. Polyphony is 1–16 when Initial is unpatched. |

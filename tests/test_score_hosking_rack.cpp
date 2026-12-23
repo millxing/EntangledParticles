@@ -1,6 +1,6 @@
 // Test of Score together with Hosking and Hosking Snap, without the Rack window.
 // The patch of the test: clock -> Score CLK. Score CLK output -> Hosking CLK. Score SLOT -> Snap SLOT.
-// Reset -> Score RST and Hosking RST. Each cable has a delay of one sample, as in Rack.
+// Reset -> Score RST input. Score RST output -> Hosking RST. Each cable has a delay of one sample.
 // The test shows that Hosking plays the first step of a section with the slot of that section.
 // Run with: make test-rack
 
@@ -75,10 +75,11 @@ struct Patch {
 	float clockVolts = 0.f;
 	float resetVolts = 0.f;
 
-	Patch() {
+	explicit Patch(bool externalClock = true) {
 		args.sampleRate = 48000.f;
 		args.sampleTime = 1.f / 48000.f;
 		hosking.m.model = modelHosking;
+		score.inputs[ScoreModule::CLOCK_INPUT].channels = externalClock ? 1 : 0;
 		snap.model = modelHoskingSnap;
 		hosking.m.rightExpander.module = &snap;
 		snap.leftExpander.module = &hosking.m;
@@ -89,8 +90,6 @@ struct Patch {
 
 	// One sample: each module, then each cable.
 	void tick() {
-		// As with a cable in CLK (with no cable, the module uses its own clock).
-		score.inputs[ScoreModule::CLOCK_INPUT].channels = 1;
 		score.inputs[ScoreModule::CLOCK_INPUT].setVoltage(clockVolts);
 		score.inputs[ScoreModule::RESET_INPUT].setVoltage(resetVolts);
 		score.process(args);
@@ -98,7 +97,7 @@ struct Patch {
 		snap.process(args);
 		++args.frame;
 		hosking.m.inputs[Hosking::CLOCK_INPUT].setVoltage(score.outputs[ScoreModule::CLOCK_OUTPUT].getVoltage());
-		hosking.m.inputs[Hosking::RESET_INPUT].setVoltage(resetVolts);
+		hosking.m.inputs[Hosking::RESET_INPUT].setVoltage(score.outputs[ScoreModule::RESET_OUTPUT].getVoltage());
 		snap.inputs[HoskingSnap::SLOT_INPUT].setVoltage(score.outputs[ScoreModule::SLOT_OUTPUT].getVoltage());
 	}
 	void ticks(int samples) {
@@ -134,6 +133,35 @@ int main() {
 	for (int k = 0; k < 48; ++k)
 		different += std::fabs(a[k] - b[k]) > 1e-4f ? 1 : 0;
 	CHECK(different > 20);
+
+	// Songz as master. Press RESET during each half of the clock and while paused.
+	{
+		Patch master(false);
+		master.hosking.seed(SEED_A);
+		CHECK(master.score.loadText("tempo 120\nclock 4\nsection one 2 bars\nform one\n", "master.score"));
+		ScoreDisplay display;
+		display.module = &master.score;
+		display.box.size = Vec(580.f, 124.f);
+		master.ticks(100);
+		master.score.playOn = true;
+		for (int phase : {300, PERIOD / 2 + 300}) {
+			master.ticks(3 * PERIOD + phase);
+			CHECK(master.hosking.m.engine.clockCount() == 4);
+			CHECK(display.click(SCORE_D_RESET.getCenter()));
+			master.ticks(100);
+			CHECK(master.hosking.m.engine.clockCount() == 1);
+			CHECK(master.hosking.gate() && std::fabs(master.hosking.pitch() - a[0]) < 1e-4f);
+			master.ticks(PERIOD);
+			CHECK(master.hosking.m.engine.clockCount() == 2);
+			CHECK(std::fabs(master.hosking.pitch() - a[1]) < 1e-4f);
+			master.score.playOn = false;
+			master.ticks(100);
+			CHECK(display.click(SCORE_D_RESET.getCenter()));
+			master.ticks(100);
+			CHECK(master.hosking.m.engine.clockCount() == 0 && !master.hosking.gate());
+			master.score.playOn = true;
+		}
+	}
 
 	Patch p;
 	// As MCPnotes says for the SLOT method: each of the 8 slots has its own fixed voltage.

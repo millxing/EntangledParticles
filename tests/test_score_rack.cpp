@@ -96,6 +96,7 @@ struct Harness {
 	}
 	float slot() { return m.outputs[ScoreModule::SLOT_OUTPUT].getVoltage(); }
 	float clock() { return m.outputs[ScoreModule::CLOCK_OUTPUT].getVoltage(); }
+	float rst() { return m.outputs[ScoreModule::RESET_OUTPUT].getVoltage(); }
 	float runGate() { return m.outputs[ScoreModule::RUN_OUTPUT].getVoltage(); }
 	float end() { return m.outputs[ScoreModule::END_OUTPUT].getVoltage(); }
 };
@@ -137,7 +138,7 @@ int main() {
 		h.run(20000);
 		for (int j = 1; j <= score::OUTPUTS; ++j)
 			CHECK(h.out(j) == 0.f);
-		CHECK(h.slot() == 0.f && h.clock() == 0.f && h.runGate() == 0.f && h.end() == 0.f);
+		CHECK(h.slot() == 0.f && h.clock() == 0.f && h.runGate() == 0.f && h.end() == 0.f && h.rst() == 0.f);
 		CHECK(h.m.shownState.load() == ScoreModule::SHOW_ARMED);
 		json_t* data = h.m.dataToJson();
 		CHECK(std::string(json_string_value(json_object_get(data, "status"))) == "no score");
@@ -234,6 +235,7 @@ int main() {
 		h.run(30000);
 		h.wait(300);
 		h.step(10.f, 10.f);
+		CHECK(h.rst() == 10.f);
 		CHECK(h.m.shownState.load() == ScoreModule::SHOW_PLAY);
 		CHECK(closeTo(h.out(1), 10.f) && closeTo(h.out(4), 10.f) && closeTo(h.clock(), 10.f));
 		CHECK(std::fabs(h.m.shownPosition.load()) < 1e-3f);
@@ -400,7 +402,8 @@ int main() {
 	// Outputs 25 to 48. Their ports are after END, and the ports of the first version did not change.
 	{
 		CHECK(ScoreModule::SLOT_OUTPUT == 24 && ScoreModule::CLOCK_OUTPUT == 25 && ScoreModule::RUN_OUTPUT == 26 && ScoreModule::END_OUTPUT == 27);
-		CHECK(ScoreModule::OUTPUTS_LEN == 52);
+		CHECK(ScoreModule::RESET_OUTPUT == 52 && ScoreModule::OUTPUTS_LEN == 53);
+		CHECK(ScoreModule::laneOfPort(ScoreModule::RESET_OUTPUT) == -1);
 		CHECK(ScoreModule::laneOutput(0) == 0 && ScoreModule::laneOutput(23) == 23 && ScoreModule::laneOutput(24) == 28 && ScoreModule::laneOutput(47) == 51);
 		CHECK(ScoreModule::laneOfPort(5) == 5 && ScoreModule::laneOfPort(24) == -1 && ScoreModule::laneOfPort(27) == -1);
 		CHECK(ScoreModule::laneOfPort(28) == 24 && ScoreModule::laneOfPort(51) == 47);
@@ -428,6 +431,7 @@ int main() {
 		CHECK(h.ends == 0 && h.m.shownPosition.load() > 3.9f);
 		// The pulse at the end of section a: the start of section a again.
 		h.run(1);
+		CHECK(h.rst() == 0.f);
 		CHECK(h.ends == 0 && h.m.shownPosition.load() < 0.01f && closeTo(h.runGate(), 10.f));
 		CHECK(closeTo(h.out(1), 10.f) && closeTo(h.slot(), 1.875f));
 		CHECK(h.m.shownState.load() == ScoreModule::SHOW_PLAY);
@@ -436,6 +440,7 @@ int main() {
 		// The loop goes off: section b plays next, and the song ends.
 		h.m.loopOn = false;
 		h.run(4 * 96000 - h.phase + 1);
+		CHECK(h.rst() == 0.f);
 		CHECK(h.ends == 0 && closeTo(h.slot(), 5.625f));
 		h.run(5 * 96000 - h.phase + 1);
 		CHECK(h.ends == 1 && h.runGate() == 0.f);
@@ -535,9 +540,9 @@ int main() {
 		h.m.loadText(SONG, "test.score");
 		// A section: the song starts there.
 		CHECK(d.click(Vec(400.f, 37.f)));
-		CHECK(h.m.startBar.load() == 2 && h.m.jumpRequest.load());
+		CHECK(h.m.startBar.load() == 2);
 		h.wait(1);
-		CHECK(closeTo(h.m.shownPosition.load(), 4.f));
+		CHECK(closeTo(h.m.shownPosition.load(), 4.f) && h.rst() == 10.f);
 		CHECK(d.click(Vec(100.f, 37.f)));
 		CHECK(h.m.startBar.load() == 1);
 		h.wait(1);
@@ -633,6 +638,7 @@ int main() {
 		// Play after the end: the song starts again.
 		h.m.playOn = true;
 		h.wait(1);
+		CHECK(h.rst() == 10.f && h.clock() == 10.f);
 		CHECK(h.m.shownState.load() == ScoreModule::SHOW_PLAY && std::fabs(h.m.shownPosition.load()) < 1e-3f);
 		CHECK(closeTo(h.out(1), 10.f) && closeTo(h.slot(), 1.875f) && closeTo(h.runGate(), 10.f));
 		// Play off: the song stops immediately, and it stays where it is.
@@ -649,6 +655,7 @@ int main() {
 		h.wait(1);
 		CHECK(h.m.shownState.load() == ScoreModule::SHOW_PLAY && closeTo(h.runGate(), 10.f) && closeTo(h.clock(), 10.f));
 		CHECK(std::fabs(h.m.shownPosition.load() - paused) < 0.01f);
+		CHECK(h.rst() == 0.f);
 		h.wait(24000);
 		CHECK(std::fabs(h.m.shownPosition.load() - paused - 1.f) < 0.01f);
 		// A reset while the song plays: the song starts again and continues to play.
@@ -832,21 +839,32 @@ int main() {
 		h.wait(1);
 		CHECK(h.m.shownPosition.load() > 0.9f && h.m.shownState.load() == ScoreModule::SHOW_PAUSED);
 		CHECK(d.click(SCORE_D_RESET.getCenter()));
-		h.wait(6001);
+		h.wait(1);
+		CHECK(h.rst() == 10.f && h.clock() == 0.f);
+		h.wait(46);
+		CHECK(h.rst() == 10.f);
+		h.wait(3);
+		CHECK(h.rst() == 0.f);
 		CHECK(closeTo(h.m.shownPosition.load(), 0.f) && h.m.shownState.load() == ScoreModule::SHOW_ARMED);
 		CHECK(!h.m.playOn.load() && h.runGate() == 0.f && h.clock() == 0.f && h.out(4) == 0.f);
 		CHECK(d.click(SCORE_D_PLAY.getCenter()));
 		h.wait(1);
 		CHECK(h.runGate() == 10.f && h.out(1) == 10.f);
+		CHECK(h.rst() == 0.f);
 		CHECK(d.click(Vec(400.f, 37.f)));
 		h.wait(1);
+		CHECK(h.rst() == 10.f);
 		CHECK(h.m.startBar.load() == 2 && closeTo(h.m.shownPosition.load(), 4.f));
+		h.wait(100);
 		h.m.loopOn = true;
 		h.m.muteBits = 4;
 		h.m.soloBits = 1;
 		CHECK(d.click(SCORE_D_RESET.getCenter()));
 		h.wait(1);
 		CHECK(h.m.startBar.load() == 1 && closeTo(h.m.shownPosition.load(), 0.f));
+		CHECK(h.rst() == 10.f && h.clock() == 0.f);
+		h.wait(1);
+		CHECK(h.clock() == 10.f);
 		CHECK(h.m.playOn.load() && h.runGate() == 10.f && h.out(1) == 10.f);
 		CHECK(h.m.loopOn.load() && h.m.muteBits.load() == 4 && h.m.soloBits.load() == 1);
 	}

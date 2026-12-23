@@ -69,6 +69,13 @@ struct ShotModel : plugin::Model {
 			if (auto* display = dynamic_cast<EpDisplayModule*>(m))
 				display->color = 2;  // Cyan in the Display color menu.
 		}
+		if (inner == modelPlacard) {
+			json_t* data = m->dataToJson();
+			json_object_set_new(data, "slide", json_integer(2));
+			json_object_set_new(data, "text", json_string("The bass\n===\n# Two voices, one clock\nThe bass leaves room for the **snare**.\n\n- Kick on the one\n> - Bass on the offbeat\n- Echo in *triplets*\n===\nThe end"));
+			m->dataFromJson(data);
+			json_decref(data);
+		}
 		engine::Module* sides[2] = {nullptr, nullptr};
 		if (left) {
 			sides[0] = left->createModule();
@@ -169,6 +176,7 @@ void init(Plugin* p) {
 	addShot(p, "HoskingMidi", modelHoskingMidi, modelHosking);
 	addShot(p, "HoskingSnap", modelHoskingSnap, modelHosking);
 	addShot(p, "Songz", modelScore);
+	addShot(p, "Placard", modelPlacard);
 	addShot(p, "SplineLab", modelSplineLab2);
 	addShot(p, "Impulse", modelImpulse);
 	addShot(p, "Spool", modelSpool);
@@ -199,6 +207,7 @@ void init(Plugin* p) {
 	p->addModel(modelHoskingMidi);
 	p->addModel(modelHoskingSnap);
 	p->addModel(modelScore);
+	p->addModel(modelPlacard);
 	p->addModel(modelSplineLab2);
 	p->addModel(modelImpulse);
 	p->addModel(modelSpool);

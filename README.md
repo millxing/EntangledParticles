@@ -1,7 +1,7 @@
 <h1 align="center">Entangled Particles</h1>
 
 <p align="center">
-  <b>21 modules for VCV Rack 2</b><br>
+  <b>22 modules for VCV Rack 2</b><br>
   Generative melody, song arrangement, modulation, pitch, synthesis, effects, and hardware control. Polyphonic almost everywhere.
 </p>
 
@@ -22,15 +22,16 @@
 
 <p align="center"><img src="docs/screenshots/EntangledParticles.png" alt="All Entangled Particles modules" width="100%"></p>
 
-<p align="center"><sub>All 21 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
+<p align="center"><sub>All 22 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
 
-Entangled Particles is a free, open-source collection of 21 modules. It is not another set of the usual oscillators, filters and LFOs. Most of the modules start from one unusual idea and follow it all the way through:
+Entangled Particles is a free, open-source collection of 22 modules. It is not another set of the usual oscillators, filters and LFOs. Most of the modules start from one unusual idea and follow it all the way through:
 
 - **Melodies that remember where they have been.** [Hosking](#hosking) writes four tracks of melody with a long-memory statistical process, so a line wanders and comes back the way a tune does. All four tracks can grow from one theme, which gives you a lead, a bass and two more variations that belong together. The same settings always give the same melody.
 - **A whole song in a text file.** [Songz](#songz) plays an arrangement from a file you can read: sections, drums with velocity, chords, ramps and one-time events on 48 outputs. It can build the melodic parts of the song from a single theme.
+- **A patch that explains itself.** [Placard](#placard) shows large, well-set text on the panel or as a caption over the whole patch. Songz turns its slides, so the narration of a video plays along with the music, take after take.
 - **Sounds you draw.** Draw one cycle of a waveform in [SplineLab](#splinelab), then drag each node to where you want it to go and let four knobs or CVs move the wave. Draw the spectrum of a bell in [Onde Spectrale](#onde-spectrale). Sweep four formants through the vowels in [Onde Formantique](#onde-formantique).
 - **Modulation with a shape of its own.** [Orbitz](#orbitz) makes random CV loops that close with no jump at the loop point. [Bounce](#bounce) drops a frictionless ball into a bowl and hands you its position as a voltage.
-- **Polyphony almost everywhere.** 18 of the 21 modules work with polyphonic cables, most of them with up to 16 channels: voices, envelopes, effects, quantizers and modulation sources. You can build a complete polyphonic voice with one cable between each pair of modules. See [Polyphony](#polyphony).
+- **Polyphony almost everywhere.** 18 of the 22 modules work with polyphonic cables, most of them with up to 16 channels: voices, envelopes, effects, quantizers and modulation sources. You can build a complete polyphonic voice with one cable between each pair of modules. See [Polyphony](#polyphony).
 - **Hardware you set up from the patch.** [Spin](#spin) makes a MIDI Fighter Twister part of the patch. Right-click a knob to change its range, push action, ring and color, and the hardware follows.
 - **Open to AI agents.** Every right-click menu setting of every module is available to [RackMCP](#rackmcp-menu-controls), so an agent can set up the modules as completely as you can by hand.
 
@@ -40,7 +41,7 @@ Entangled Particles is a free, open-source collection of 21 modules. It is not a
 |---|---|
 | **Start** | [Install](#install) · [The modules](#the-modules) · [Common features](#common-features) |
 | **Melody** | [Hosking](#hosking) · [Hosking CV](#hosking-cv) · [Hosking MIDI](#hosking-midi) · [Hosking Snap](#hosking-snap) |
-| **Arrangement** | [Songz](#songz) ([manual](docs/SONGZ.md)) |
+| **Arrangement** | [Songz](#songz) ([manual](docs/SONGZ.md)) · [Placard](#placard) ([manual](docs/PLACARD.md)) |
 | **Modulation** | [Impulse](#impulse) · [Orbitz](#orbitz) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
 | **Sound** | [SplineLab](#splinelab) ([guide](docs/SPLINELAB2.md)) · [Spool](#spool) · [Onde Spectrale](#onde-spectrale) ([manual](docs/ONDE_SPECTRALE_MANUAL.md)) · [Onde Formantique](#onde-formantique) ([manual](docs/ONDE_FORMANTIQUE_MANUAL.md)) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
@@ -54,10 +55,10 @@ Entangled Particles is a free, open-source collection of 21 modules. It is not a
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.1.1-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.1.1-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.1.1-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.1.1-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.1.2-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.1.2-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.1.2-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.1.2-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, choose `Help` → `Open user folder`, then open the folder named in the table.
 3. Drop the downloaded file into that folder.
@@ -80,6 +81,7 @@ Entangled Particles is not in the VCV Library.
 | [Hosking Snap](#hosking-snap) | 8&nbsp;HP | Expander. Catches the current state of all four Hosking tracks in eight slots and plays the slots back, so a generative patch can have a verse and a chorus. | – |
 | **Arrangement** | | | |
 | [Songz](#songz) | 40&nbsp;HP | Plays the arrangement of a whole song from a text file: sections, drums with velocity, written notes, ramps, gates and one-time events on 48 outputs. Loops a section, mutes and solos each lane, and shows the notes of the lanes. Runs from a clock module or from its own clock, where each section can have its own tempo. Builds the melodic parts from one theme: forms of the theme, chords, bass and counter-melody. The theme can come from a MIDI file. Saves a picture and MIDI files of the song. Selects the slots of Hosking Snap. Made for AI agents that use [RackMCP](#rackmcp-menu-controls). | Note lanes: up to 16 channels |
+| [Placard](#placard) | 6 to 200&nbsp;HP | Large formatted text for patch videos: headings, bold, bullets, color and six fonts, on the panel or pinned to the screen. Up to 100 slides that follow the song. | – |
 | **Modulation** | | | |
 | [Impulse](#impulse) | 8&nbsp;HP | Attack-decay envelope with a VCA built in. One module turns an oscillator into a plucked voice. | Up to 16 voices |
 | [Orbitz](#orbitz) | 12&nbsp;HP | Random CV loops that close without a jump: the voltage and the slope match at the loop point. A seed brings any loop back. | Up to 16 channels |
@@ -104,11 +106,11 @@ Entangled Particles is not in the VCV Library.
 
 ## Common features
 
-The modules share one look and one set of habits. Learn them on one panel and you know them on all 21.
+The modules share one look and one set of habits. Learn them on one panel and you know them on all 22.
 
 ### Polyphony
 
-Polyphony is not an extra on a few modules here. It runs through the whole collection: 18 of the 21 modules work with polyphonic cables, most of them with up to 16 channels. The three exceptions carry no signal of their own: Hosking MIDI is a display, Hosking Snap stores and recalls slots, and Loupe is a magnifying glass. Every module that makes or processes a signal is polyphonic.
+Polyphony is not an extra on a few modules here. It runs through the whole collection: 18 of the 22 modules work with polyphonic cables, most of them with up to 16 channels. The four exceptions carry no signal of their own: Hosking MIDI and Placard are displays, Hosking Snap stores and recalls slots, and Loupe is a magnifying glass. Every module that makes or processes a signal is polyphonic.
 
 The rule is the same nearly everywhere. A polyphonic cable gives channel 1 to voice 1, channel 2 to voice 2, and so on. A mono cable goes to all voices. So one mono LFO can move every voice together, and one polyphonic CV can give every voice its own value. The section of each module has the details.
 
@@ -143,7 +145,7 @@ Right-click the panel of any module and choose **Panel theme → Dark** or **Lig
 
 Choose **Display color** to change the color of the text, curve or animation on the screen: **Green** (default), **Amber**, **Cyan**, **Magenta**, **White** or **Red**. Rack saves this choice for each module, independently of its panel theme, so you can color-code the modules in a patch.
 
-Hosking, Hosking CV, Hosking MIDI and Hosking Snap use fixed colors for the four tracks. The other 17 modules have the **Display color** menu. Some indicators keep their own colors. Spin, for example, shows the color that you set for each knob. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
+Hosking, Hosking CV, Hosking MIDI and Hosking Snap use fixed colors for the four tracks. The other 18 modules have the **Display color** menu. Some indicators keep their own colors. Spin, for example, shows the color that you set for each knob. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
 
 | Feature | Description |
 |---|---|
@@ -773,13 +775,35 @@ The two slots have the same track values, so they play the same pattern in two k
 
 A modular patch is good at a loop and bad at a song. Songz fixes that. It plays the arrangement of a song from a text file that sits beside your patch. The file says which sections the song has, which voices play in each one, and what happens at which bar: a drum fill, a filter ramp, a pad that stops two beats before the chorus, one bell note in bar 51.
 
-Songz makes no sound of its own. Its 48 outputs play drums with velocity, written notes and chords, ramps, gates, one-time events, and the end of the song. It runs from a clock module or from its own clock, where each section can have its own tempo. You can loop one section while you work on it, and mute or solo each lane.
+Songz makes no sound of its own. Its 48 lane outputs play drums with velocity, written notes and chords, ramps, gates and one-time events. It runs from a clock module or from its own clock, where each section can have its own tempo. You can loop one section while you work on it, and mute or solo each lane.
+
+Connect the `CLK` and `RST` outputs at the bottom right to the matching inputs on Hosking. Click **RESET** on Songz to restart both together. If paused, Hosking waits at step 1 until you press **PLAY**.
 
 It can also write the melodic parts for you from one **theme**: forms of the theme for each section (higher, mirrored, backwards, slower), the chords, a bass from the chords, and a counter-melody. The theme can come from a MIDI file. And it works with Hosking: Songz tells each Hosking Snap which slot to play.
 
 Songz reads the file again whenever it changes, so you edit the text and hear the result. It was made for AI agents that write songs through [RackMCP](#rackmcp-menu-controls), which can patch modules but cannot write an arrangement into one. A text file solves that, and a person can read it too.
 
 Read the [Songz manual](docs/SONGZ.md) for the score language, the score tool, pictures and MIDI files of the song, and the steps for an agent.
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
+## Placard
+
+<p align="center"><img src="docs/screenshots/Placard.png" alt="Placard panel" height="420"></p>
+
+**Words for your patch.** Anyone who has made a patch video knows the problem: the music explains nothing, and a caption added later never sits where the patch is. Placard puts the words in Rack. It is a big, quiet display for headings, bold, italics, bullets and color, and its text grows to fill whatever panel you give it.
+
+Pull the bottom right corner to make it from 6 to 200 HP wide. Double-click to write. Or pin the text to the screen, and it floats over the patch as a caption that keeps its size when you zoom.
+
+**The narration can follow the song.** Write up to 100 slides, connect one [Songz](#songz) output to the `SLIDE` input, and each slide appears at its bar. Play the song again, and the narration plays again.
+
+The default font is Share Tech Mono, the lettering of these panels. Five more are matched to it in size: **Sans**, **Condensed**, **Clear**, **Serif** and **Display**, each with a true bold and italic.
+
+Placard reads its text from a small file next to the patch and shows each change at once. So an agent can narrate through that file while it builds a patch with [RackMCP](#rackmcp-menu-controls).
+
+Read the [Placard manual](docs/PLACARD.md) for the text marks, the slides, the timing check and the steps for an agent.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -2372,12 +2396,15 @@ You need the [VCV Rack 2 SDK](https://vcvrack.com/manual/Building#Building-Rack-
 | `make test` | Runs the tests of the engines (no Rack code). |
 | `make test-rack` | Runs the tests of the Rack modules. |
 | `make test-menus` | Checks the RackMCP menu controls of every module. |
+| `make placard-tool` | Makes the command line tool that checks the timing of Placard slides against a score (`build/placard`). See the [Placard manual](docs/PLACARD.md#slides-that-follow-the-song). |
 | `make score-tool` | Makes the command line tool for Songz score files (`build/score`). See the [Songz manual](docs/SONGZ.md#the-score-tool). |
 | `tools/screenshots.sh` | Makes the pictures of this manual again, with each module at its default settings. It needs VCV Rack 2 and Python 3 with Pillow. It does not change your Rack folder. |
 
-The panels are drawn in code. The SVG files in `res` are nothing more than grey rectangles. The shared panel parts (jacks, output plates, text switches, modulation marks, screws) are in `src/EpUi.hpp`.
+The panels are drawn in code. The SVG files in `res` are nothing more than gray rectangles. The shared panel parts (jacks, output plates, text switches, modulation marks, screws) are in `src/EpUi.hpp`.
 
 Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David Reid (`vendor/dr_wav.h`, public domain or MIT-0).
+
+Placard has five font families in `res/fonts`, each under the SIL Open Font License: Share by Carrois, Barlow Condensed by Jeremy Tribby, Atkinson Hyperlegible by the Braille Institute, IBM Plex Serif by IBM, and Chakra Petch by Cadson Demak. The license files are in the same folder.
 
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
@@ -2386,6 +2413,11 @@ Spool reads WAV files with [dr_wav](https://github.com/mackron/dr_libs) by David
 ## Versions
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
+
+### 1.2 (plugin version 2.1.2)
+
+- **New module: [Placard](#placard).** Large formatted text for patch videos, on a panel of any width or pinned to the screen, with slides that follow a Songz song.
+- **Songz:** a new `RST` output between `CLK` and `RUN`. It sends a reset pulse when you click **RESET**, jump to a section, change the start bar, send a pulse to the `RST` input, or press **PLAY** after the end of the song. Connect `CLK` and `RST` to Hosking or to a sequencer, and it restarts together with the song. On the panel, `SLOT` and `CLK` moved one place to the left. The cables of your patches stay on the same outputs.
 
 ### 1.1 (plugin version 2.1.1)
 

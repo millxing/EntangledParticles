@@ -43,6 +43,7 @@ The module reads the file again each time the file changes. You do not have to c
 | `1` to `48` | The outputs of the lanes. A drum lane and a note lane each use two outputs side by side, with a line between them. |
 | `SLOT` | The voltage for the `SLOT` input of each Hosking Snap. It changes at the start of each section that has `snap`. |
 | `CLK` output | The clock from the `CLK` input (or the own clock), but only while the song plays. Use it for Hosking and for each sequencer, and they all stop at the end of the song. |
+| `RST` output | A 10 V trigger lasting 1 ms when you click **RESET**, send a pulse to the `RST` input, jump to a section, change the start bar or press **PLAY** after the song ends. |
 | `RUN` | 10 V while the song plays. 0 V before the start, after the end, and while the clock is stopped. |
 | `END` | One trigger at the end of the song. Connect it to the run input of the clock module to stop the clock. |
 
@@ -70,6 +71,8 @@ Before the start and after the end, each gate and trigger is low, and each volta
 Click **RESET** between **LOOP** and the playback state. The button flashes and sets the start bar to 1. If the song is paused, it stays stopped: click **PLAY** to start from bar 1. If the song is playing, it restarts immediately. With an external clock, Songz waits for the next pulse.
 
 **RESET** keeps the loop, mute and solo settings. To return to a selected section instead, click that section or send a pulse to the **RST** input.
+
+To reset Hosking with Songz, connect the **CLK** and **RST** outputs at the bottom right of Songz to the matching inputs on Hosking. A reset reaches Hosking even while paused. Hosking plays step 1 on the first clock pulse. Resuming from pause, crossing a section boundary and repeating a loop leave Hosking running through its own pattern.
 
 ### The own clock
 
@@ -133,13 +136,14 @@ When you work on a chorus, you don't want to sit through the intro each time. Th
 
 ## How to connect it
 
-Songz sits in the middle of the patch. The clock goes in, and everything that makes sound takes its timing and its notes from Songz.
+When Songz sets the tempo, leave its `CLK` input empty and use **PLAY**. If you use an external clock, connect its clock and reset to the two inputs at the bottom left of Songz.
 
 | From | To | Why |
 |---|---|---|
 | Clock module, ×4 output (sixteenth notes) | Songz `CLK` | The time of the song. |
-| Clock module, reset output | Songz `RST`, and the reset input of Hosking and of each sequencer | All start together. |
+| Clock module, reset output | Songz `RST` input | The external clock can reset the song. |
 | Songz `CLK` output | Hosking `CLK`, and the clock input of each sequencer | They stop at the end of the song. |
+| Songz `RST` output | Hosking `RST`, and the reset input of each sequencer | The Songz **RESET** button and external resets reach the sequencers. |
 | Songz `SLOT` | `SLOT` of each Hosking Snap | The section selects the slot. |
 | Songz `END` | Run input of the clock module | The clock stops at the end. |
 | A drum lane: trigger and level | A sampler: trigger input and level input | Drums with velocity. |
@@ -703,8 +707,9 @@ An agent that writes the score file does not need the seed shifts. Change the se
 | Output `CLK` | 25 |
 | Output `RUN` | 26 |
 | Output `END` | 27 |
+| Output `RST` | 52 |
 
-Outputs 25 to 48 were added in a later version. Their ports come after `END`, so that the ports of outputs 1 to 24 and of `SLOT`, `CLK`, `RUN` and `END` did not change. The report of `score check` gives this rule when a score uses an output above 24.
+Outputs 25 to 48 were added in a later version. Their ports come after `END`, so that the ports of outputs 1 to 24 and of `SLOT`, `CLK`, `RUN` and `END` did not change. The `RST` output is newer still, so it has the last port, 52, although it sits between `CLK` and `RUN` on the panel. The report of `score check` gives this rule when a score uses an output above 24.
 
 If `inspect_module` reports different IDs, use the IDs that it reports.
 
@@ -727,7 +732,7 @@ If `inspect_module` reports different IDs, use the IDs that it reports.
 | The Snap plays the wrong slot. | Turn off **NEXT, RST, and SLOT use only slots with data** on the Snap, and set `PLAY` on. |
 | A lane in the `play` list is silent. | A drum, note or trig lane needs a main pattern (a line with no place). |
 | A main pattern never plays. | No section has the lane after `play`. `score check` gives a warning. |
-| Hosking and the score are not together after a stop. | Send a reset to both. Songz waits for the next clock pulse, and Hosking plays step 1 on that pulse. |
+| Hosking and the score are not together after a stop. | Connect Songz `CLK` and `RST` outputs directly to Hosking, then click **RESET** on Songz. If paused, click **PLAY**. |
 | The song does not start at bar 1. | The menu item **Start at** is not at the start of the song. Click the first section on the display. |
 | The song does not end. One section repeats. | `LOOP` is on. Click `LOOP` on the display. |
 | A lane is silent, and its label above the output is faint. | The lane has a mute, or a different lane has a solo. Use the menu item **All lanes on (no mute, no solo)**. |

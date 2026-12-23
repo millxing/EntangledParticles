@@ -1,7 +1,7 @@
 {
   "slug": "EntangledParticles",
   "name": "Entangled Particles",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "license": "MIT",
   "brand": "Entangled Particles",
   "author": "Spunoza",
@@ -10,7 +10,7 @@
   "manualUrl": "https://github.com/millxing/EntangledParticles#readme",
   "sourceUrl": "https://github.com/millxing/EntangledParticles",
   "donateUrl": "",
-  "changelogUrl": "https://github.com/millxing/EntangledParticles/releases",
+  "changelogUrl": "https://github.com/millxing/EntangledParticles#versions",
   "modules": [
     {
       "slug": "Hosking",
@@ -63,6 +63,16 @@
         "Sequencer",
         "Clock modulator",
         "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Placard",
+      "name": "Placard",
+      "description": "Large formatted text for patch videos: headings, bold,\nbullets and six fonts. It reads a text file as it\nchanges, and Songz can turn the slides with the song.",
+      "manualUrl": "https://github.com/millxing/EntangledParticles#placard",
+      "tags": [
+        "Visual",
+        "Utility"
       ]
     },
     {

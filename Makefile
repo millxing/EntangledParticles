@@ -34,6 +34,8 @@ test:
 	./build/test_squish_core
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O1 -I src tests/test_score_core.cpp -o build/test_score_core
 	./build/test_score_core
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -I src tests/test_placard_core.cpp -o build/test_placard_core
+	./build/test_placard_core
 
 # Tests of the Rack modules (knobs, clock, outputs, patch save and load).
 .PHONY: test-rack
@@ -70,6 +72,8 @@ test-rack:
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_score_rack
 	$(CXX) -std=c++11 -O2 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_score_hosking_rack.cpp -L $(RACK_DIR) -lRack -o build/test_score_hosking_rack
 	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_score_hosking_rack
+	$(CXX) -std=c++11 -O2 -I $(RACK_DIR)/include -I $(RACK_DIR)/dep/include tests/test_placard_rack.cpp -L $(RACK_DIR) -lRack -o build/test_placard_rack
+	DYLD_LIBRARY_PATH=$(RACK_DIR) ./build/test_placard_rack
 
 # The command line tool for score files: checks a file and prints facts about the song (docs/SONGZ.md).
 # No Rack code is necessary.
@@ -78,9 +82,15 @@ score-tool:
 	mkdir -p build
 	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O2 -I src tools/score_tool.cpp -o build/score
 
+# The command line tool for Placard files: checks the slides against a score (docs/PLACARD.md).
+.PHONY: placard-tool
+placard-tool:
+	mkdir -p build
+	$(CXX) -std=c++11 -Wall -Wextra -pedantic -O2 -I src tools/placard_tool.cpp -o build/placard
+
 ifeq ($(strip $(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk
-else ifneq ($(filter-out test test-rack score-tool,$(MAKECMDGOALS)),)
+else ifneq ($(filter-out test test-rack score-tool placard-tool,$(MAKECMDGOALS)),)
 include $(RACK_DIR)/plugin.mk
 endif
 

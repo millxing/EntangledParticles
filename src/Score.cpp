@@ -25,9 +25,8 @@
 // Play starts and stops the song, and a section can have its own tempo.
 // Outputs 1 to 48 belong to the lanes of the score. SLOT is the voltage for the SLOT input of
 // each Hosking Snap. CLK passes the clock only while the song plays, so the sequencers that
-// get this clock stop at the end. RUN is high while the song plays (low while the clock is
-// stopped). END gives one trigger
-// at the end (for the RUN input of the clock module).
+// get this clock stop at the end. RST resets them on a rewind or a manual jump.
+// RUN is high while the song plays. END gives one trigger at the end.
 //
 // The module does not save its position: the patch data changes only when the score changes.
 // (RackMCP refuses an edit when the patch data changed after its last look.)
@@ -56,7 +55,8 @@ struct ScoreModule : EpDisplayModule {
 		RUN_OUTPUT,
 		END_OUTPUT,
 		MORE_LANE_OUTPUT,
-		OUTPUTS_LEN = MORE_LANE_OUTPUT + score::OUTPUTS - score::OLD_OUTPUTS
+		RESET_OUTPUT = MORE_LANE_OUTPUT + score::OUTPUTS - score::OLD_OUTPUTS,
+		OUTPUTS_LEN
 	};
 	// The port of lane output `j` (0-based), and the opposite (-1 = not a lane output).
 	static int laneOutput(int j) {
@@ -65,7 +65,7 @@ struct ScoreModule : EpDisplayModule {
 	static int laneOfPort(int port) {
 		if (port < SLOT_OUTPUT)
 			return port;
-		return port >= MORE_LANE_OUTPUT ? port - MORE_LANE_OUTPUT + score::OLD_OUTPUTS : -1;
+		return port >= MORE_LANE_OUTPUT && port < RESET_OUTPUT ? port - MORE_LANE_OUTPUT + score::OLD_OUTPUTS : -1;
 	}
 	enum LightId {
 		LIGHTS_LEN
@@ -137,6 +137,7 @@ struct ScoreModule : EpDisplayModule {
 	score::Transport transport;
 	dsp::SchmittTrigger clockTrigger;
 	dsp::SchmittTrigger resetTrigger;
+	dsp::PulseGenerator resetPulse;
 	dsp::PulseGenerator endPulse;
 	int usedStartBar = 1;
 	bool usedPlay = false;
@@ -177,6 +178,7 @@ struct ScoreModule : EpDisplayModule {
 		}
 		configOutput(SLOT_OUTPUT, "Slot voltage for the SLOT input of each Hosking Snap");
 		configOutput(CLOCK_OUTPUT, "Clock, only while the song plays (the CLK input, or the own clock)");
+		configOutput(RESET_OUTPUT, "Reset trigger on reset, manual jump or restart after the end");
 		configOutput(RUN_OUTPUT, "Run gate (high while the song plays, low while the clock is stopped)");
 		configOutput(END_OUTPUT, "End trigger");
 #ifdef EP_SCREENSHOTS
@@ -379,7 +381,16 @@ struct ScoreModule : EpDisplayModule {
 		return 60.0 / s.tempoAt(p) * 4.0 / s.meterD / std::max(1, s.clock);
 	}
 
-	void rewind() {
+	// A change of startBar already requests a jump. Sending both requests could
+	// restart the clock twice if the audio thread runs between the two writes.
+	void jumpTo(int bar) {
+		if (startBar.exchange(bar) == bar)
+			jumpRequest = true;
+	}
+
+	void rewind(bool sendReset) {
+		if (sendReset)
+			resetPulse.trigger(1e-3f);
 		const score::Score& s = *current;
 		double start = startBeat(s);
 		transport.reset(start, s.length, s.clock, s.secondsPerBeat() / s.clock);
@@ -397,7 +408,7 @@ struct ScoreModule : EpDisplayModule {
 			if (play) {
 				// Play after the end starts the song again.
 				if (transport.state == score::Transport::ENDED)
-					rewind();
+					rewind(true);
 				ownSince = ownPeriod;
 			}
 		}
@@ -430,7 +441,7 @@ struct ScoreModule : EpDisplayModule {
 		score::laneSilence(s, usedMute, usedSolo, player.silent);
 		if (transport.state == score::Transport::ARMED) {
 			player.attach(&s, 0.0);
-			rewind();
+			rewind(false);
 			return;
 		}
 		transport.end = s.length;
@@ -458,6 +469,8 @@ struct ScoreModule : EpDisplayModule {
 			}
 			outputs[SLOT_OUTPUT].setVoltage(0.f);
 			outputs[CLOCK_OUTPUT].setVoltage(0.f);
+			resetPulse.reset();
+			outputs[RESET_OUTPUT].setVoltage(0.f);
 			outputs[RUN_OUTPUT].setVoltage(0.f);
 			outputs[END_OUTPUT].setVoltage(0.f);
 			shownState = SHOW_ARMED;
@@ -476,7 +489,7 @@ struct ScoreModule : EpDisplayModule {
 		}
 		if (resetEdge || jump || wanted != usedStartBar) {
 			usedStartBar = wanted;
-			rewind();
+			rewind(true);
 		}
 		const uint64_t mute = muteBits.load(std::memory_order_relaxed);
 		const uint64_t solo = soloBits.load(std::memory_order_relaxed);
@@ -554,7 +567,11 @@ struct ScoreModule : EpDisplayModule {
 		const bool running = transport.state == score::Transport::RUNNING;
 		outputs[SLOT_OUTPUT].setVoltage(player.slot);
 		const bool clockHigh = own ? (transport.playing() && ownSince < 0.5 * ownPeriod) : clockTrigger.isHigh();
-		outputs[CLOCK_OUTPUT].setVoltage(running && clockHigh ? 10.f : 0.f);
+		// A restart during the high half of the internal clock needs one low
+		// sample so a downstream sequencer sees the first rising edge after RST.
+		const bool breakHigh = own && clockEdge && outputs[CLOCK_OUTPUT].getVoltage() > 0.f;
+		outputs[CLOCK_OUTPUT].setVoltage(running && clockHigh && !breakHigh ? 10.f : 0.f);
+		outputs[RESET_OUTPUT].setVoltage(resetPulse.process(args.sampleTime) ? 10.f : 0.f);
 		outputs[RUN_OUTPUT].setVoltage(transport.playing() ? 10.f : 0.f);
 		outputs[END_OUTPUT].setVoltage(endPulse.process(args.sampleTime) ? 10.f : 0.f);
 
@@ -770,9 +787,9 @@ struct ScoreLabels : EpPanelArtwork {
 
 	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		NVGcontext* vg = args.vg;
-		// One plate for the three rows of lane outputs, and one for the four outputs at the bottom.
+		// One plate for the three rows of lane outputs, and one for the transport outputs.
 		epDrawOutputPlate(vg, colors.outputPlate, scoreColumn(0), scoreColumn(SCORE_COLUMNS - 1), SCORE_ROW_LABEL_Y, 3.f * SCORE_ROW_STEP);
-		epDrawOutputPlate(vg, colors.outputPlate, scoreColumn(SCORE_COLUMNS - 4), scoreColumn(SCORE_COLUMNS - 1), SCORE_BOTTOM_LABEL_Y);
+		epDrawOutputPlate(vg, colors.outputPlate, scoreColumn(SCORE_COLUMNS - 5), scoreColumn(SCORE_COLUMNS - 1), SCORE_BOTTOM_LABEL_Y);
 
 		std::shared_ptr<window::Font> font = epFont();
 		if (!font)
@@ -786,8 +803,9 @@ struct ScoreLabels : EpPanelArtwork {
 		nvgFontSize(vg, 10);
 		nvgText(vg, scoreColumn(0), SCORE_BOTTOM_LABEL_Y, "CLK", nullptr);
 		nvgText(vg, scoreColumn(1), SCORE_BOTTOM_LABEL_Y, "RST", nullptr);
-		nvgText(vg, scoreColumn(SCORE_COLUMNS - 4), SCORE_BOTTOM_LABEL_Y, "SLOT", nullptr);
-		nvgText(vg, scoreColumn(SCORE_COLUMNS - 3), SCORE_BOTTOM_LABEL_Y, "CLK", nullptr);
+		nvgText(vg, scoreColumn(SCORE_COLUMNS - 5), SCORE_BOTTOM_LABEL_Y, "SLOT", nullptr);
+		nvgText(vg, scoreColumn(SCORE_COLUMNS - 4), SCORE_BOTTOM_LABEL_Y, "CLK", nullptr);
+		nvgText(vg, scoreColumn(SCORE_COLUMNS - 3), SCORE_BOTTOM_LABEL_Y, "RST", nullptr);
 		nvgText(vg, scoreColumn(SCORE_COLUMNS - 2), SCORE_BOTTOM_LABEL_Y, "RUN", nullptr);
 		nvgText(vg, scoreColumn(SCORE_COLUMNS - 1), SCORE_BOTTOM_LABEL_Y, "END", nullptr);
 
@@ -858,8 +876,7 @@ struct ScoreDisplay : Widget {
 			for (size_t e = 0; e < s->form.size(); ++e) {
 				const float x1 = left + (right - left) * (float) (s->form[e].end / s->length);
 				if (pos.x <= x1 || e + 1 == s->form.size()) {
-					module->startBar = (int) std::floor(s->form[e].start / s->barBeats() + score::EPS) + 1;
-					module->jumpRequest = true;
+					module->jumpTo((int) std::floor(s->form[e].start / s->barBeats() + score::EPS) + 1);
 					return true;
 				}
 			}
@@ -871,8 +888,7 @@ struct ScoreDisplay : Widget {
 		}
 		if (SCORE_D_RESET.grow(Vec(2.f, 2.f)).contains(pos)) {
 			// Like clicking the first section, even when the start bar is already 1.
-			module->startBar = 1;
-			module->jumpRequest = true;
+			module->jumpTo(1);
 			resetFlashUntil = system::getTime() + 0.12;
 			return true;
 		}
@@ -1294,8 +1310,9 @@ struct ScoreWidget : EpModuleWidget {
 		const float y = SCORE_BOTTOM_LABEL_Y + SCORE_JACK_DROP;
 		addInput(createInputCentered<EpInputJack>(Vec(scoreColumn(0), y), module, ScoreModule::CLOCK_INPUT));
 		addInput(createInputCentered<EpInputJack>(Vec(scoreColumn(1), y), module, ScoreModule::RESET_INPUT));
-		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 4), y), module, ScoreModule::SLOT_OUTPUT));
-		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 3), y), module, ScoreModule::CLOCK_OUTPUT));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 5), y), module, ScoreModule::SLOT_OUTPUT));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 4), y), module, ScoreModule::CLOCK_OUTPUT));
+		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 3), y), module, ScoreModule::RESET_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 2), y), module, ScoreModule::RUN_OUTPUT));
 		addOutput(createOutputCentered<EpOutputJack>(Vec(scoreColumn(SCORE_COLUMNS - 1), y), module, ScoreModule::END_OUTPUT));
 		epAddScrews(this);

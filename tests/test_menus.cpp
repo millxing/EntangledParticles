@@ -313,11 +313,11 @@ int main() {
 		controls += m->bindings.size();
 		modules.push_back(std::move(m));
 	}
-	assert(modules.size() == 21);
+	assert(modules.size() == 22);
 	// The slugs are frozen since 2026-12-20 (before the public beta). A patch stores the slug,
 	// so a change or a removal breaks the patches of each user. A new module adds a slug here.
 	static const char* const FROZEN_SLUGS[] = {
-		"Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "SplineLab", "Impulse",
+		"Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "Placard", "SplineLab", "Impulse",
 		"Spool", "Orbitz", "Bounce", "BounceView", "Quantizz", "QuantizzConvert", "OndeSpectrale",
 		"OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe", "Spin",
 	};
