@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>23 modules for VCV Rack 2</b><br>
-  Generative melody, song arrangement, modulation, pitch, synthesis, effects, and hardware control. Polyphonic almost everywhere.
+  Generative melody, song arrangement, modulation, pitch, synthesis, effects, and hardware control.
 </p>
 
 <p align="center">
