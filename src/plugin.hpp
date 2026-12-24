@@ -17,6 +17,7 @@ extern Model* modelFourier2;
 extern Model* modelRipple2;
 extern Model* modelGrowl;
 extern Model* modelLoupe;
+extern Model* modelLabel;
 extern Model* modelSpin;
 extern Model* modelHaas;
 extern Model* modelNob;

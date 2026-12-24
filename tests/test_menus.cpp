@@ -1,6 +1,7 @@
 // make test-menus. Use the same raw parameter writes as RackMCP. No window,
 // audio device, MIDI connection or changes to the user's Rack folder.
 #include "../src/EpPanelTheme.hpp"
+#include "../src/Label.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -127,6 +128,41 @@ static void checkHosking() {
 	writeParam(*copy, "Menu: Track 3 poly channels", 3);
 	copy->stepMenus(nullptr);
 	assert(copy->params[findParam(*copy, "Menu: Track 3 poly channels")].getValue() == 3);
+}
+
+static void checkLabel() {
+	auto m = makeModule(modelLabel);
+	auto& label = dynamic_cast<LabelModule&>(*m);
+	assert(label.inputs.empty() && label.outputs.empty());
+	assert(!label.topDown && label.highlight && label.darkPanel && label.color == 0);
+	for (const char* name : {"", "DRUM - Bus", "808 Kick", "2nd Voice", "12-string", "A1 Lead", "04"}) {
+		label.text = name;
+		assert(label.trackLength() == 0);
+	}
+	label.text = "7 Bass";
+	assert(label.trackLength() == 1);
+
+	// A cf LABEL data object has only the text. Do not truncate it when
+	// saving or changing the reading direction and number treatment.
+	const char* text = "04 KICK - Acoustic thud with café reverb";
+	json_t* data = json_pack("{s:s}", "lastPath", text);
+	label.dataFromJson(data);
+	json_decref(data);
+	assert(label.trackLength() == 2);
+	writeParam(label, "Menu: Highlight track number", 0);
+	writeParam(label, "Menu: Reading direction", 1);
+	writeParam(label, "Menu: Display color", 2);
+	json_t* patch = label.toJson();
+	auto copy = makeModule(modelLabel);
+	copy->fromJson(patch);
+	json_decref(patch);
+	auto& restored = dynamic_cast<LabelModule&>(*copy);
+	assert(restored.text == text && restored.trackLength() == 0);
+	assert(restored.topDown && restored.color == 2);
+	data = json_pack("{s:i}", "lastPath", 123);
+	restored.dataFromJson(data);
+	json_decref(data);
+	assert(restored.text == text);
 }
 
 static void checkSpin() {
@@ -313,13 +349,13 @@ int main() {
 		controls += m->bindings.size();
 		modules.push_back(std::move(m));
 	}
-	assert(modules.size() == 22);
+	assert(modules.size() == 23);
 	// The slugs are frozen since 2026-12-20 (before the public beta). A patch stores the slug,
 	// so a change or a removal breaks the patches of each user. A new module adds a slug here.
 	static const char* const FROZEN_SLUGS[] = {
 		"Hosking", "HoskingCV", "HoskingMidi", "HoskingSnap", "Songz", "Placard", "SplineLab", "Impulse",
 		"Spool", "Orbitz", "Bounce", "BounceView", "Quantizz", "QuantizzConvert", "OndeSpectrale",
-		"OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe", "Spin",
+		"OndeFormantique", "Growl", "Haas", "Squish", "Nob", "Loupe", "Label", "Spin",
 	};
 	assert(plugin.slug == "EntangledParticles");
 	for (const char* slug : FROZEN_SLUGS) {
@@ -338,6 +374,7 @@ int main() {
 	checkSplineLab2Import();
 	checkHosking();
 	checkSpin();
+	checkLabel();
 
 	const int frames = 20000;
 	auto start = std::chrono::steady_clock::now();

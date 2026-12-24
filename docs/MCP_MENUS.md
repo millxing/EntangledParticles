@@ -50,6 +50,7 @@ All modules have **Panel theme** (Light, Dark). All except Hosking and its expan
 | Squish | Ratio selects 4, 8, 20 or limiter. Knee selects soft or hard. Attack and Release select quick or slow. Polyphony link selects auto, independent, stereo pairs or all. Sidechain HPF is a switch. |
 | Nob | Polyphony channels uses 1–16. |
 | Loupe | Open the image with selects left-click or right-click. |
+| Label | Highlight track number is a switch. Reading direction uses 0 for bottom to top and 1 for top to bottom. The full text is stored in `data.lastPath`, the same field as cf LABEL. |
 
 ## Commands
 

@@ -69,6 +69,11 @@ struct ShotModel : plugin::Model {
 			if (auto* display = dynamic_cast<EpDisplayModule*>(m))
 				display->color = 2;  // Cyan in the Display color menu.
 		}
+		if (inner == modelLabel) {
+			json_t* data = json_pack("{s:s}", "lastPath", "04 KICK - Thud");
+			m->dataFromJson(data);
+			json_decref(data);
+		}
 		if (inner == modelPlacard) {
 			json_t* data = m->dataToJson();
 			json_object_set_new(data, "slide", json_integer(2));
@@ -193,6 +198,7 @@ void init(Plugin* p) {
 	addShot(p, "SquishLight", modelSquish);
 	addShot(p, "Nob", modelNob);
 	addShot(p, "Loupe", modelLoupe);
+	addShot(p, "Label", modelLabel);
 	addShot(p, "Spin", modelSpin);
 	// Quantizz as it looks with Quantizz Convert at its right side.
 	addShot(p, "QuantizzWithConvert", modelQuantizz, nullptr, modelQuantizzConvert);
@@ -223,6 +229,7 @@ void init(Plugin* p) {
 	p->addModel(modelSquish);
 	p->addModel(modelNob);
 	p->addModel(modelLoupe);
+	p->addModel(modelLabel);
 	p->addModel(modelSpin);
 }
 

@@ -1,7 +1,7 @@
 <h1 align="center">Entangled Particles</h1>
 
 <p align="center">
-  <b>22 modules for VCV Rack 2</b><br>
+  <b>23 modules for VCV Rack 2</b><br>
   Generative melody, song arrangement, modulation, pitch, synthesis, effects, and hardware control. Polyphonic almost everywhere.
 </p>
 
@@ -22,16 +22,16 @@
 
 <p align="center"><img src="docs/screenshots/EntangledParticles.png" alt="All Entangled Particles modules" width="100%"></p>
 
-<p align="center"><sub>All 22 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
+<p align="center"><sub>All 23 modules in the default Dark theme. Author: Spunoza · License: MIT</sub></p>
 
-Entangled Particles is a free, open-source collection of 22 modules. It is not another set of the usual oscillators, filters and LFOs. Most of the modules start from one unusual idea and follow it all the way through:
+Entangled Particles is a free, open-source collection of 23 modules. It is not another set of the usual oscillators, filters and LFOs. Most of the modules start from one unusual idea and follow it all the way through:
 
 - **Melodies that remember where they have been.** [Hosking](#hosking) writes four tracks of melody with a long-memory statistical process, so a line wanders and comes back the way a tune does. All four tracks can grow from one theme, which gives you a lead, a bass and two more variations that belong together. The same settings always give the same melody.
 - **A whole song in a text file.** [Songz](#songz) plays an arrangement from a file you can read: sections, drums with velocity, chords, ramps and one-time events on 48 outputs. It can build the melodic parts of the song from a single theme.
 - **A patch that explains itself.** [Placard](#placard) shows large, well-set text on the panel or as a caption over the whole patch. Songz turns its slides, so the narration of a video plays along with the music, take after take.
 - **Sounds you draw.** Draw one cycle of a waveform in [SplineLab](#splinelab), then drag each node to where you want it to go and let four knobs or CVs move the wave. Draw the spectrum of a bell in [Onde Spectrale](#onde-spectrale). Sweep four formants through the vowels in [Onde Formantique](#onde-formantique).
 - **Modulation with a shape of its own.** [Orbitz](#orbitz) makes random CV loops that close with no jump at the loop point. [Bounce](#bounce) drops a frictionless ball into a bowl and hands you its position as a voltage.
-- **Polyphony almost everywhere.** 18 of the 22 modules work with polyphonic cables, most of them with up to 16 channels: voices, envelopes, effects, quantizers and modulation sources. You can build a complete polyphonic voice with one cable between each pair of modules. See [Polyphony](#polyphony).
+- **Polyphony almost everywhere.** 18 of the 23 modules work with polyphonic cables, most of them with up to 16 channels: voices, envelopes, effects, quantizers and modulation sources. You can build a complete polyphonic voice with one cable between each pair of modules. See [Polyphony](#polyphony).
 - **Hardware you set up from the patch.** [Spin](#spin) makes a MIDI Fighter Twister part of the patch. Right-click a knob to change its range, push action, ring and color, and the hardware follows.
 - **Open to AI agents.** Every right-click menu setting of every module is available to [RackMCP](#rackmcp-menu-controls), so an agent can set up the modules as completely as you can by hand.
 
@@ -45,7 +45,7 @@ Entangled Particles is a free, open-source collection of 22 modules. It is not a
 | **Modulation** | [Impulse](#impulse) · [Orbitz](#orbitz) · [Bounce](#bounce) · [Bounce View](#bounce-view) |
 | **Pitch** | [Quantizz](#quantizz) · [Quantizz Convert](#quantizz-convert) |
 | **Sound** | [SplineLab](#splinelab) ([guide](docs/SPLINELAB2.md)) · [Spool](#spool) · [Onde Spectrale](#onde-spectrale) ([manual](docs/ONDE_SPECTRALE_MANUAL.md)) · [Onde Formantique](#onde-formantique) ([manual](docs/ONDE_FORMANTIQUE_MANUAL.md)) · [Growl](#growl) · [Haas](#haas) · [Squish](#squish) |
-| **Tools** | [Nob](#nob) · [Loupe](#loupe) |
+| **Tools** | [Nob](#nob) · [Loupe](#loupe) · [Label](#label) |
 | **Control** | [Spin](#spin) |
 | **Project** | [Build](#build) · [Versions](#versions) |
 
@@ -101,16 +101,17 @@ Entangled Particles is not in the VCV Library.
 | **Tools** | | | |
 | [Nob](#nob) | 6&nbsp;HP | One large knob that gives a constant voltage, in four ranges. | Mono, or 2 to 16 channels (right-click menu) |
 | [Loupe](#loupe) | 3&nbsp;HP | A magnifying glass. Shows the module below the mouse pointer at a larger size, without a change to the zoom of the rack. | – |
+| [Label](#label) | 2&nbsp;HP | A vertical name strip with an optional upright mixer track number. | – |
 | **Control** | | | |
 | [Spin](#spin) | 28&nbsp;HP | Controller for the MIDI Fighter Twister that you set up from the panel. Set the range, push action, ring style and color of one knob, one row, one column or all 16 knobs. A CV output and a gate output for each knob. | 16-channel CV and gate outputs |
 
 ## Common features
 
-The modules share one look and one set of habits. Learn them on one panel and you know them on all 22.
+The modules share one look and one set of habits. Learn them on one panel and you know them on all 23.
 
 ### Polyphony
 
-Polyphony is not an extra on a few modules here. It runs through the whole collection: 18 of the 22 modules work with polyphonic cables, most of them with up to 16 channels. The four exceptions carry no signal of their own: Hosking MIDI and Placard are displays, Hosking Snap stores and recalls slots, and Loupe is a magnifying glass. Every module that makes or processes a signal is polyphonic.
+Polyphony is not an extra on a few modules here. It runs through the whole collection: 18 of the 23 modules work with polyphonic cables, most of them with up to 16 channels. Five modules carry no signal of their own. Hosking MIDI, Placard and Label are displays, Hosking Snap stores and recalls slots, and Loupe is a magnifying glass. Every module that makes or processes a signal is polyphonic.
 
 The rule is the same nearly everywhere. A polyphonic cable gives channel 1 to voice 1, channel 2 to voice 2, and so on. A mono cable goes to all voices. So one mono LFO can move every voice together, and one polyphonic CV can give every voice its own value. The section of each module has the details.
 
@@ -145,7 +146,7 @@ Right-click the panel of any module and choose **Panel theme → Dark** or **Lig
 
 Choose **Display color** to change the color of the text, curve or animation on the screen: **Green** (default), **Amber**, **Cyan**, **Magenta**, **White** or **Red**. Rack saves this choice for each module, independently of its panel theme, so you can color-code the modules in a patch.
 
-Hosking, Hosking CV, Hosking MIDI and Hosking Snap use fixed colors for the four tracks. The other 18 modules have the **Display color** menu. Some indicators keep their own colors. Spin, for example, shows the color that you set for each knob. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
+Hosking, Hosking CV, Hosking MIDI and Hosking Snap use fixed colors for the four tracks. The other 19 modules have the **Display color** menu. Some indicators keep their own colors. Spin, for example, shows the color that you set for each knob. [See the modules with Cyan selected wherever available.](docs/screenshots/DarkPanels.png)
 
 | Feature | Description |
 |---|---|
@@ -2237,6 +2238,22 @@ Only the selected mouse button opens the image. A click on the circle with the o
 
 ---
 
+## Label
+
+<p align="center"><img src="docs/screenshots/Label.png" alt="Label with track number 04 above KICK - Thud" height="380"></p>
+
+<p align="center"><b>Mark a voice or group of modules</b><br><sub>2 HP · Visual · No cables</sub></p>
+
+Place Label at the left edge of a voice. Double-click it or right-click and choose **Enter label**. Type `04 KICK - Thud` and press Return. The number stays upright at the top, and the name reads from bottom to top. Longer names shrink to fit. Double-click again to edit the full text. Rack saves it in the patch.
+
+- **Highlight track number** recognizes one or two digits followed by a space. Names like `808 Kick` stay together. Turn it off to show the entire label on one line.
+- **Reading direction** lets the name read from top to bottom while the number stays upright.
+- **Panel theme** and **Display color** work independently. Try amber for drums and cyan for effects to spot each group from a distance.
+
+<p align="right"><a href="#contents">↑ Contents</a></p>
+
+---
+
 ## Spin
 
 <p align="center"><img src="docs/screenshots/Spin.png" alt="Spin panel" height="420"></p>
@@ -2413,6 +2430,10 @@ Placard has five font families in `res/fonts`, each under the SIL Open Font Lice
 ## Versions
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
+
+### Unreleased
+
+- **Label** adds a 2 HP vertical display for voice names and mixer track numbers.
 
 ### 1.3 (plugin version 2.1.3)
 
