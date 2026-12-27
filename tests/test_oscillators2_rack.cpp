@@ -1,6 +1,7 @@
 // Run with make test-rack. Exercise the actual Rack signal paths at audio rate.
 #include "../src/Fourier2.cpp"
 #include "../src/Ripple2.cpp"
+#include "../src/Impulse.cpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -48,7 +49,7 @@ static void strikes(float rate) {
 	assert(peak(m, args, 100, F::A_OUTPUT) > 1);
 	assert(m.outputs[F::FUND_OUTPUT].getChannels() == 2);
 	assert(peak(m, args, 100, F::FUND_OUTPUT, 1) == 0);
-	assert(m.energy[0] > m.energy[3] * 1.5f);
+	assert(m.meters[0].energy[0] > m.meters[0].energy[3] * 1.5f);
 	peak(m, args, int(rate*0.06), F::A_OUTPUT);
 	assert(peak(m, args, 500, F::A_OUTPUT) < 0.001f);
 	assert(peak(m, args, 500, F::FUND_OUTPUT) < 0.001f);
@@ -63,6 +64,77 @@ static void strikes(float rate) {
 	assert(peak(m, args, 1000, F::A_OUTPUT) > 1);
 }
 
+static void roundRobin(float rate) {
+	auto args = clockAt(rate);
+	F m;
+	connect(m);
+	assert(m.assignment == 0 && !m.followPitch);
+	m.params[F::DECAY].setValue(0.5f);
+	int index = 0;
+	for (int width : {2, 3, 4, 8}) {
+		m.assignment = ++index;
+		patchInput(m, F::TRIG, 0);
+		patchInput(m, F::PITCH_INPUT, 0);
+		for (int i = 0; i < width; ++i) patchInput(m, F::DECAY_CV, i * 0.5f, i);
+		m.process(args);
+		for (auto& out : m.outputs) assert(out.getChannels() == width);
+		for (int n = 0; n <= width; ++n) {
+			int ch = n % width;
+			patchInput(m, F::PITCH_INPUT, 0.25f * n);
+			patchInput(m, F::TRIG, 10);
+			assert(peak(m, args, 128, F::FUND_OUTPUT, ch) > 1.f);
+			assert(m.newest == ch);
+			if (n == 0) assert(peak(m, args, 64, F::FUND_OUTPUT, 1) == 0);
+			patchInput(m, F::TRIG, 0);
+			patchInput(m, F::PITCH_INPUT, -1);
+			m.process(args);
+			assert(m.lanes[ch].heldPitch == 0.25f * n);
+			if (ch) assert(m.lanes[ch].decayStep < m.lanes[ch-1].decayStep);
+		}
+		for (int ch = 0; ch < width; ++ch)
+			assert(peak(m, args, 128, F::FUND_OUTPUT, ch) > 1.f);
+	}
+
+	m.followPitch = true;
+	m.process(args);
+	assert(m.lanes[0].heldPitch == -1);
+	patchInput(m, F::PITCH_INPUT, 1);
+	patchInput(m, F::TRIG, 10);
+	m.process(args);
+	patchInput(m, F::PITCH_INPUT, 2);
+	patchInput(m, F::TRIG, 0);
+	m.process(args);
+	assert(m.lanes[0].heldPitch == -1 && m.lanes[1].heldPitch == 2);
+	assert(m.lanes[2].heldPitch == 0.5f);
+	// Live modulation continues on older notes.
+	patchInput(m, F::DECAY_CV, 5);
+	m.inputs[F::DECAY_CV].channels = 1;
+	peak(m, args, 128, F::A_OUTPUT);
+	assert(m.lanes[0].decayStep == m.lanes[1].decayStep);
+
+	patchInput(m, F::PITCH_INPUT, 0, 7);
+	m.process(args);
+	assert(!m.assigning && m.channels == 8);
+	m.inputs[F::PITCH_INPUT].channels = 1;
+	patchInput(m, F::TRIG, 10, 15);
+	assert(peak(m, args, 128, F::FUND_OUTPUT, 15) > 1);
+	assert(!m.assigning && m.channels == 16);
+	m.inputs[F::TRIG].channels = 1;
+	patchInput(m, F::TRIG, 10);
+	m.process(args);
+	assert(m.assigning && m.channels == 8 && m.newest == 0);
+	m.inputs[F::TRIG].channels = 0;
+	m.process(args);
+	assert(!m.assigning && m.channels == 1);
+
+	auto data = m.dataToJson();
+	m.onReset();
+	assert(m.assignment == 0 && !m.followPitch);
+	m.dataFromJson(data);
+	assert(m.assignment == 4 && m.followPitch);
+	json_decref(data);
+}
+
 static void bandsAndModels() {
 	F m;
 	connect(m);
@@ -73,7 +145,7 @@ static void bandsAndModels() {
 	patchInput(m, F::BANDS, 10, 2);
 	float full = peak(m, args, 512, F::A_OUTPUT);
 	assert(full > 0.5f);
-	assert(m.energy[2] > 0 && m.energy[0] == 0 && m.energy[3] == 0);
+	assert(m.meters[0].energy[2] > 0 && m.meters[0].energy[0] == 0 && m.meters[0].energy[3] == 0);
 	m.params[F::LEVEL+2].setValue(0.5f);
 	peak(m, args, 64, F::A_OUTPUT);
 	assert(std::fabs(peak(m, args, 512, F::A_OUTPUT) / full - 0.5f) < 0.001f);
@@ -130,32 +202,219 @@ static void masks() {
 		m.params[R::MASK].setValue(mask);
 		m.params[R::BLEND].setValue(1);
 		for (int cycle = 0; cycle < 16; ++cycle) {
-			float env = 0, fund = 0, main = 0;
+			float fund = 0, main = 0;
 			for (int s = 0; s < 200; ++s) {
 				m.process(args);
 				if (s < 16) continue; // Allow the downsampling filter to settle.
-				env = std::max(env, m.outputs[R::ENV+2].getVoltage());
 				fund = std::max(fund, m.outputs[R::FUND].getVoltage());
 				main = std::max(main, std::fabs(m.outputs[R::MAIN].getVoltage()));
 			}
 			assert(fund > 4.9f);
-			if (cycle % mask == 0) assert(env > 5 && main > 0.4f);
-			else assert(env == 0 && main == 0);
+			if (cycle % mask == 0) assert(main > 0.4f);
+			else assert(main == 0);
 		}
 		patchInput(m, R::RESET, 10);
-		assert(peak(m, args, 60, R::ENV) > 5);
+		assert(peak(m, args, 60, R::MAIN) > 0.4f);
 	}
+	// Isolate formant B with a constant carrier to observe its envelope at MAIN.
 	R soft;
 	connect(soft);
-	soft.params[R::RISE].setValue(1);
+	soft.params[R::BLEND].setValue(1);
+	soft.params[R::BALANCE].setValue(0);
+	soft.params[R::LEVEL].setValue(0);
+	patchInput(soft, R::EXT+1, 5);
+	soft.params[R::RISE+1].setValue(1);
+	assert(peak(soft, args, 12, R::MAIN) < 0.1f);
 	soft.params[R::RISE+1].setValue(0);
-	peak(soft, args, 12, 0);
-	assert(soft.outputs[R::ENV].getVoltage() < 0.1f);
-	assert(soft.outputs[R::ENV+1].getVoltage() > 6.f);
+	assert(peak(soft, args, 16, R::MAIN) > 0.3f);
 	soft.params[R::TIMING].setValue(1);
-	peak(soft, args, 40, 0);
-	assert(soft.outputs[R::ENV+1].getVoltage() == 0);
-	assert(peak(soft, args, 100, R::ENV+1) > 6.f);
+	peak(soft, args, 40, R::MAIN);
+	assert(soft.outputs[R::MAIN].getVoltage() == 0);
+	assert(peak(soft, args, 100, R::MAIN) > 0.3f);
+}
+
+static void formantAssignment(float rate) {
+	auto args = clockAt(rate);
+	R m;
+	connect(m);
+	patchInput(m, R::VOCT, -0.25f);
+	patchInput(m, R::GATE, 5);
+	m.process(args);
+	assert(m.outputs[R::PITCH_OUT].getVoltage() == -0.25f);
+	assert(m.outputs[R::GATE_OUT].getVoltage() == 5);
+	int index = 0;
+	for (int width : {2, 3, 4, 8}) {
+		m.assignment = ++index;
+		m.process(args);
+		assert(m.newest == -1);
+		for (auto& out : m.outputs) assert(out.getChannels() == width);
+		for (int i = 0; i < width+1; ++i) {
+			int ch = i % width;
+			patchInput(m, R::GATE, 0);
+			m.process(args);
+			assert(m.outputs[R::GATE_OUT].getVoltageSum() == 0);
+			patchInput(m, R::VOCT, i * 0.25f);
+			patchInput(m, R::GATE, 5);
+			m.process(args);
+			patchInput(m, R::VOCT, -1);
+			for (int t = 0; t < 20; ++t) {
+				m.process(args);
+				assert(m.outputs[R::PITCH_OUT].getVoltage(ch) == i * 0.25f);
+				assert(m.outputs[R::GATE_OUT].getVoltage(ch) == 5);
+				assert(m.outputs[R::GATE_OUT].getVoltageSum() == 5);
+			}
+		}
+	}
+	m.followPitch = true;
+	patchInput(m, R::GATE, 0);
+	m.process(args);
+	patchInput(m, R::GATE, 10);
+	patchInput(m, R::VOCT, 1);
+	m.process(args);
+	patchInput(m, R::VOCT, 1.5f);
+	m.process(args);
+	assert(m.outputs[R::PITCH_OUT].getVoltage(0) == -1);
+	assert(m.outputs[R::PITCH_OUT].getVoltage(1) == 1.5f);
+	patchInput(m, R::VOCT, 2, 7);
+	m.process(args);
+	assert(!m.assigning && m.outputs[R::PITCH_OUT].getVoltage(7) == 2);
+	assert(m.outputs[R::GATE_OUT].getVoltage(7) == 10);
+	m.inputs[R::VOCT].channels = 1;
+	patchInput(m, R::GATE, 7, 15);
+	m.process(args);
+	assert(!m.assigning && m.activeVoices == 16);
+	assert(m.outputs[R::PITCH_OUT].getVoltage(15) == 1.5f);
+	assert(m.outputs[R::GATE_OUT].getVoltage(15) == 7);
+	m.inputs[R::GATE].channels = 1;
+	m.process(args);
+	assert(m.assigning && m.newest == -1);
+	m.inputs[R::GATE].channels = 0;
+	m.process(args);
+	assert(!m.assigning && m.activeVoices == 1 && m.outputs[R::GATE_OUT].getVoltage() == 0);
+	auto data = m.dataToJson();
+	m.onReset();
+	assert(!m.assignment && !m.followPitch);
+	m.dataFromJson(data);
+	json_decref(data);
+	assert(m.assignment == 4 && m.followPitch);
+}
+
+static void vowelDisplay() {
+	R m;
+	connect(m);
+	auto args = clockAt(48000);
+	m.params[R::VOWEL].setValue(2);
+	patchInput(m, R::GATE, 0);
+	for (int c = 0; c < 16; ++c)
+		patchInput(m, R::VOWEL_CV, (c-7)*1.25f, c);
+	auto checkWidth = [&](int width) {
+		m.process(args);
+		assert(m.shownChannels == width);
+		for (int c = 0; c < width; ++c)
+			assert(m.shownVowel[c] == math::clamp(2.f + (c-7)*0.5f, 0.f, 4.f));
+		assert(m.effective[R::VOWEL] == 0.f);
+	};
+	int index = 0;
+	for (int width : {1, 2, 3, 4, 8}) {
+		m.assignment = index++;
+		checkWidth(width);
+	}
+	m.assignment = 0;
+	for (int width = 16; width >= 1; --width) {
+		m.inputs[R::VOCT].channels = width;
+		checkWidth(width);
+	}
+	m.assignment = 3;
+	m.process(args);
+	m.inputs[R::VOWEL_CV].channels = 1;
+	patchInput(m, R::VOWEL_CV, 2.5f);
+	for (int i = 0; i < 256; ++i) m.process(args);
+	for (int c = 0; c < 4; ++c) assert(m.shownVowel[c] == 3.f);
+}
+
+static void formantImpulse() {
+	auto args = clockAt(48000);
+	R m, layer;
+	Impulse amp;
+	connect(m);
+	connect(amp);
+	connect(layer);
+	m.assignment = 3;
+	amp.params[Impulse::DECAY_PARAM].setValue(0.614f);
+	for (int c = 0; c < 4; ++c) {
+		patchInput(m, R::VOWEL_CV, 2.5f*c, c);
+		patchInput(layer, R::VOWEL_CV, 2.5f*c, c);
+	}
+	float peaks[4]{};
+	for (int t = 0; t < 4800; ++t) {
+		patchInput(m, R::GATE, t % 1200 >= 1 && t % 1200 <= 48 ? 10 : 0);
+		patchInput(m, R::VOCT, (t / 1200) * 0.25f);
+		m.process(args);
+		for (int c = 0; c < 4; ++c) {
+			patchInput(layer, R::VOCT, m.outputs[R::PITCH_OUT].getVoltage(c), c);
+			patchInput(amp, Impulse::TRIG_INPUT, m.outputs[R::GATE_OUT].getVoltage(c), c);
+			patchInput(amp, Impulse::IN_INPUT, m.outputs[R::MAIN].getVoltage(c), c);
+		}
+		layer.process(args);
+		amp.process(args);
+		for (int c = 0; c < 4; ++c) {
+			assert(std::fabs(m.outputs[R::MAIN].getVoltage(c) - layer.outputs[R::MAIN].getVoltage(c)) < 1e-5f);
+			float out = std::fabs(amp.outputs[Impulse::OUT_OUTPUT].getVoltage(c));
+			if (t < 1200*c) assert(out == 0);
+			if (t >= 3800) peaks[c] = std::max(peaks[c], out);
+		}
+	}
+	for (float level : peaks) assert(level > 0.1f);
+}
+
+static void spectralDisplay() {
+	F m;
+	connect(m);
+	Spectrum screen;
+	screen.m = &m;
+	screen.box.size = Vec(400,73);
+	auto args = clockAt(48000);
+	m.params[F::PARTIALS_PARAM].setValue(0.f);
+	for (int ch = 0; ch < 16; ++ch)
+		patchInput(m, F::PARTIALS_INPUT, ch % 2 ? 10 : 0, ch);
+	for (int width = 2; width <= 16; ++width) {
+		m.inputs[F::PITCH_INPUT].channels = width;
+		m.process(args);
+		assert(m.shownChannels == width);
+		for (int ch = 0; ch < width; ++ch) {
+			auto& meter = m.meters[ch];
+			assert(meter.partials == (ch % 2 ? 512/width : 1));
+			assert((meter.energy[1] > 0.f) == bool(ch % 2));
+			for (int b = 0; b < fourier2::bands; ++b)
+				assert(meter.energy[b] == m.lanes[ch].bank.energy[b]);
+			int rows = width > 8 ? 8 : std::min(width,4);
+			Vec center(100 + 200*(ch/rows), 18 + 52*(ch%rows+.5f)/rows);
+			assert(screen.navigate(center, width) && screen.selected == ch);
+			assert(!screen.navigate(center, width));
+			assert(screen.navigate(Vec(370,10), width) && screen.selected == -1);
+		}
+	}
+	assert(screen.navigate(Vec(390,10),16) && screen.selected == 0);
+	screen.set(0,0.f);
+	peak(m,args,64,F::A_OUTPUT);
+	for (auto& meter : m.meters) assert(meter.energy[0] == 0.f);
+	m.inputs[F::PITCH_INPUT].channels = 1;
+	m.process(args);
+	screen.step();
+	assert(screen.selected == -1 && !screen.navigate(Vec(40,32),1));
+
+	// A mono sequencer drives four independent spectra, including silent channels.
+	m.assignment = 3;
+	patchInput(m,F::TRIG,0);
+	m.process(args);
+	patchInput(m,F::TRIG,10);
+	m.process(args);
+	patchInput(m,F::TRIG,0);
+	m.process(args);
+	patchInput(m,F::TRIG,10);
+	m.process(args);
+	assert(m.shownChannels == 4 && m.meters[1].partials == 128.f);
+	assert(m.meters[1].energy[1] > 0 && m.meters[3].energy[1] == 0);
 }
 
 static void spectrum() {
@@ -189,10 +448,9 @@ static void stress(float rate, int voct, int fmInput, int fmDepth) {
 		m.process(args);
 		for (int j = 0; j < int(m.outputs.size()); ++j) {
 			assert(m.outputs[j].getChannels() == 16);
-			bool envelope = m.outputs.size() == R::OUTPUTS && j >= R::ENV;
 			for (int c = 0; c < 16; ++c) {
 				float x = m.outputs[j].getVoltage(c);
-				assert(std::isfinite(x) && (envelope ? x >= 0 && x <= 8 : std::fabs(x) <= 10));
+				assert(std::isfinite(x) && std::fabs(x) <= 10);
 			}
 		}
 	}
@@ -207,9 +465,9 @@ static void benchmark(int channels, int mode) {
 	auto start = std::chrono::steady_clock::now();
 	float level = peak(m, clockAt(48000), 48000, F::A_OUTPUT);
 	double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-	assert(level > 0 && m.shownPartials == float(512/channels));
+	assert(level > 0 && m.meters[0].partials == float(512/channels));
 	std::printf("Onde Spectrale, 48 kHz, %d channels x %d unison x %.0f partials: %.1f ms per second\n",
-	            channels, m.voices, m.shownPartials.load(), seconds*1000);
+	            channels, m.voices, m.meters[0].partials.load(), seconds*1000);
 }
 
 // DETUNE jack: each note reads its own channel. A mono cable controls all notes.
@@ -361,6 +619,8 @@ int main() {
 	context.engine = new engine::Engine;
 	contextSet(&context);
 	patchStorage();
+	vowelDisplay();
+	formantImpulse();
 	detunePerNote();
 	bandsAndModels();
 	vowels();
@@ -368,9 +628,12 @@ int main() {
 	formantCvTravel();
 	ringResponse();
 	masks();
+	spectralDisplay();
 	spectrum();
 	for (float rate : {44100.f, 48000.f, 96000.f}) {
 		strikes(rate);
+		roundRobin(rate);
+		formantAssignment(rate);
 		stress<F>(rate, F::PITCH_INPUT, F::LIN_FM_INPUT, F::LIN_FM_PARAM);
 		stress<R>(rate, R::VOCT, R::GFM, R::GLOBAL_FM);
 	}

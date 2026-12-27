@@ -331,9 +331,7 @@ struct Display : TransparentWidget {
                 if (!i) nvgMoveTo(vg,7,y);
                 else nvgLineTo(vg,7+i*.5f,y);
             }
-            // Stable hues as voices are added. Spread adjacent channels apart.
-            float hue = std::fmod(.56f + (ch-1)*.618034f,1.f);
-            nvgStrokeColor(vg,ch ? nvgHSLA(hue,.84f,.69f,traces>8 ? 155 : 210) : ink.bright);
+            nvgStrokeColor(vg,epVoiceColor(ink, ch, traces>8 ? 155 : 210));
             nvgStrokeWidth(vg,ch ? 1.f : 1.5f);
             nvgStroke(vg);
         }

@@ -107,7 +107,7 @@ With a cable at `TRIG`, the module is a struck instrument. It stays silent until
 - A strike that comes after the previous note has faded below -54 dB starts at a zero crossing, at full level. A strike during the decay does not restart the phases. The levels rise from their current values within 32 samples.
 - `SYNC` restarts the phases. `SYNC` does not start the decay. Use `TRIG` to start the decay.
 - A cable at `TRIG` makes the module silent until the first strike. Take the cable out and the module plays all the time again.
-- Each note has its own strike. A mono trigger strikes all notes together. A polyphonic trigger strikes each note separately.
+- In **Direct** mode, a mono trigger strikes all notes together. With [round robin](#round-robin), it strikes one note at a time. A polyphonic trigger strikes each note separately.
 
 ---
 
@@ -212,7 +212,7 @@ Each output has its own level. See [Outputs and level](#7-outputs-and-level).
 
 ### Draw the spectrum
 
-The numbers at the bottom of the display give the first partial of each band. Drag over the display to set the levels. Section 8 has the full description.
+With multiple channels, click a row to open the editor. The numbers below the bars give the first partial of each band. Drag across the bars to set levels for all channels. See [Display](#8-display).
 
 You can also play the bands by hand. For physical drawbars, connect the `POLY CV` output of [Spin](../README.md#spin) to `BANDS`. Set each Spin knob to the range 0 V to 10 V, which is the default of Spin. Each channel multiplies the drawn level of its band. At 0 V the band is silent. At 10 V it has the full drawn level. Missing channels leave their bands unchanged. To restore all drawn levels, right-click the panel and select **Reset all band levels**.
 
@@ -283,7 +283,19 @@ A soft limit starts at ±8 V. It keeps `OUT A` and `OUT B` below ±10 V.
 
 ## 8. Display
 
-The display is where you see the spectrum and where you draw it. It is 400 by 73 pixels and has two views: the editor and the spectrum view.
+With one channel, the display opens in the band editor. With two or more, it opens in the voice overview. The optional spectrum view works in either mode.
+
+### Voice overview
+
+![Four channels with independent partial counts](screenshots/OndeSpectraleVoices.png)
+
+Each row represents one output channel. Its 16 bars show the same bands as the editor, including modulation and decay. The colors follow the channel order in Orbitz and Onde Formantique. The number on the right shows the partial count after modulation and the channel limit. A vertical tick means the count has reached the maximum shown at the top. The count can stay high while a note fades or its upper partials fall outside the audio range.
+
+For example, four channels share a budget of 512 partials. Each can use up to 128. If all four rows show 128 with ticks, lower the `PARTIALS` knob to give positive modulation at `PART` room to move.
+
+Two to four channels use full-width rows. Five to eight use two columns with channels 1–4 on the left. Nine to sixteen use compact rows with channels 1–8 on the left.
+
+Click a row to inspect that channel, or click **DRAW LEVELS** to open channel 1. Opening the editor leaves the sound unchanged. Edits to the 16 levels apply to **all channels**. Click **< VOICES** on the top line to return.
 
 ### Editor view
 
@@ -291,13 +303,13 @@ The top line shows, from the left:
 
 | Field | Meaning |
 |---|---|
-| `... HZ` | Frequency of voice 1 of note 1 |
+| `... HZ` | Frequency of the first unison voice of the selected channel |
 | `... CH` | Number of notes |
 | `U ...` | Number of voices |
-| `... PARTIALS` | Number of partials in use for note 1 (after the limit for many notes) |
+| `... PARTIALS` | Number of partials in use for the selected channel (after the limit for many notes) |
 | `STRIKE` or `DRONE` | `STRIKE` when a cable is at `TRIG`. `DRONE` when there is no cable. |
 
-At the right of the top line, `DRAW LEVELS` is a reminder that this display is something you can draw on.
+The right side shows `DRAW LEVELS` in mono or the selected channel and `< VOICES` in polyphony.
 
 Below that, the display has 16 band slots. The number at the bottom of each slot is the first partial of the band. The low bands hold one partial each, and the high bands hold more and more:
 
@@ -315,7 +327,7 @@ Below that, the display has 16 band slots. The number at the bottom of each slot
 Each slot shows two things, so you can compare what you drew with what you hear:
 
 - **A bright line** shows the drawn level. This level is saved with the patch. The line is at the top for 100% and at the bottom for 0%.
-- **A filled bar** shows the level that you hear right now for note 1. It includes the band CV, drift, the strike decay and the output level. The bar has a range of 54 dB. It is full when the partials of the band together are as strong as one partial of about 3.5 V peak, and empty at 54 dB below that. During a decay you can watch the bar fall.
+- **A filled bar** shows the level that you hear right now for the selected channel. It includes the band CV, drift, the strike decay and the output level. The bar has a range of 54 dB. It is full when the partials of the band together are as strong as one partial of about 3.5 V peak, and empty at 54 dB below that. During a decay you can watch the bar fall.
 
 If a band has an empty bar, one of these is the reason:
 
@@ -327,7 +339,7 @@ If a band has an empty bar, one of these is the reason:
 
 ### Draw bands
 
-- Press the left mouse button in the display. The band under the pointer takes its level from the height of the pointer.
+- Press the left mouse button in the band area of the editor. The band under the pointer takes its level from the height of the pointer.
 - A pointer at or above the top of the bars gives 100%. A pointer at or below the bottom of the bars gives 0%.
 - Drag to the left or right to draw across many bands in one stroke. Onde Spectrale sets all the bands that the pointer crosses, and changes the level in a straight line between the start height and the end height.
 - One stroke is one undo step, so you can sketch freely. Press Cmd+Z to undo it. The undo step is named "draw Onde Spectrale spectrum".
@@ -336,7 +348,7 @@ If a band has an empty bar, one of these is the reason:
 
 ### Spectrum view
 
-The editor shows what you asked for. The spectrum view shows what actually comes out. Select **Show spectrum of OUT A** in the right-click menu, and the display shows the real signal of `OUT A` on channel 1. The title reads `OUT A   CH 1`. Click the display to return to the editor. The text `CLICK TO RETURN` reminds you.
+The editor shows what you asked for. The spectrum view shows what actually comes out. Select **Show spectrum of OUT A** in the right-click menu, and the display shows the real signal of `OUT A` on channel 1. The title reads `OUT A   CH 1`. Click the display to return to the previous view. The text `CLICK TO RETURN` reminds you.
 
 - The horizontal scale is frequency in Hz. It is logarithmic and covers nine octaves from 40 Hz to 20.5 kHz, with a line at each octave.
 - The vertical range is 60 dB. The top is the level of a 5 V peak sine wave.
@@ -350,9 +362,17 @@ The editor shows what you asked for. The spectrum view shows what actually comes
 
 Onde Spectrale is polyphonic at two levels. It plays up to 16 notes, and each note can have up to 5 voices. Nearly every CV input takes a separate value for each note, so a polyphonic cable can give each note of a chord its own tilt, its own stretch or its own decay. The limits below keep all of that affordable for your processor.
 
-### Notes
+### Round robin
 
-The number of notes is the larger channel count of `V/OCT` and `TRIG`. The minimum is 1 and the maximum is 16. All three outputs have this number of channels, so the notes stay separate all the way to your mixer or effects.
+For overlapping decays from a mono sequencer, patch its pitch to `V/OCT` and its gate to `TRIG`. Right-click and choose **Voice assignment → 4 voices**. Strikes go to channels 1, 2, 3, 4 and then back to 1, even when you repeat a pitch. The fifth strike replaces the first note if it is still ringing. All three outputs carry four channels, including silent ones.
+
+**Pitch behavior → Latch** holds each note’s `V/OCT` value from the strike. **Follow** lets the newest note slide with `V/OCT` until the next strike. Older notes hold their last pitch. FM and other modulation stay live during decay. For example, patch four LFOs into `TILT` on one polyphonic cable to give each note its own LFO. A mono LFO affects all four. The special `CHORD` and `BANDS` mappings stay the same.
+
+A polyphonic cable at either `V/OCT` or `TRIG` automatically selects direct routing. Unplugging `TRIG` gives you the usual drone. The selected voice count takes effect again when you return to a mono trigger and mono or unpatched pitch. Changing the active routing or assigned voice count clears ringing notes and starts the next cycle on channel 1.
+
+### Direct polyphony
+
+In **Direct** mode (the default), the number of notes is the larger channel count of `V/OCT` and `TRIG`. The minimum is 1 and the maximum is 16. All three outputs have this number of channels, so the notes stay separate all the way to your mixer or effects.
 
 A mono cable applies to all notes. For example, a mono `V/OCT` with a polyphonic `TRIG` gives all notes the same pitch.
 
@@ -411,13 +431,13 @@ In the voltage column, "10 V = full" means that 10 V moves the value through the
 
 | Jack | Signal | Range | Polyphony | Notes |
 |---|---|---|---|---|
-| `V/OCT` | Pitch | -5 V to +10 V, 1 V per octave | Sets the number of notes | Adds to `COARSE` and `FINE`. |
+| `V/OCT` | Pitch | -5 V to +10 V, 1 V per octave | Sets the number of notes in Direct mode | Adds to `COARSE` and `FINE`. |
 | `EXP` | Exponential FM | ±12 V | One per note | Needs `EXP FM` above 0%. At 100%, 1 V is one octave. |
 | `LIN` | Linear FM, through zero | ±12 V | One per note | Needs `LIN FM` above 0%. AC-coupled (20 Hz). |
 | `CHORD` | Chord | -5 V to +10 V, 1 V per octave, rounded to a semitone | 1 to 5 channels | One channel for each voice. Replaces `UNISON`. |
 | `SYNC` | Phase restart | Rising edge at 1 V. Falls at 0.1 V. | One per note | Restarts the phases of the note. Channel 1 also restarts the drift. |
 | `DETUNE` | CV for the `DETUNE` knob | 10 V = full | One per note | No depth knob. A mono cable controls all notes. |
-| `TRIG` | Strike | Rising edge at 1 V. Falls at 0.1 V. | Sets the number of notes | With no cable, you get a drone. |
+| `TRIG` | Strike | Rising edge at 1 V. Falls at 0.1 V. | Sets the number of notes in Direct mode | With no cable, you get a drone. |
 
 ### Outputs, jack row 1 (grey plate)
 
@@ -518,6 +538,8 @@ Right-click the panel. After the standard Rack items, the menu has these items, 
 
 | Item | Values | Default | Function |
 |---|---|---|---|
+| **Voice assignment** | Direct, 2, 3, 4 or 8 voices | Direct | Routes mono strikes in round robin when a voice count is selected. |
+| **Pitch behavior** | Latch, Follow | Latch | Controls how the newest assigned note responds to pitch changes. |
 | **Reset all band levels** | - | - | Sets all 16 band levels to 100%. One undo step. |
 | **FUND output** | Sine, Square | Sine | Selects the wave at `FUND`. |
 | **Restart phases and drift** | - | - | Restarts all sine waves at phase 0. Restarts the drift sequence. |
@@ -525,9 +547,9 @@ Right-click the panel. After the standard Rack items, the menu has these items, 
 | **Panel theme** | Light, Dark | Dark | Colors of the panel. |
 | **Display color** | Green, Amber, Cyan, Magenta, White, Red | Green | Color of the display text and bars. |
 
-Rack's **Initialize** item resets the knobs, the switches and the band levels. It also sets `FUND` to Sine, the display color to Green and the spectrum view to Off. It does not change the panel theme.
+Rack's **Initialize** item resets the knobs, the switches and the band levels. It also restores Direct and Latch and sets `FUND` to Sine, the display color to Green and the spectrum view to Off. It does not change the panel theme.
 
-RackMCP can change the same settings with parameters. Their names are `Menu: FUND output`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`. The names `Action: Restart phases and drift` and `Action: Reset all band levels` run a command when you write 1. The [menu control guide](MCP_MENUS.md) has the rules.
+RackMCP can change the same settings with parameters. Their names are `Menu: Voice assignment`, `Menu: Pitch behavior`, `Menu: FUND output`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`. The names `Action: Restart phases and drift` and `Action: Reset all band levels` run a command when you write 1. The [menu control guide](MCP_MENUS.md) has the rules.
 
 ---
 

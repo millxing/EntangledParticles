@@ -1176,6 +1176,8 @@ Onde Spectrale builds a sound by adding sine waves, called partials. It can hold
 
 It is polyphonic in depth: up to 16 notes, each with up to 5 unison voices, and most of its CV inputs take one value for each note. For hands-on control, connect the `POLY CV` output of [Spin](#spin) to `BANDS` and you have physical drawbars for the bands of the spectrum.
 
+For overlapping notes from a mono sequencer, right-click and choose **Voice assignment**. Select 2, 3, 4 or 8 voices for [round robin](docs/ONDE_SPECTRALE_MANUAL.md#round-robin). Each note has its own output channel and can receive its own modulation. **Pitch behavior → Follow** lets you slide the newest note while older notes ring out.
+
 Onde Spectrale has 7 [factory presets](#factory-presets). It was inspired by the XAOC Devices Odessa hardware oscillator (an independent implementation, not affiliated with XAOC Devices).
 
 Read the [Onde Spectrale manual](docs/ONDE_SPECTRALE_MANUAL.md). It starts with a bell in a few steps and has patch examples at the end.
@@ -1192,7 +1194,9 @@ Read the [Onde Spectrale manual](docs/ONDE_SPECTRALE_MANUAL.md). It starts with 
 
 Onde Formantique is a voice made of four formants. A formant is a short burst of a wave, and its frequency gives the sound a strong tone in that region. Put four together and the ear hears a vowel. One control sweeps the sound through A, E, I, O and U.
 
-You can shape each formant on its own, switch bursts on and off in a pattern with the masks, and replace the built-in wave of a formant with an external signal. The manual ends with four patches to try: a vowel pad, a talking bass, an external carrier and a slow rhythm. The module plays up to 16 voices, and each voice has its own fundamental, its own four bursts and its own mask pattern.
+You can shape each formant on its own, switch bursts on and off in a pattern with the masks, and replace the built-in wave of a formant with an external signal. The manual ends with four patches to try: a vowel pad, a talking bass, an external carrier and a round-robin melody. The module plays up to 16 voices, and each voice has its own fundamental, its own four bursts and its own mask pattern.
+
+To play overlapping notes from a mono sequence, select **Voice assignment → 4 voices** and patch pitch and gate into the module. Send `MAIN` and `GATE OUT` to [Impulse](#impulse) for independent decays. Use `V/OCT OUT` to layer another oscillator. The new jacks replace the four formant envelope outputs.
 
 Onde Formantique has 8 [factory presets](#factory-presets). The name comes from FOF synthesis (*fonction d'onde formantique*), a method from Xavier Rodet and his group at IRCAM. The module was inspired by the XAOC Devices Sofia hardware oscillator (an independent implementation, not affiliated with XAOC Devices).
 

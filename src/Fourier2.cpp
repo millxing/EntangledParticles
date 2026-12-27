@@ -1,8 +1,8 @@
-#include "EpSpectrum.hpp"
+#include "EpVoiceModule.hpp"
 #include "Fourier2Core.hpp"
 
 namespace {
-struct Fourier2 : EpSpectrumModule {
+struct Fourier2 : EpVoiceModule {
 	enum ParamId {
 		COARSE_PARAM,
 		FINE_PARAM,
@@ -54,6 +54,7 @@ struct Fourier2 : EpSpectrumModule {
 		fourier2::Bank bank;
 		fourier::HighPass hp;
 		dsp::SchmittTrigger strike, sync;
+		float heldPitch = 0.f;
 		float age = 2.f, decayStep = 0.f;
 		int remaining = 0;
 		bool patched = false;
@@ -66,8 +67,13 @@ struct Fourier2 : EpSpectrumModule {
 	float levels[fourier2::bands]{};
 	fourier2::Motion motion;
 	std::atomic<bool> fundSquare{false}, resync{false};
-	std::atomic<float> used[PARAMS_LEN], energy[fourier2::bands]{};
-	std::atomic<float> shownHz{fourier::C4}, shownPartials{512.f};
+	std::atomic<float> used[PARAMS_LEN];
+	struct Meter {
+		std::atomic<float> hz{fourier::C4}, partials{512.f};
+		std::atomic<float> energy[fourier2::bands];
+		Meter() { for (auto& e : energy) e = 0.f; }
+	};
+	Meter meters[PORT_MAX_CHANNELS];
 	std::atomic<int> shownChannels{1}, shownVoices{1};
 	std::atomic<bool> struck{false};
 
@@ -98,7 +104,6 @@ struct Fourier2 : EpSpectrumModule {
 	void configureMenuCommands();
 
 	Fourier2() {
-		for (auto& e : energy) e = 0.f;
 		menuChoice("FUND output", fundSquare, {"Sine", "Square"});
 		menuCommand("Restart phases and drift", {"Restart"}, [this](ModuleWidget*, int) { resync = true; });
 		configureMenuCommands();
@@ -160,7 +165,7 @@ struct Fourier2 : EpSpectrumModule {
 	}
 
 	void onReset() override {
-		EpSpectrumModule::onReset();
+		EpVoiceModule::onReset();
 		fundSquare = false;
 		resync = false;
 		channels = 0;
@@ -168,12 +173,12 @@ struct Fourier2 : EpSpectrumModule {
 	}
 
 	json_t* dataToJson() override {
-		auto j = EpSpectrumModule::dataToJson();
+		auto j = EpVoiceModule::dataToJson();
 		json_object_set_new(j, "fundSquare", json_boolean(fundSquare.load()));
 		return j;
 	}
 	void dataFromJson(json_t* j) override {
-		EpSpectrumModule::dataFromJson(j);
+		EpVoiceModule::dataFromJson(j);
 		fundSquare = json_is_true(json_object_get(j, "fundSquare"));
 	}
 
@@ -219,7 +224,6 @@ struct Fourier2 : EpSpectrumModule {
 			levels[b] = params[LEVEL+b].getValue() * cv * motion.gain(b, params[DRIFT].getValue());
 		}
 		shownVoices = voices;
-		shownChannels = channels;
 		struck = inputs[TRIG].isConnected();
 	}
 
@@ -241,19 +245,29 @@ struct Fourier2 : EpSpectrumModule {
 		lane.bank.prepare(c, args.sampleRate, hz * lane.ratios[0] * args.sampleTime, lowInc, lane.norm,
 		                  int(std::round(params[MODEL].getValue())), levels, lane.patched ? lane.age : 0.f,
 		                  params[DAMPING].getValue());
-		if (ch == 0) {
-			shownHz = hz * lane.ratios[0];
-			shownPartials = c.partials;
-			for (int b = 0; b < fourier2::bands; ++b)
-				energy[b].store(lane.bank.energy[b], std::memory_order_relaxed);
-		}
+		// Publish the same post-modulation values used by this channel's oscillator.
+		auto& meter = meters[ch];
+		meter.hz.store(hz * lane.ratios[0], std::memory_order_relaxed);
+		meter.partials.store(c.partials, std::memory_order_relaxed);
+		for (int b = 0; b < fourier2::bands; ++b)
+			meter.energy[b].store(lane.bank.energy[b], std::memory_order_relaxed);
 		lane.remaining = fourier::BLOCK;
 	}
 
 	void process(const ProcessArgs& args) override {
 		int width = std::max(1, std::max(inputs[PITCH_INPUT].getChannels(), inputs[TRIG].getChannels()));
-		if (channels != width) {
-			for (int c = channels; c < width; ++c) lanes[c] = Lane{};
+		int count = assignedCount();
+		bool useAssigner = count && width == 1 && inputs[TRIG].isConnected();
+		if (useAssigner) width = count;
+		bool routingChanged = channels != width || assigning != useAssigner;
+		if (routingChanged) {
+			// A change of routing starts a new cycle, even at the same output width.
+			int keep = assigning || useAssigner ? 0 : channels;
+			auto trigger = lanes[0].strike;
+			for (int c = keep; c < width; ++c) lanes[c] = Lane{};
+			if (channels) lanes[0].strike = trigger;
+			assigning = useAssigner;
+			newest = -1;
 			channels = width;
 			controlClock = 0;
 			for (int c = 0; c < width; ++c) lanes[c].remaining = 0;
@@ -266,6 +280,12 @@ struct Fourier2 : EpSpectrumModule {
 			controlClock = fourier::BLOCK;
 		}
 		--controlClock;
+		bool advance = assigning && lanes[0].strike.process(volts(TRIG, 0), 0.1f, 1.f);
+		if (advance) newest = (newest + 1) % width;
+		// Move ownership before reading V/OCT so a simultaneous pitch change
+		// never bends the previous note up to the new one.
+		if (assigning && newest >= 0 && (advance || followPitch.load()))
+			lanes[newest].heldPitch = volts(PITCH_INPUT, 0);
 		for (int ch = 0; ch < width; ++ch) {
 			auto& lane = lanes[ch];
 			auto& bank = lane.bank;
@@ -276,13 +296,14 @@ struct Fourier2 : EpSpectrumModule {
 				lane.age = 2.f;
 				lane.remaining = 0;
 			}
-			bool hit = lane.strike.process(volts(TRIG, ch), 0.1f, 1.f);
+			bool hit = assigning ? (advance && ch == newest) : lane.strike.process(volts(TRIG, ch), 0.1f, 1.f);
 			bool fresh = hit && lane.age >= 1.f && bank.fundamental < 0.002f;
 			if (hit) {
 				lane.age = 0.f;
 				lane.remaining = 0;
 			}
-			float pitch = basePitch + math::clamp(volts(PITCH_INPUT, ch), -5.f, 10.f) + expDepth * volts(EXP_FM_INPUT, ch);
+			float note = assigning ? lane.heldPitch : volts(PITCH_INPUT, ch);
+			float pitch = basePitch + math::clamp(note, -5.f, 10.f) + expDepth * volts(EXP_FM_INPUT, ch);
 			float hz = math::clamp(fourier::C4 * std::exp2(pitch), fourier::MIN_HZ, fourier::MAX_HZ);
 			if (lane.remaining <= 0) prepare(ch, hz, args);
 			if (fresh) bank.startStrike();
@@ -305,6 +326,7 @@ struct Fourier2 : EpSpectrumModule {
 			outputs[FUND_OUTPUT].setVoltage(3.f * bank.fundamental * wave, ch);
 			bank.fundamental += bank.fundStep;
 		}
+		if (routingChanged) shownChannels = width;
 	}
 };
 
@@ -312,6 +334,30 @@ struct Spectrum : OpaqueWidget {
 	Fourier2* m = nullptr;
 	Vec pos;
 	bool drawing = false;
+	int selected = -1;
+	static constexpr float header = 18.f;
+	static int rows(int count) { return count > 8 ? 8 : std::min(count, 4); }
+	float rowHeight(int count) const { return (box.size.y - header - 3) / rows(count); }
+
+	// Navigation clicks must never start a level change or create undo history.
+	bool navigate(Vec point, int count) {
+		if (count == 1) return false;
+		if (point.y < header) {
+			selected = selected < 0 ? 0 : -1;
+			return true;
+		}
+		if (selected >= 0) return false;
+		int row = int((point.y - header) / rowHeight(count));
+		int col = count > 4 && point.x >= box.size.x / 2 ? 1 : 0;
+		int ch = col * rows(count) + row;
+		if (row < rows(count) && ch < count) selected = ch;
+		return true;
+	}
+	void step() override {
+		OpaqueWidget::step();
+		int count = m ? m->shownChannels.load() : 1;
+		if (count == 1 || selected >= count) selected = -1;
+	}
 	float before[fourier2::bands]{};
 	float slotWidth() const { return (box.size.x - 16) / fourier2::bands; }
 	int index(float x) const { return math::clamp(int((x-8) / slotWidth()), 0, fourier2::bands-1); }
@@ -340,6 +386,10 @@ struct Spectrum : OpaqueWidget {
 	}
 	void onButton(const ButtonEvent& e) override {
 		if (m && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
+			if (navigate(e.pos, m->shownChannels.load())) {
+				e.consume(this);
+				return;
+			}
 			pos = e.pos;
 			drawing = true;
 			start();
@@ -361,6 +411,59 @@ struct Spectrum : OpaqueWidget {
 		drawing = false;
 	}
 	void draw(const DrawArgs& args) override { epDrawLcdBody(args.vg, box.size, m); }
+	static float bandHeight(float power) {
+		float db = 10.f * std::log10(std::max(1e-9f, power / 12.5f));
+		return math::clamp(1.f + db / 54.f, 0.f, 1.f);
+	}
+
+	void drawVoices(NVGcontext* vg, const EpDisplayInk& ink, int count) {
+		const int limit = fourier::MAX_PARTIALS / count;
+		const float middle = box.size.x / 2;
+		nvgFontSize(vg, 9.5f);
+		nvgText(vg, 9, 10, string::f("%d CH   U %d   %s", count, m->shownVoices.load(),
+			m->struck ? "STRIKE" : "DRONE").c_str(), nullptr);
+		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+		nvgFillColor(vg, nvgRGB(196,209,201));
+		nvgText(vg, middle, 10, string::f("PARTIALS   MAX %d", limit).c_str(), nullptr);
+		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
+		nvgFillColor(vg, ink.dim);
+		nvgText(vg, box.size.x-9, 10, "DRAW LEVELS >", nullptr);
+		if (count > 4) {
+			nvgBeginPath(vg);
+			nvgRect(vg, middle-.5f, header, 1, box.size.y-header-3);
+			nvgFillColor(vg, nvgRGB(70,81,75));
+			nvgFill(vg);
+		}
+		float pitch = rowHeight(count);
+		float height = pitch - (count > 8 ? 1.5f : 3.f);
+		float width = count > 4 ? middle : box.size.x;
+		float dx = (width-58) / fourier2::bands;
+		nvgFontSize(vg, count > 8 ? 6.5f : 10.f);
+		for (int ch = 0; ch < count; ++ch) {
+			float left = (ch / rows(count)) * width;
+			float y = header + (ch % rows(count) + .5f) * pitch;
+			auto color = epVoiceColor(ink, ch);
+			auto& meter = m->meters[ch];
+			float partials = meter.partials.load(std::memory_order_relaxed);
+			nvgFillColor(vg, color);
+			nvgText(vg, left+17, y, string::f("%d", ch+1).c_str(), nullptr);
+			nvgText(vg, left+width-11, y, string::f("%.0f", partials).c_str(), nullptr);
+			nvgBeginPath(vg);
+			for (int b = 0; b < fourier2::bands; ++b)
+				nvgRect(vg, left+22+b*dx, y-height/2, dx-2, height);
+			nvgFillColor(vg, nvgRGB(27,38,33));
+			nvgFill(vg);
+			nvgBeginPath(vg);
+			if (partials >= limit) nvgRect(vg, left+width-8, y-height/2, 1.5f, height);
+			for (int b = 0; b < fourier2::bands; ++b) {
+				float h = height * bandHeight(meter.energy[b].load(std::memory_order_relaxed));
+				if (h > 0) nvgRect(vg, left+22+b*dx, y+height/2-h, dx-2, h);
+			}
+			nvgFillColor(vg, color);
+			nvgFill(vg);
+		}
+	}
+
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer != 1) return;
 		auto font = epFont();
@@ -371,21 +474,26 @@ struct Spectrum : OpaqueWidget {
 		nvgFontSize(vg, 10);
 		nvgFillColor(vg, ink.bright);
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+		int count = m ? m->shownChannels.load() : 1;
+		if (count > 1 && (selected < 0 || selected >= count)) {
+			drawVoices(vg, ink, count);
+			return;
+		}
+		int ch = count == 1 ? 0 : selected;
 		auto info = string::f("%.1f HZ    %d CH    U %d    %.0f PARTIALS    %s",
-			m ? m->shownHz.load() : fourier::C4, m ? m->shownChannels.load() : 1, m ? m->shownVoices.load() : 1,
-			m ? m->shownPartials.load() : 512.f, m && m->struck ? "STRIKE" : "DRONE");
+			m ? m->meters[ch].hz.load() : fourier::C4, count, m ? m->shownVoices.load() : 1,
+			m ? m->meters[ch].partials.load() : 512.f, m && m->struck ? "STRIKE" : "DRONE");
 		nvgText(vg, 9, 10, info.c_str(), nullptr);
 		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-		nvgFillColor(vg, ink.dim);
-		nvgText(vg, box.size.x - 9, 10, "DRAW LEVELS", nullptr);
+		nvgFillColor(vg, count > 1 ? epVoiceColor(ink, ch) : ink.dim);
+		nvgText(vg, box.size.x - 9, 10, count > 1 ? string::f("CH %d  < VOICES", ch+1).c_str() : "DRAW LEVELS", nullptr);
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFontSize(vg, 9);
 		for (int b = 0; b < fourier2::bands; ++b) {
 			float x = 8 + slotWidth() * b;
 			float level = m ? m->params[Fourier2::LEVEL+b].getValue() : 1.f;
-			float power = m ? m->energy[b].load() : (b < 14 ? 7.f / std::pow(float(fourier2::first[b]), 1.6f) : 0.f);
-			float db = 10.f * std::log10(std::max(1e-9f, power / 12.5f));
-			float height = math::clamp(1.f + db / 54.f, 0.f, 1.f);
+			float power = m ? m->meters[ch].energy[b].load() : (b < 14 ? 7.f / std::pow(float(fourier2::first[b]), 1.6f) : 0.f);
+			float height = bandHeight(power);
 			auto bar = [&](float y, float h, NVGcolor color) {
 				nvgBeginPath(vg);
 				nvgRoundedRect(vg, x+2, y, slotWidth()-4, h, 1.f);
@@ -500,6 +608,7 @@ struct Fourier2Widget : EpModuleWidget {
 		auto m = static_cast<F*>(module);
 		if (!m) return;
 		menu->addChild(new MenuSeparator);
+		m->addAssignmentMenu(menu);
 		menu->addChild(createMenuItem("Reset all band levels", "", [=]() { resetBandLevels(); }));
 		menu->addChild(createIndexSubmenuItem("FUND output", {"Sine", "Square"},
 			[=]() { return m->fundSquare.load() ? 1 : 0; }, [=](int i) { m->fundSquare = i == 1; }));

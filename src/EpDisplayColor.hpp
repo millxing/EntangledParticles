@@ -12,6 +12,13 @@ struct EpDisplayInk {
 	}
 };
 
+// Keep a channel's hue stable as voices are added. Channel 1 follows the display theme.
+inline NVGcolor epVoiceColor(const EpDisplayInk& ink, int channel, int alpha = 255) {
+	if (!channel) return ink.bright;
+	float hue = std::fmod(.56f + (channel-1)*.618034f, 1.f);
+	return nvgHSLA(hue, .84f, .69f, alpha);
+}
+
 // Keep this order and the "color" patch key for existing Bounce View patches.
 static const EpDisplayInk EP_DISPLAY_INKS[] = {
 	{"Green", nvgRGB(143, 227, 160), nvgRGB(128, 136, 131)},

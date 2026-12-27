@@ -1,4 +1,4 @@
-#include "EpSpectrum.hpp"
+#include "EpVoiceModule.hpp"
 #include "FourierCore.hpp"
 #include <atomic>
 
@@ -111,7 +111,7 @@ std::string vowelName(float position) {
 	return string::f("%s > %s %d%%", vowelNames[k], vowelNames[k+1], percent);
 }
 
-struct Ripple2 : EpSpectrumModule {
+struct Ripple2 : EpVoiceModule {
 	enum ParamId {
 		PITCH, OCTAVE, PITCH_FM, GLOBAL_FM, PITCH_MODE, GLOBAL_MODE,
 		BALANCE, BLEND, VOWEL, MASK, TIMING,
@@ -121,9 +121,9 @@ struct Ripple2 : EpSpectrumModule {
 	};
 	enum InputId {
 		VOCT, PFM, GFM, BAL_CV, BLEND_CV, VOWEL_CV, MASK_CV, RESET,
-		FREQ_CV, RING_CV = FREQ_CV+4, CHIRP_CV = RING_CV+4, EXT = CHIRP_CV+4, INPUTS = EXT+4
+		FREQ_CV, RING_CV = FREQ_CV+4, CHIRP_CV = RING_CV+4, EXT = CHIRP_CV+4, GATE = EXT+4, INPUTS
 	};
-	enum OutputId { MAIN, FUND, RAW, ENV = RAW+4, OUTPUTS = ENV+4 };
+	enum OutputId { MAIN, FUND, RAW, AUDIO_OUTPUTS = RAW+4, PITCH_OUT = AUDIO_OUTPUTS, GATE_OUT, OUTPUTS };
 
 	struct Voice {
 		ControlPower ratio[4], damp[4];
@@ -137,12 +137,15 @@ struct Ripple2 : EpSpectrumModule {
 		dsp::SchmittTrigger reset;
 		Voice() { reset.process(0.f); }
 		int offset = 0;
-		OutputHistory history[OUTPUTS];
+		OutputHistory history[AUDIO_OUTPUTS];
 	};
 	Voice voices[PORT_MAX_CHANNELS];
 	int activeVoices = 0;
+	dsp::SchmittTrigger gateEdge;
+	float heldPitch[PORT_MAX_CHANNELS]{};
 	float kernel[filterLength];
-	std::atomic<float> readout[5], effective[PARAMS], burst[4][3], shownVowel{0.f};
+	std::atomic<float> readout[5], effective[PARAMS], burst[4][3], shownVowel[PORT_MAX_CHANNELS];
+	std::atomic<int> shownChannels{1};
 	std::atomic<int> shownMask{1};
 	unsigned displayClock = 0;
 
@@ -151,9 +154,11 @@ struct Ripple2 : EpSpectrumModule {
 	};
 
 	Ripple2() {
+		gateEdge.process(0.f);
 		dsp::Decimator<oversample, 12> prototype;
 		std::reverse_copy(prototype.kernel, prototype.kernel + filterLength, kernel);
 		for (auto& value : effective) value = -1.f;
+		for (auto& value : shownVowel) value = 0.f;
 		for (auto& value : readout) value = 0.f;
 		for (auto& element : burst)
 			for (auto& value : element) value = 0.f;
@@ -169,6 +174,7 @@ struct Ripple2 : EpSpectrumModule {
 		configParam(BLEND, 0, 1, 0.9f, "Blend (fundamental to formants)", "%", 0, 100);
 		configParam<VowelQuantity>(VOWEL, 0, 4, 0, "Vowel");
 		configParam(MASK, 1, 8, 1, "Play one burst every", " cycles")->snapEnabled = true;
+		configInput(GATE, "Gate or trigger");
 		configInput(VOCT, "Pitch (1 V/oct)");
 		configInput(PFM, "Pitch FM");
 		configInput(GFM, "Global FM");
@@ -195,35 +201,66 @@ struct Ripple2 : EpSpectrumModule {
 			configInput(CHIRP_CV+i, name+"chirp CV");
 			configInput(EXT+i, name+"external wave (±5 V)");
 			configOutput(RAW+i, name+"wave before envelope");
-			configOutput(ENV+i, name+"envelope after masking");
 		}
+		configOutput(PITCH_OUT, "Assigned pitch (1 V/oct)");
+		configOutput(GATE_OUT, "Assigned gate");
 		configOutput(MAIN, "Main mix");
 		configOutput(FUND, "Fundamental sine");
 	}
 
 	void onReset() override {
-		EpSpectrumModule::onReset();
+		EpVoiceModule::onReset();
+		gateEdge.process(0.f);
 		activeVoices = 0;
 		displayClock = 0;
 	}
+	float voltage(int id, int channel) {
+		float v = inputs[id].getNormalPolyVoltage(0.f, channel);
+		return std::isfinite(v) ? v : 0.f;
+	}
 	float cv(int id, int channel, float range = 10.f) {
-		float v = inputs[id].getPolyVoltage(channel);
-		return std::isfinite(v) ? math::clamp(v / range, -1.f, 1.f) : 0.f;
+		return math::clamp(voltage(id, channel) / range, -1.f, 1.f);
 	}
 
 	void process(const ProcessArgs& args) override {
-		int channels = std::max(1, inputs[VOCT].getChannels());
-		for (int c = activeVoices; c < channels; ++c) voices[c] = Voice{};
-		activeVoices = channels;
-		for (auto& out : outputs) out.setChannels(channels);
+		int width = std::max(1, std::max(inputs[VOCT].getChannels(), inputs[GATE].getChannels()));
+		int count = assignedCount();
+		bool useAssigner = count && width == 1 && inputs[GATE].isConnected();
+		if (useAssigner) width = count;
+		if (useAssigner != assigning || width != activeVoices) {
+			assigning = useAssigner;
+			newest = -1;
+			std::fill_n(heldPitch, width, 0.f);
+			for (int c = activeVoices; c < width; ++c) voices[c] = Voice{};
+			activeVoices = width;
+			displayClock = 0;
+		}
+		for (auto& out : outputs) out.setChannels(width);
+
+		// Track the gate in Direct too, so switching modes mid-gate creates no strike.
+		bool edge = gateEdge.process(voltage(GATE, 0), 0.1f, 1.f);
+		if (assigning && edge) newest = (newest + 1) % width;
+		if (assigning && newest >= 0 && (edge || followPitch.load()))
+			heldPitch[newest] = voltage(VOCT, 0);
+
 		bool update = (displayClock++ & 255) == 0;
-		for (int c = 0; c < channels; ++c) processVoice(args, c, update && c == 0);
+		for (int c = 0; c < width; ++c) {
+			float pitch = assigning ? heldPitch[c] : voltage(VOCT, c);
+			float gate = assigning && c != newest ? 0.f : voltage(GATE, c);
+			// Control outputs bypass oscillator tuning, FM and the audio decimator.
+			outputs[PITCH_OUT].setVoltage(pitch, c);
+			outputs[GATE_OUT].setVoltage(gate, c);
+			processVoice(args, c, update, pitch);
+		}
+		if (update) shownChannels.store(width);
 	}
 
-	void processVoice(const ProcessArgs& args, int channel, bool update) {
+	void processVoice(const ProcessArgs& args, int channel, bool refresh, float pitchCV) {
+		bool update = refresh && channel == 0;
 		auto& v = voices[channel];
 		int octave = int(std::round(params[OCTAVE].getValue()));
-		float pitch = (octave == 0 ? -8 : octave - 4) + params[PITCH].getValue()/12.f + 10.f * cv(VOCT, channel);
+		float pitch = (octave == 0 ? -8 : octave - 4) + params[PITCH].getValue()/12.f
+			+ math::clamp(pitchCV, -10.f, 10.f);
 		float noteHz = referenceHz * std::exp2(pitch);
 		float pfm = 10.f * cv(PFM, channel) * params[PITCH_FM].getValue();
 		float gfm = 10.f * cv(GFM, channel) * params[GLOBAL_FM].getValue();
@@ -253,6 +290,7 @@ struct Ripple2 : EpSpectrumModule {
 		float balance = mod(BALANCE, BAL_CV, 1);
 		float blend = mod(BLEND, BLEND_CV, 1);
 		float vowel = math::clamp(params[VOWEL].getValue() + 4 * cv(VOWEL_CV, channel), 0.f, 4.f);
+		if (refresh) shownVowel[channel].store(vowel, std::memory_order_relaxed);
 		int mask = math::clamp(int(std::round(params[MASK].getValue() + 7 * cv(MASK_CV, channel))), 1, 8);
 		int k = std::min(int(vowel), 3);
 		float t = vowel - k;
@@ -285,7 +323,7 @@ struct Ripple2 : EpSpectrumModule {
 				burst[i][2] = r.chirp;
 			}
 		}
-		float samples[OUTPUTS][oversample];
+		float samples[AUDIO_OUTPUTS][oversample];
 		for (int s = 0; s < oversample; ++s) {
 			float fundamental = fourier::sin2pi(float(v.phase));
 			float mix = 0.f;
@@ -297,7 +335,6 @@ struct Ripple2 : EpSpectrumModule {
 				                      : r.waveform(float(v.carrier[i]), std::fabs(advance));
 				float env = v.play[i] ? decayEnvelope.at(float(v.decay[i])) * riseGain(progress, r.rise) : 0.f;
 				samples[RAW+i][s] = 5.f * raw;
-				samples[ENV+i][s] = 8.f * env;
 				mix += raw * env * r.level;
 
 				double age = v.phase - (stagger ? 0.25 * i : 0.);
@@ -323,9 +360,9 @@ struct Ripple2 : EpSpectrumModule {
 			v.phase += step;
 			v.phase -= std::floor(v.phase);
 		}
-		for (int i = 0; i < OUTPUTS; ++i) {
+		for (int i = 0; i < AUDIO_OUTPUTS; ++i) {
 			float out = v.history[i].push(samples[i], v.offset, kernel, outputs[i].isConnected() || (i == MAIN && channel == 0 && analyze));
-			outputs[i].setVoltage(math::clamp(out, i >= ENV ? 0.f : -5.f, i >= ENV ? 8.f : 5.f), channel);
+			outputs[i].setVoltage(math::clamp(out, -5.f, 5.f), channel);
 		}
 		if (channel == 0) record(outputs[MAIN].getVoltage(), args.sampleRate);
 		v.offset += oversample;
@@ -334,7 +371,6 @@ struct Ripple2 : EpSpectrumModule {
 			effective[VOWEL] = inputs[VOWEL_CV].isConnected() ? vowel / 4.f : -1.f;
 			effective[MASK] = inputs[MASK_CV].isConnected() ? (mask-1)/7.f : -1.f;
 			shownMask = mask;
-			shownVowel = vowel;
 			readout[0] = hz;
 		}
 	}
@@ -471,6 +507,50 @@ struct Ripple2Panel : EpPanelArtwork {
 		nvgFill(vg);
 	}
 
+	void drawVowels(NVGcontext* vg, const EpDisplayInk& ink, int count) {
+		const int rows = count > 8 ? 8 : std::min(count, 4);
+		const bool split = count > 4;
+		const bool compact = count > 8;
+		const float spacing = split ? 12.f : 27.5f;
+		const float step = 34.f / rows;
+		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+		for (int first = 0; first < count; first += rows) {
+			float left = groupX[2] + (first ? 68.f : 1.f);
+			float start = left + (split ? 13.f : 15.f);
+			if (first) {
+				nvgBeginPath(vg);
+				nvgRect(vg, left-.25f, lcdTop+4, .5f, 42);
+				nvgFillColor(vg, nvgRGB(67,78,72));
+				nvgFill(vg);
+			}
+			nvgFontSize(vg, 10.5f);
+			for (int i = 0; i < 5; ++i) {
+				float x = start + spacing*i;
+				nvgFillColor(vg, nvgRGB(195,211,200));
+				nvgText(vg, x, lcdTop+7.5f, vowelNames[i], nullptr);
+				nvgBeginPath(vg);
+				for (float y = 13; y < 46; y += 2.5f)
+					nvgRect(vg, x-.25f, lcdTop+y, .5f, 1);
+				nvgFillColor(vg, nvgRGB(53,68,61));
+				nvgFill(vg);
+			}
+			nvgFontSize(vg, compact ? 5.f : 8.f);
+			for (int ch = first; ch < std::min(first+rows, count); ++ch) {
+				float y = lcdTop + 13.25f + (ch-first+.5f)*step;
+				nvgBeginPath(vg);
+				nvgRect(vg, start, y-.5f, spacing*4, 1);
+				nvgFillColor(vg, nvgRGB(52,64,58));
+				nvgFill(vg);
+				nvgFillColor(vg, epVoiceColor(ink, ch));
+				nvgText(vg, left+5, y, string::f("%d", ch+1).c_str(), nullptr);
+				float vowel = module->shownVowel[ch].load(std::memory_order_relaxed);
+				nvgBeginPath(vg);
+				nvgCircle(vg, start+spacing*vowel, y, compact ? 1.75f : 3.25f);
+				nvgFill(vg);
+			}
+		}
+	}
+
 	void drawLayer(const DrawArgs& args, int layer) override {
 		if (layer != 1) return;
 		auto font = epFont();
@@ -498,8 +578,13 @@ struct Ripple2Panel : EpPanelArtwork {
 			drawBurst(vg, left+7, lcdTop+17, groupWidth-14, lcdHeight-21,
 			          cycles, decay, chirp, rise, square, hz < 0, ink.bright);
 		}
+		int count = module ? module->shownChannels.load() : 1;
+		if (count > 1) {
+			drawVowels(vg, ink, count);
+			return;
+		}
 		float hz = module ? module->readout[0].load() : referenceHz / 2;
-		float vowel = module ? module->shownVowel.load() : 0.f;
+		float vowel = module ? module->shownVowel[0].load() : 0.f;
 		int mask = module ? module->shownMask.load() : 1;
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFontSize(vg, 10);
@@ -614,24 +699,29 @@ struct Ripple2Widget : EpModuleWidget {
 		input(centreX, S::BAL_CV, "BAL CV");
 		input(centreX+columnStep, S::BLEND_CV, "BLEND CV");
 		input(centreX+2*columnStep, S::MASK_CV, "MASK CV");
-		for (int i = 0; i < 4; ++i) {
-			float x = groupX[group[i]] + 23;
-			float left = x + (i == 0 ? columnStep : 0);
-			float width = (i == 1 || i == 2) ? 2*columnStep : columnStep;
-			plate->boxes.push_back({left-18, outLabelY-9, width+36, outY-outLabelY+28, 4, Surface::Output});
-			if (i == 0) input(x, S::VOCT, "V/OCT");
-			if (i == 1) output(x+2*columnStep, S::MAIN, "MAIN");
-			if (i == 2) output(x, S::FUND, "FUND");
-			if (i == 3) input(x+2*columnStep, S::RESET, "RESET");
-			float raw = left + (i == 2 ? columnStep : 0);
-			output(raw, S::RAW+i, string::f("%c OUT", 'A'+i));
-			output(raw+columnStep, S::ENV+i, string::f("ENV %c", 'A'+i));
-		}
+		input(27, S::VOCT, "V/OCT");
+		input(72, S::GATE, "GATE");
+		input(117, S::RESET, "RESET");
+		auto outputPlate = [&](float center, float width) {
+			plate->boxes.push_back({center-width/2, outLabelY-9, width, outY-outLabelY+28, 4, Surface::Output});
+		};
+		outputPlate(216, 126);
+		output(171, S::RAW, "A OUT");
+		output(216, S::RAW+1, "B OUT");
+		output(261, S::MAIN, "MAIN");
+		outputPlate(504, 126);
+		output(459, S::FUND, "FUND");
+		output(504, S::RAW+2, "C OUT");
+		output(549, S::RAW+3, "D OUT");
+		outputPlate(648, 109);
+		output(621, S::PITCH_OUT, "V/OCT OUT");
+		output(675, S::GATE_OUT, "GATE OUT");
 		epAddScrews(this);
 	}
 	void appendContextMenu(Menu* menu) override {
 		if (auto* m = static_cast<Ripple2*>(module)) {
 			menu->addChild(new MenuSeparator);
+			m->addAssignmentMenu(menu);
 			m->addSpectrumMenu(menu, "MAIN");
 			m->addPanelThemeMenu(menu);
 			m->addDisplayColorMenu(menu);
