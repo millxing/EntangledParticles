@@ -55,10 +55,10 @@ Entangled Particles is a free, open-source collection of 23 modules. It is not a
 
    | Computer | File | Folder in step 2 |
    |---|---|---|
-   | Mac with Apple Silicon | `EntangledParticles-2.1.3-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
-   | Mac with Intel | `EntangledParticles-2.1.3-mac-x64.vcvplugin` | `plugins-mac-x64` |
-   | Windows | `EntangledParticles-2.1.3-win-x64.vcvplugin` | `plugins-win-x64` |
-   | Linux | `EntangledParticles-2.1.3-lin-x64.vcvplugin` | `plugins-lin-x64` |
+   | Mac with Apple Silicon | `EntangledParticles-2.1.4-mac-arm64.vcvplugin` | `plugins-mac-arm64` |
+   | Mac with Intel | `EntangledParticles-2.1.4-mac-x64.vcvplugin` | `plugins-mac-x64` |
+   | Windows | `EntangledParticles-2.1.4-win-x64.vcvplugin` | `plugins-win-x64` |
+   | Linux | `EntangledParticles-2.1.4-lin-x64.vcvplugin` | `plugins-lin-x64` |
 
 2. In Rack, choose `Help` → `Open user folder`, then open the folder named in the table.
 3. Drop the downloaded file into that folder.
@@ -2435,9 +2435,9 @@ Placard has five font families in `res/fonts`, each under the SIL Open Font Lice
 
 The first number of the plugin version is always 2, because Rack 2 loads only plugins with a version that starts with 2. The release number is in the other two parts: release 1.0 is plugin version 2.1.0, and release 0.99 was plugin version 2.0.99.
 
-### Unreleased
+### 1.4 (plugin version 2.1.4)
 
-- **Label** adds a 2 HP vertical display for voice names and mixer track numbers.
+- **New module: [Label](#label).** A 2 HP vertical display for voice names and mixer track numbers.
 - **Onde Spectrale and Onde Formantique:** a new right-click menu, **Voice assignment**, plays a mono sequence in round robin over 2, 3, 4 or 8 voices, so long notes overlap. **Pitch behavior** selects whether the newest note holds its pitch or follows the cable. **Voice shown** selects whether the knob marks, and the burst screens of Onde Formantique, follow the newest note or stay on voice 1.
 - **Onde Spectrale and Onde Formantique:** in a polyphonic patch, the display shows the spectrum or the vowel of every voice.
 - **Onde Formantique:** the new jacks `GATE`, `V/OCT OUT` and `GATE OUT` replace the outputs `ENV A` to `ENV D`. Rack removes the cables of these four outputs when you open an older patch. All other cables stay connected.
