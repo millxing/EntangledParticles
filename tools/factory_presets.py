@@ -7,14 +7,14 @@
 Save a preset in Rack with a right-click on the module: Preset > Save as. Rack puts the file in
 its user folder, in presets/EntangledParticles/<module slug>/. This tool copies each file to
 presets/<module slug>/ of the plugin and removes the look settings (panel theme, display color,
-spectrum view), so that a factory preset changes only the sound. It does not change or delete
+spectrum view) and the voice settings of the Onde modules, so that a factory preset changes only the sound. It does not change or delete
 the files in the Rack user folder. Run `make test-menus` after it: that test loads each preset.
 """
 import json
 import pathlib
 import sys
 
-LOOK = ("darkPanel", "color", "spectrum")
+LOOK = ("darkPanel", "color", "spectrum", "voiceAssignment", "followPitch", "showFirstVoice")
 REPO = pathlib.Path(__file__).resolve().parent.parent
 USER = pathlib.Path.home() / "Library/Application Support/Rack2/presets/EntangledParticles"
 

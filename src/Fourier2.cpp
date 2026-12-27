@@ -54,7 +54,6 @@ struct Fourier2 : EpVoiceModule {
 		fourier2::Bank bank;
 		fourier::HighPass hp;
 		dsp::SchmittTrigger strike, sync;
-		float heldPitch = 0.f;
 		float age = 2.f, decayStep = 0.f;
 		int remaining = 0;
 		bool patched = false;
@@ -76,6 +75,9 @@ struct Fourier2 : EpVoiceModule {
 	Meter meters[PORT_MAX_CHANNELS];
 	std::atomic<int> shownChannels{1}, shownVoices{1};
 	std::atomic<bool> struck{false};
+	// The channel open in the display (-1 = the overview), and the channel that the knob marks show.
+	std::atomic<int> viewed{-1};
+	int marked = 0;
 
 	// MULT as 1:8 .. 1:2, x1, x2 .. x8.
 	struct MultQuantity : ParamQuantity {
@@ -188,7 +190,7 @@ struct Fourier2 : EpVoiceModule {
 	}
 	float mod(int param, int input, int channel, float lo = 0.f, float hi = 1.f, float depth = 1.f) {
 		float x = math::clamp(params[param].getValue() + volts(input, channel) * 0.1f * (hi-lo) * depth, lo, hi);
-		if (channel == 0)
+		if (channel == marked)
 			used[param].store(inputs[input].isConnected() ? (x-lo)/(hi-lo) : -1.f, std::memory_order_relaxed);
 		return x;
 	}
@@ -255,19 +257,15 @@ struct Fourier2 : EpVoiceModule {
 	}
 
 	void process(const ProcessArgs& args) override {
-		int width = std::max(1, std::max(inputs[PITCH_INPUT].getChannels(), inputs[TRIG].getChannels()));
-		int count = assignedCount();
-		bool useAssigner = count && width == 1 && inputs[TRIG].isConnected();
-		if (useAssigner) width = count;
+		bool useAssigner;
+		int width = route(PITCH_INPUT, TRIG, useAssigner);
 		bool routingChanged = channels != width || assigning != useAssigner;
 		if (routingChanged) {
 			// A change of routing starts a new cycle, even at the same output width.
 			int keep = assigning || useAssigner ? 0 : channels;
-			auto trigger = lanes[0].strike;
 			for (int c = keep; c < width; ++c) lanes[c] = Lane{};
-			if (channels) lanes[0].strike = trigger;
-			assigning = useAssigner;
-			newest = -1;
+			lanes[0].strike = gateEdge;
+			startRouting(useAssigner, channels, width, volts(PITCH_INPUT, 0));
 			channels = width;
 			controlClock = 0;
 			for (int c = 0; c < width; ++c) lanes[c].remaining = 0;
@@ -280,12 +278,9 @@ struct Fourier2 : EpVoiceModule {
 			controlClock = fourier::BLOCK;
 		}
 		--controlClock;
-		bool advance = assigning && lanes[0].strike.process(volts(TRIG, 0), 0.1f, 1.f);
-		if (advance) newest = (newest + 1) % width;
-		// Move ownership before reading V/OCT so a simultaneous pitch change
-		// never bends the previous note up to the new one.
-		if (assigning && newest >= 0 && (advance || followPitch.load()))
-			lanes[newest].heldPitch = volts(PITCH_INPUT, 0);
+		bool start = advance(volts(PITCH_INPUT, 0), volts(TRIG, 0), width);
+		int view = viewed.load(std::memory_order_relaxed);
+		marked = view >= 0 && view < width ? view : shownVoice();
 		for (int ch = 0; ch < width; ++ch) {
 			auto& lane = lanes[ch];
 			auto& bank = lane.bank;
@@ -296,13 +291,13 @@ struct Fourier2 : EpVoiceModule {
 				lane.age = 2.f;
 				lane.remaining = 0;
 			}
-			bool hit = assigning ? (advance && ch == newest) : lane.strike.process(volts(TRIG, ch), 0.1f, 1.f);
+			bool hit = assigning ? (start && ch == newest) : lane.strike.process(volts(TRIG, ch), 0.1f, 1.f);
 			bool fresh = hit && lane.age >= 1.f && bank.fundamental < 0.002f;
 			if (hit) {
 				lane.age = 0.f;
 				lane.remaining = 0;
 			}
-			float note = assigning ? lane.heldPitch : volts(PITCH_INPUT, ch);
+			float note = assigning ? heldPitch[ch] : volts(PITCH_INPUT, ch);
 			float pitch = basePitch + math::clamp(note, -5.f, 10.f) + expDepth * volts(EXP_FM_INPUT, ch);
 			float hz = math::clamp(fourier::C4 * std::exp2(pitch), fourier::MIN_HZ, fourier::MAX_HZ);
 			if (lane.remaining <= 0) prepare(ch, hz, args);
@@ -357,6 +352,7 @@ struct Spectrum : OpaqueWidget {
 		OpaqueWidget::step();
 		int count = m ? m->shownChannels.load() : 1;
 		if (count == 1 || selected >= count) selected = -1;
+		if (m) m->viewed = selected;
 	}
 	float before[fourier2::bands]{};
 	float slotWidth() const { return (box.size.x - 16) / fourier2::bands; }

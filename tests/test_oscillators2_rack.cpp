@@ -88,7 +88,7 @@ static void roundRobin(float rate) {
 			patchInput(m, F::TRIG, 0);
 			patchInput(m, F::PITCH_INPUT, -1);
 			m.process(args);
-			assert(m.lanes[ch].heldPitch == 0.25f * n);
+			assert(m.heldPitch[ch] == 0.25f * n);
 			if (ch) assert(m.lanes[ch].decayStep < m.lanes[ch-1].decayStep);
 		}
 		for (int ch = 0; ch < width; ++ch)
@@ -97,15 +97,15 @@ static void roundRobin(float rate) {
 
 	m.followPitch = true;
 	m.process(args);
-	assert(m.lanes[0].heldPitch == -1);
+	assert(m.heldPitch[0] == -1);
 	patchInput(m, F::PITCH_INPUT, 1);
 	patchInput(m, F::TRIG, 10);
 	m.process(args);
 	patchInput(m, F::PITCH_INPUT, 2);
 	patchInput(m, F::TRIG, 0);
 	m.process(args);
-	assert(m.lanes[0].heldPitch == -1 && m.lanes[1].heldPitch == 2);
-	assert(m.lanes[2].heldPitch == 0.5f);
+	assert(m.heldPitch[0] == -1 && m.heldPitch[1] == 2);
+	assert(m.heldPitch[2] == 0.5f);
 	// Live modulation continues on older notes.
 	patchInput(m, F::DECAY_CV, 5);
 	m.inputs[F::DECAY_CV].channels = 1;
@@ -255,7 +255,7 @@ static void formantAssignment(float rate) {
 			assert(m.outputs[R::GATE_OUT].getVoltageSum() == 0);
 			patchInput(m, R::VOCT, i * 0.25f);
 			patchInput(m, R::GATE, 5);
-			m.process(args);
+			peak(m, args, R::settle, R::MAIN);
 			patchInput(m, R::VOCT, -1);
 			for (int t = 0; t < 20; ++t) {
 				m.process(args);
@@ -267,7 +267,7 @@ static void formantAssignment(float rate) {
 	}
 	m.followPitch = true;
 	patchInput(m, R::GATE, 0);
-	m.process(args);
+	peak(m, args, R::settle, R::MAIN);
 	patchInput(m, R::GATE, 10);
 	patchInput(m, R::VOCT, 1);
 	m.process(args);
@@ -297,6 +297,147 @@ static void formantAssignment(float rate) {
 	m.dataFromJson(data);
 	json_decref(data);
 	assert(m.assignment == 4 && m.followPitch);
+}
+
+// The pitch and the gate of one note can come through a different number of cables, and each
+// cable is one sample. No voice may take the pitch of the note before or after it.
+template <typename M>
+static void lateAndEarlyPitch(float rate, int voct, int gate) {
+	auto args = clockAt(rate);
+	const float notes[] = {0.5f, 1.25f, -0.75f, 2.f, 0.25f};
+	for (bool follow : {false, true}) {
+		for (int lag : {-20, -3, -1, 0, 1, 3, 20}) {
+			M m;
+			connect(m);
+			m.assignment = 3;
+			m.followPitch = follow;
+			patchInput(m, voct, 0);
+			patchInput(m, gate, 0);
+			peak(m, args, 100, 0);
+			for (int n = 0; n < 5; ++n) {
+				for (int t = 0; t < 2000; ++t) {
+					if (t == 100 + lag) patchInput(m, voct, notes[n]);
+					if (t == 100) patchInput(m, gate, 10);
+					if (t == 900) patchInput(m, gate, 0);
+					m.process(args);
+				}
+				for (int old = std::max(0, n-3); old <= n; ++old)
+					assert(m.heldPitch[old % 4] == notes[old]);
+			}
+		}
+	}
+	// Two notes closer together than the window keep their own pitches.
+	M m;
+	connect(m);
+	m.assignment = 3;
+	patchInput(m, voct, 0);
+	patchInput(m, gate, 0);
+	peak(m, args, 100, 0);
+	for (int n = 0; n < 4; ++n) {
+		patchInput(m, voct, notes[n]);
+		patchInput(m, gate, 10);
+		peak(m, args, 5, 0);
+		patchInput(m, gate, 0);
+		peak(m, args, 5, 0);
+	}
+	for (int n = 0; n < 4; ++n) assert(m.heldPitch[n] == notes[n]);
+}
+
+// A new voice count keeps the pitch of the notes that ring. The single-voice displays and the
+// knob marks show the newest note, or the channel that is open in Onde Spectrale.
+static void routingAndMarks() {
+	auto args = clockAt(48000);
+	R r;
+	connect(r);
+	r.assignment = 3;
+	patchInput(r, R::VOCT, 0);
+	patchInput(r, R::GATE, 0);
+	r.params[R::TRACK_FREQ].setValue(1);
+	for (int c = 0; c < 4; ++c) patchInput(r, R::BAL_CV, c, c);
+	peak(r, args, 100, 0);
+	for (int n = 0; n < 3; ++n) {
+		patchInput(r, R::VOCT, n + 1);
+		patchInput(r, R::GATE, 10);
+		peak(r, args, 600, 0);
+		patchInput(r, R::GATE, 0);
+		peak(r, args, 600, 0);
+		assert(std::fabs(r.effective[R::BALANCE] - (0.5f + 0.1f*n)) < 1e-6f);
+		assert(std::fabs(r.readout[1] / (400.f * std::exp2(float(n+1)))  - 1.f) < 1e-3f);
+	}
+	// Voice shown > Voice 1 keeps the burst screens and the marks on the first voice.
+	r.showFirst = true;
+	peak(r, args, 600, 0);
+	assert(std::fabs(r.effective[R::BALANCE] - 0.5f) < 1e-6f);
+	assert(std::fabs(r.readout[1] / 800.f - 1.f) < 1e-3f);
+	auto* data = r.dataToJson();
+	r.onReset();
+	assert(!r.showFirst);
+	r.dataFromJson(data);
+	assert(r.showFirst);
+	json_decref(data);
+	r.showFirst = false;
+	r.process(args);
+	for (int n = 0; n < 3; ++n) {
+		patchInput(r, R::VOCT, n + 1);
+		patchInput(r, R::GATE, 10);
+		peak(r, args, 100, 0);
+		patchInput(r, R::GATE, 0);
+		peak(r, args, 100, 0);
+	}
+	r.assignment = 4;
+	r.process(args);
+	for (int c = 0; c < 3; ++c) assert(r.heldPitch[c] == c + 1);
+	for (int c = 4; c < 8; ++c) assert(r.heldPitch[c] == 3);
+	assert(r.shownVoice() == 0);
+
+	// The old ENV outputs keep their numbers and stay silent.
+	assert(R::PITCH_OUT == 10 && R::GATE_OUT == 11);
+	for (int i = 6; i < 10; ++i) assert(peak(r, args, 300, i) == 0);
+
+	F f;
+	connect(f);
+	f.assignment = 3;
+	patchInput(f, F::TRIG, 0);
+	f.params[F::TILT_PARAM].setValue(0);
+	for (int c = 0; c < 4; ++c) patchInput(f, F::TILT_INPUT, 2*c, c);
+	auto tilt = [&](float wanted) {
+		peak(f, args, 100, 0);
+		assert(std::fabs(f.used[F::TILT_PARAM] - wanted) < 1e-6f);
+	};
+	tilt(0);
+	for (int n = 0; n < 2; ++n) {
+		patchInput(f, F::TRIG, 10);
+		peak(f, args, 100, 0);
+		patchInput(f, F::TRIG, 0);
+		tilt(0.2f*n);
+	}
+	Spectrum screen;
+	screen.m = &f;
+	screen.box.size = Vec(400, 73);
+	screen.selected = 3;
+	screen.step();
+	tilt(0.6f);
+	screen.selected = -1;
+	screen.step();
+	tilt(0.2f);
+	f.showFirst = true;
+	tilt(0);
+	screen.selected = 3;
+	screen.step();
+	tilt(0.6f);
+}
+
+// Eight voices must be easy to tell apart in each display color.
+static void voiceColors() {
+	for (const auto& ink : EP_DISPLAY_INKS) {
+		for (int a = 0; a < 16; ++a) {
+			for (int b = 0; b < a; ++b) {
+				auto x = epVoiceColor(ink, a), y = epVoiceColor(ink, b);
+				float d = std::sqrt((x.r-y.r)*(x.r-y.r) + (x.g-y.g)*(x.g-y.g) + (x.b-y.b)*(x.b-y.b));
+				assert(d > (a < 8 ? 0.19f : 0.14f));
+			}
+		}
+	}
 }
 
 static void vowelDisplay() {
@@ -621,6 +762,8 @@ int main() {
 	patchStorage();
 	vowelDisplay();
 	formantImpulse();
+	routingAndMarks();
+	voiceColors();
 	detunePerNote();
 	bandsAndModels();
 	vowels();
@@ -634,6 +777,8 @@ int main() {
 		strikes(rate);
 		roundRobin(rate);
 		formantAssignment(rate);
+		lateAndEarlyPitch<F>(rate, F::PITCH_INPUT, F::TRIG);
+		lateAndEarlyPitch<R>(rate, R::VOCT, R::GATE);
 		stress<F>(rate, F::PITCH_INPUT, F::LIN_FM_INPUT, F::LIN_FM_PARAM);
 		stress<R>(rate, R::VOCT, R::GFM, R::GLOBAL_FM);
 	}

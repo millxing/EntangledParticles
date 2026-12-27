@@ -123,7 +123,9 @@ struct Ripple2 : EpVoiceModule {
 		VOCT, PFM, GFM, BAL_CV, BLEND_CV, VOWEL_CV, MASK_CV, RESET,
 		FREQ_CV, RING_CV = FREQ_CV+4, CHIRP_CV = RING_CV+4, EXT = CHIRP_CV+4, GATE = EXT+4, INPUTS
 	};
-	enum OutputId { MAIN, FUND, RAW, AUDIO_OUTPUTS = RAW+4, PITCH_OUT = AUDIO_OUTPUTS, GATE_OUT, OUTPUTS };
+	// Outputs 6 to 9 were ENV A to ENV D until release 1.3. Do not use these numbers again:
+	// an old ENV cable would then carry a pitch or a gate.
+	enum OutputId { MAIN, FUND, RAW, AUDIO_OUTPUTS = RAW+4, PITCH_OUT = AUDIO_OUTPUTS+4, GATE_OUT, OUTPUTS };
 
 	struct Voice {
 		ControlPower ratio[4], damp[4];
@@ -141,8 +143,6 @@ struct Ripple2 : EpVoiceModule {
 	};
 	Voice voices[PORT_MAX_CHANNELS];
 	int activeVoices = 0;
-	dsp::SchmittTrigger gateEdge;
-	float heldPitch[PORT_MAX_CHANNELS]{};
 	float kernel[filterLength];
 	std::atomic<float> readout[5], effective[PARAMS], burst[4][3], shownVowel[PORT_MAX_CHANNELS];
 	std::atomic<int> shownChannels{1};
@@ -154,7 +154,6 @@ struct Ripple2 : EpVoiceModule {
 	};
 
 	Ripple2() {
-		gateEdge.process(0.f);
 		dsp::Decimator<oversample, 12> prototype;
 		std::reverse_copy(prototype.kernel, prototype.kernel + filterLength, kernel);
 		for (auto& value : effective) value = -1.f;
@@ -201,6 +200,7 @@ struct Ripple2 : EpVoiceModule {
 			configInput(CHIRP_CV+i, name+"chirp CV");
 			configInput(EXT+i, name+"external wave (±5 V)");
 			configOutput(RAW+i, name+"wave before envelope");
+			configOutput(AUDIO_OUTPUTS+i, string::f("Not in use (was ENV %c)", 'A'+i));
 		}
 		configOutput(PITCH_OUT, "Assigned pitch (1 V/oct)");
 		configOutput(GATE_OUT, "Assigned gate");
@@ -210,7 +210,6 @@ struct Ripple2 : EpVoiceModule {
 
 	void onReset() override {
 		EpVoiceModule::onReset();
-		gateEdge.process(0.f);
 		activeVoices = 0;
 		displayClock = 0;
 	}
@@ -223,25 +222,17 @@ struct Ripple2 : EpVoiceModule {
 	}
 
 	void process(const ProcessArgs& args) override {
-		int width = std::max(1, std::max(inputs[VOCT].getChannels(), inputs[GATE].getChannels()));
-		int count = assignedCount();
-		bool useAssigner = count && width == 1 && inputs[GATE].isConnected();
-		if (useAssigner) width = count;
+		bool useAssigner;
+		int width = route(VOCT, GATE, useAssigner);
 		if (useAssigner != assigning || width != activeVoices) {
-			assigning = useAssigner;
-			newest = -1;
-			std::fill_n(heldPitch, width, 0.f);
+			startRouting(useAssigner, activeVoices, width, voltage(VOCT, 0));
 			for (int c = activeVoices; c < width; ++c) voices[c] = Voice{};
 			activeVoices = width;
 			displayClock = 0;
 		}
 		for (auto& out : outputs) out.setChannels(width);
 
-		// Track the gate in Direct too, so switching modes mid-gate creates no strike.
-		bool edge = gateEdge.process(voltage(GATE, 0), 0.1f, 1.f);
-		if (assigning && edge) newest = (newest + 1) % width;
-		if (assigning && newest >= 0 && (edge || followPitch.load()))
-			heldPitch[newest] = voltage(VOCT, 0);
+		advance(voltage(VOCT, 0), voltage(GATE, 0), width);
 
 		bool update = (displayClock++ & 255) == 0;
 		for (int c = 0; c < width; ++c) {
@@ -256,7 +247,7 @@ struct Ripple2 : EpVoiceModule {
 	}
 
 	void processVoice(const ProcessArgs& args, int channel, bool refresh, float pitchCV) {
-		bool update = refresh && channel == 0;
+		bool update = refresh && channel == shownVoice();
 		auto& v = voices[channel];
 		int octave = int(std::round(params[OCTAVE].getValue()));
 		float pitch = (octave == 0 ? -8 : octave - 4) + params[PITCH].getValue()/12.f

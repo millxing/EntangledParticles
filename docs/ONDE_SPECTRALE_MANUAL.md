@@ -90,7 +90,7 @@ Some labels appear twice, once on a knob and once on a jack. `DETUNE`, for examp
 
 Hold the pointer on a knob to see its value. Some knobs also show a short description.
 
-When a cable is in a CV jack, the matching large knob shows a blue arc and a blue dot. The dot marks the value in use (knob plus CV), and the arc runs from the knob setting to the dot, so you can see what the CV is doing at a glance. The arc shows channel 1 only. The four small knobs do not show an arc.
+When a cable is in a CV jack, the matching large knob shows a blue arc and a blue dot. The dot marks the value in use (knob plus CV), and the arc runs from the knob setting to the dot, so you can see what the CV is doing at a glance. With several channels, the arc shows the channel that is open in the [display](#8-display). In the voice overview, it follows the newest note in [round robin](#round-robin). To hold it on channel 1, right-click and choose **Voice shown → Voice 1**. In Direct mode the overview always shows the arc of channel 1. The four small knobs do not show an arc.
 
 ---
 
@@ -289,7 +289,7 @@ With one channel, the display opens in the band editor. With two or more, it ope
 
 ![Four channels with independent partial counts](screenshots/OndeSpectraleVoices.png)
 
-Each row represents one output channel. Its 16 bars show the same bands as the editor, including modulation and decay. The colors follow the channel order in Orbitz and Onde Formantique. The number on the right shows the partial count after modulation and the channel limit. A vertical tick means the count has reached the maximum shown at the top. The count can stay high while a note fades or its upper partials fall outside the audio range.
+Each row represents one output channel. Its 16 bars show the same bands as the editor, including modulation and decay. The colors match Orbitz and Onde Formantique when all of them use the same display color. The number on the right shows the partial count after modulation and the channel limit. A vertical tick means the count has reached the maximum shown at the top. The count can stay high while a note fades or its upper partials fall outside the audio range.
 
 For example, four channels share a budget of 512 partials. Each can use up to 128. If all four rows show 128 with ticks, lower the `PARTIALS` knob to give positive modulation at `PART` room to move.
 
@@ -366,9 +366,9 @@ Onde Spectrale is polyphonic at two levels. It plays up to 16 notes, and each no
 
 For overlapping decays from a mono sequencer, patch its pitch to `V/OCT` and its gate to `TRIG`. Right-click and choose **Voice assignment → 4 voices**. Strikes go to channels 1, 2, 3, 4 and then back to 1, even when you repeat a pitch. The fifth strike replaces the first note if it is still ringing. All three outputs carry four channels, including silent ones.
 
-**Pitch behavior → Latch** holds each note’s `V/OCT` value from the strike. **Follow** lets the newest note slide with `V/OCT` until the next strike. Older notes hold their last pitch. FM and other modulation stay live during decay. For example, patch four LFOs into `TILT` on one polyphonic cable to give each note its own LFO. A mono LFO affects all four. The special `CHORD` and `BANDS` mappings stay the same.
+**Pitch behavior → Latch** holds each note’s `V/OCT` value from the strike. **Follow** lets the newest note slide with `V/OCT` until the next strike. Older notes hold their last pitch. A pitch that passes through a quantizer or another module on its way here arrives slightly after its trigger. Onde Spectrale allows 32 samples (0.7 ms at 48 kHz) for the two to meet, so each note still gets its own pitch. FM and other modulation stay live during decay. For example, patch four LFOs into `TILT` on one polyphonic cable to give each note its own LFO. A mono LFO affects all four. The special `CHORD` and `BANDS` mappings stay the same.
 
-A polyphonic cable at either `V/OCT` or `TRIG` automatically selects direct routing. Unplugging `TRIG` gives you the usual drone. The selected voice count takes effect again when you return to a mono trigger and mono or unpatched pitch. Changing the active routing or assigned voice count clears ringing notes and starts the next cycle on channel 1.
+A polyphonic cable at either `V/OCT` or `TRIG` automatically selects direct routing. Unplugging `TRIG` gives you the usual drone. The selected voice count takes effect again when you return to a mono trigger and mono or unpatched pitch. Changing the active routing or assigned voice count clears ringing notes and starts the next cycle on channel 1. Factory presets keep your voice assignment, pitch behavior and voice shown, so you can try them while a sequence plays.
 
 ### Direct polyphony
 
@@ -540,6 +540,7 @@ Right-click the panel. After the standard Rack items, the menu has these items, 
 |---|---|---|---|
 | **Voice assignment** | Direct, 2, 3, 4 or 8 voices | Direct | Routes mono strikes in round robin when a voice count is selected. |
 | **Pitch behavior** | Latch, Follow | Latch | Controls how the newest assigned note responds to pitch changes. |
+| **Voice shown** | Newest note, Voice 1 | Newest note | Selects the voice that the knob arcs show in round robin, while the display shows the voice overview. |
 | **Reset all band levels** | - | - | Sets all 16 band levels to 100%. One undo step. |
 | **FUND output** | Sine, Square | Sine | Selects the wave at `FUND`. |
 | **Restart phases and drift** | - | - | Restarts all sine waves at phase 0. Restarts the drift sequence. |
@@ -547,9 +548,9 @@ Right-click the panel. After the standard Rack items, the menu has these items, 
 | **Panel theme** | Light, Dark | Dark | Colors of the panel. |
 | **Display color** | Green, Amber, Cyan, Magenta, White, Red | Green | Color of the display text and bars. |
 
-Rack's **Initialize** item resets the knobs, the switches and the band levels. It also restores Direct and Latch and sets `FUND` to Sine, the display color to Green and the spectrum view to Off. It does not change the panel theme.
+Rack's **Initialize** item resets the knobs, the switches and the band levels. It also restores Direct, Latch and Newest note, and sets `FUND` to Sine, the display color to Green and the spectrum view to Off. It does not change the panel theme.
 
-RackMCP can change the same settings with parameters. Their names are `Menu: Voice assignment`, `Menu: Pitch behavior`, `Menu: FUND output`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`. The names `Action: Restart phases and drift` and `Action: Reset all band levels` run a command when you write 1. The [menu control guide](MCP_MENUS.md) has the rules.
+RackMCP can change the same settings with parameters. Their names are `Menu: Voice assignment`, `Menu: Pitch behavior`, `Menu: Voice shown`, `Menu: FUND output`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`. The names `Action: Restart phases and drift` and `Action: Reset all band levels` run a command when you write 1. The [menu control guide](MCP_MENUS.md) has the rules.
 
 ---
 

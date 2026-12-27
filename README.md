@@ -136,7 +136,7 @@ RackMCP is a Model Context Protocol bridge that lets AI agents build and control
 
 Hosking, Onde Spectrale and Onde Formantique come with factory presets, which are the quickest way to hear what each one can do: 20 melody settings for Hosking, 7 sounds for Onde Spectrale and 8 sounds for Onde Formantique. Right-click the module and choose **Preset**.
 
-A factory preset changes only the sound. The panel theme, the display color and the spectrum view stay as you set them. A preset that you save yourself with **Preset → Save as** does include these three settings.
+A factory preset changes only the sound. The panel theme, the display color, the spectrum view and the voice settings of the two Onde modules stay as you set them. A preset that you save yourself with **Preset → Save as** does include these settings.
 
 ### Panel theme and display color
 
@@ -2438,6 +2438,10 @@ The first number of the plugin version is always 2, because Rack 2 loads only pl
 ### Unreleased
 
 - **Label** adds a 2 HP vertical display for voice names and mixer track numbers.
+- **Onde Spectrale and Onde Formantique:** a new right-click menu, **Voice assignment**, plays a mono sequence in round robin over 2, 3, 4 or 8 voices, so long notes overlap. **Pitch behavior** selects whether the newest note holds its pitch or follows the cable. **Voice shown** selects whether the knob marks, and the burst screens of Onde Formantique, follow the newest note or stay on voice 1.
+- **Onde Spectrale and Onde Formantique:** in a polyphonic patch, the display shows the spectrum or the vowel of every voice.
+- **Onde Formantique:** the new jacks `GATE`, `V/OCT OUT` and `GATE OUT` replace the outputs `ENV A` to `ENV D`. Rack removes the cables of these four outputs when you open an older patch. All other cables stay connected.
+- **Orbitz:** new channel colors, which are easier to tell apart and match the two Onde modules.
 
 ### 1.3 (plugin version 2.1.3)
 

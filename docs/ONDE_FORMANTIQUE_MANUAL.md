@@ -222,7 +222,7 @@ The difference is easier to hear than to read about. Set A to a long ring and se
 
 ## 8. Displays
 
-The screens are there so you can see a burst while you shape it. Onde Formantique has four burst screens, one center screen and a spectrum view. In a polyphonic patch, the center screen shows every vowel. The burst screens, spectrum and modulation marks show voice 1. The screens update about every 256 samples.
+The screens are there so you can see a burst while you shape it. Onde Formantique has four burst screens, one center screen and a spectrum view. In a polyphonic patch, the center screen shows every vowel. In [round robin](#11-polyphony), the burst screens and the modulation marks follow the newest note. To hold them on the first voice, right-click and choose **Voice shown → Voice 1**. In Direct mode they always show voice 1. The spectrum always shows voice 1. The screens update about every 256 samples.
 
 ### Burst screens (A, B, C, D)
 
@@ -255,7 +255,7 @@ With **two or more voices**, the center screen switches to an A–E–I–O–U 
 - **5–8 voices** use two scales. Voices 1–4 are on the left and 5–8 on the right.
 - **9–16 voices** use two compact scales. Voices 1–8 are on the left and 9–16 on the right.
 
-The colors follow Orbitz’s channel order. Voice 1 uses the selected display color. Choose the same display color on both modules to match voice 1.
+The colors follow Orbitz’s channel order. Voice 1 uses the selected display color, and the other voices leave out the color closest to it. Choose the same display color on both modules to match all the voices.
 
 ### Modulation marks
 
@@ -372,13 +372,14 @@ Right-click an empty part of the panel. The Onde Formantique items are below the
 |---|---|---|
 | Voice assignment | Direct, 2, 3, 4 or 8 voices | Direct |
 | Pitch behavior | Latch, Follow | Latch |
+| Voice shown | Newest note, Voice 1 | Newest note |
 | Show spectrum of MAIN | Checked or not checked | Not checked |
 | Panel theme | Light, Dark | Dark |
 | Display color | Green, Amber, Cyan, Magenta, White, Red | Green |
 
-**Initialize** sets all knobs and switches back to their defaults. It also restores Direct and Latch, sets **Display color** to Green and turns the spectrum off. **Panel theme** stays as it is.
+**Initialize** sets all knobs and switches back to their defaults. It also restores Direct, Latch and Newest note, sets **Display color** to Green and turns the spectrum off. **Panel theme** stays as it is.
 
-The menu items also exist as hidden parameters named `Menu: Voice assignment`, `Menu: Pitch behavior`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`, so controller software can reach them.
+The menu items also exist as hidden parameters named `Menu: Voice assignment`, `Menu: Pitch behavior`, `Menu: Voice shown`, `Menu: Panel theme`, `Menu: Display color` and `Menu: Show spectrum`, so controller software can reach them.
 
 ---
 
@@ -388,11 +389,11 @@ Onde Formantique is a full polyphonic voice. Play a chord into `V/OCT` and you g
 
 **Direct** uses the larger channel count of `V/OCT` and `GATE` (1 to 16). Pitch and gate pass through to the matching outputs. A mono signal goes to all voices.
 
-For **round robin**, select 2, 3, 4 or 8 voices under **Voice assignment** and connect a mono gate or trigger. With four voices, successive rising edges go to channels 1, 2, 3, 4, then back to 1. Each channel keeps its pitch while other notes play. `GATE OUT` sends each pulse to the same channel as its pitch. All outputs have the selected width. Changing the active routing or voice count starts a new cycle on the next rising edge.
+For **round robin**, select 2, 3, 4 or 8 voices under **Voice assignment** and connect a mono gate or trigger. With four voices, successive rising edges go to channels 1, 2, 3, 4, then back to 1. Each channel keeps its pitch while other notes play. `GATE OUT` sends each pulse to the same channel as its pitch. All outputs have the selected width. Changing the active routing or voice count starts a new cycle on the next rising edge. A new voice count keeps the pitch of the notes that are still ringing.
 
-**Latch** captures pitch at each rising edge. **Follow** lets only the newest voice follow pitch changes until the next rising edge, even after the gate goes low. The previous note holds its last pitch. The pitch output can drive a second oscillator with its own octave and tuning settings.
+**Latch** captures pitch at each rising edge. **Follow** lets only the newest voice follow pitch changes until the next rising edge, even after the gate goes low. The previous note holds its last pitch. A pitch that passes through a quantizer or another module on its way here arrives slightly after its gate. Onde Formantique allows 32 samples (0.7 ms at 48 kHz) for the two to meet, so each note still gets its own pitch. The pitch output can drive a second oscillator with its own octave and tuning settings.
 
-A polyphonic pitch or gate automatically engages Direct. Unplugging the gate also restores Direct. The selected count returns when you reconnect a mono gate with mono or unpatched pitch. Polyphonic modulation never changes the routing.
+A polyphonic pitch or gate automatically engages Direct. Unplugging the gate also restores Direct. The selected count returns when you reconnect a mono gate with mono or unpatched pitch. Polyphonic modulation never changes the routing. Factory presets keep your voice assignment, pitch behavior and voice shown, so you can try them while a sequence plays.
 
 The oscillators run continuously. Use `GATE OUT` with an external envelope and VCA to shape individual notes. `RESET` still restarts the fundamental and mask without advancing the assignment.
 
@@ -410,7 +411,7 @@ Rack saves these with the patch:
 - The panel theme.
 - The display color.
 - Whether the spectrum view is on.
-- Voice assignment and pitch behavior.
+- Voice assignment, pitch behavior and the voice shown.
 
 Rack does not save the position in a cycle, the mask count or the screen values. After you load a patch, each voice starts at the beginning of a cycle.
 

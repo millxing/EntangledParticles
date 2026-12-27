@@ -255,7 +255,8 @@ static void checkTheme(Model* model) {
 // The factory presets: presets/<module slug>/<name>.vcvm. Each file must be for its module,
 // have only panel parameters with values in their range, and come back unchanged after a load
 // and a save. A parameter with a new number or a new range then fails here, not in the user's Rack.
-// A factory preset changes only the sound: it has no look settings, and a load keeps the look.
+// A factory preset changes only the sound: it has no look or voice assignment settings, and a
+// load keeps them.
 static size_t checkPresets(Plugin& plugin) {
 	size_t count = 0;
 	if (!system::isDirectory("presets")) return 0;
@@ -293,11 +294,12 @@ static size_t checkPresets(Plugin& plugin) {
 				if (value < q->minValue || value > q->maxValue) fail(string::f("parameter %d (%s) is out of range", id, q->name.c_str()));
 			}
 			// The look of the module before the load: not the defaults.
-			static const char* const look[] = {"darkPanel", "color", "spectrum"};
-			static const char* const lookMenu[] = {"Menu: Panel theme", "Menu: Display color", "Menu: Show spectrum"};
-			static const int lookValue[] = {0, 2, 1};
+			static const char* const look[] = {"darkPanel", "color", "spectrum", "voiceAssignment", "followPitch", "showFirstVoice"};
+			static const char* const lookMenu[] = {"Menu: Panel theme", "Menu: Display color", "Menu: Show spectrum",
+				"Menu: Voice assignment", "Menu: Pitch behavior", "Menu: Voice shown"};
+			static const int lookValue[] = {0, 2, 1, 3, 1, 1};
 			json_t* fileData = json_object_get(file, "data");
-			for (int i = 0; i < 3; ++i) {
+			for (int i = 0; i < 6; ++i) {
 				if (json_object_get(fileData, look[i])) fail(string::f("has the look setting %s. Use tools/factory_presets.py", look[i]));
 				int param = findParamOrNone(*m, lookMenu[i]);
 				if (param >= 0) m->params[param].setValue(lookValue[i]);
@@ -312,7 +314,7 @@ static size_t checkPresets(Plugin& plugin) {
 			}
 			json_t* saved = m->toJson();
 			json_t* savedData = json_object_get(saved, "data");
-			for (int i = 0; i < 3; ++i) {
+			for (int i = 0; i < 6; ++i) {
 				json_t* was = json_object_get(json_object_get(before, "data"), look[i]);
 				if (!was) continue;
 				if (i == 0 && json_is_true(was)) fail("the test did not set the Light theme");
