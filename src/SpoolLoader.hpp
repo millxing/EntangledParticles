@@ -66,7 +66,7 @@ class Loader {
 
 	void run();
 	void read(Result& result, Clip& clip);
-	bool cancelled(uint64_t id) const { return stopping || id != latest; }
+	bool canceled(uint64_t id) const { return stopping || id != latest; }
 public:
 	~Loader();
 	uint64_t load(const Selection& selection, std::shared_ptr<const Bank> bank = {});

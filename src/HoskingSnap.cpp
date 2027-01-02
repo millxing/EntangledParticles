@@ -666,7 +666,7 @@ struct HoskingSnapSlotButton : app::Switch {
 	}
 };
 
-// Track button. Bright square in the colour of the track = the slots play on this track.
+// Track button. Bright square in the color of the track = the slots play on this track.
 struct HoskingSnapTrackButton : app::Switch {
 	int track = 0;
 

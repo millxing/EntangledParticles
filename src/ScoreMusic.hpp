@@ -769,7 +769,7 @@ struct CounterSettings {
 	double rules = 1.0;    // strength of the preferences. 0 = none, 1 = usual, 2 = strong.
 	int perBeat = 2;       // steps for each beat
 	double bar = 4.0;      // beats in a bar
-	int centre = 60;       // the notes stay near this note
+	int center = 60;       // the notes stay near this note
 };
 
 // The note of the other melody that counts at `t`: the last note that started, for one bar at most.
@@ -857,7 +857,7 @@ inline std::vector<LineNote> generateCounter(const std::vector<LineNote>& lead, 
 	}
 	if (!count)
 		return out;
-	const bool below = set.centre <= sum / count;
+	const bool below = set.center <= sum / count;
 
 	// The rhythm.
 	const int steps = std::max(1, (int) std::floor(period / step + 1e-6));
@@ -890,9 +890,9 @@ inline std::vector<LineNote> generateCounter(const std::vector<LineNote>& lead, 
 		if (used[k])
 			times.push_back(a + k * step);
 
-	// The possible notes: the notes of the scale near the centre.
+	// The possible notes: the notes of the scale near the center.
 	std::vector<int> pitches;
-	for (int midi = set.centre - 7; midi <= set.centre + 12; ++midi)
+	for (int midi = set.center - 7; midi <= set.center + 12; ++midi)
 		if (midi >= 0 && midi <= 127 && scale.has(midi))
 			pitches.push_back(midi);
 	if (pitches.empty())
@@ -920,7 +920,7 @@ inline std::vector<LineNote> generateCounter(const std::vector<LineNote>& lead, 
 			const int m = pitches[p];
 			// The cost of this note at this moment.
 			double here = 0.5 * hosking::randomUnit(set.seed, (uint64_t) (i * 131 + m), SALT_COUNTER_PITCH);
-			here += 0.6 * std::abs(m - set.centre) / 12.0;
+			here += 0.6 * std::abs(m - set.center) / 12.0;
 			if (q >= 0)
 				here += rules * counterHarmony(m, q, strong, below);
 			// The note continues while the other melody starts new notes. Those moments count too.

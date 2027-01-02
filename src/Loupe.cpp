@@ -66,7 +66,7 @@ struct Loupe : EpDisplayModule {
 // The green disc with two small dark triangles that point away from each other (the "make larger"
 // symbol of a Mac window). The overlay and the panel of the module use the same picture.
 // `hot` is true when the mouse pointer is on the disc.
-static const float LOUPE_ICON_CORNER = 0.47f;  // distance from the centre to each square corner, on each axis
+static const float LOUPE_ICON_CORNER = 0.47f;  // distance from the center to each square corner, on each axis
 static const float LOUPE_ICON_LEG = 0.66f;     // length of the two short sides of each triangle
 static void loupeDrawButton(NVGcontext* vg, float x, float y, float radius, bool hot) {
 	// Dark edge, thus the disc is clear on a light panel and on a dark panel.
@@ -823,7 +823,7 @@ void LoupeOverlay::selfTest() {
 			LOUPE_CHECK(APP->event->draggedWidget != this);
 			APP->event->handleButton(scenePos(b.x, b.y), GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE, 0);
 			LOUPE_CHECK(shownId == -1);
-			// With no licence, the right-click goes through the module to the rack, and the rack
+			// With no license, the right-click goes through the module to the rack, and the rack
 			// opens the module browser (see check 11).
 			APP->scene->browser->hide();
 			loupeCloseMenus();
@@ -891,7 +891,7 @@ void LoupeOverlay::selfTest() {
 			// 11. Clicks on the module, not on the button, go to the rack. The overlay does not use them.
 			// First a left-click, then a right-click.
 			// (The test cannot check that the context menu opens: Rack Pro opens no module menu in a
-			// user folder that has no licence, and the test folder has none.)
+			// user folder that has no license, and the test folder has none.)
 			app::ModuleWidget* mw = moduleFor(targetIds[0]);
 			LoupeRect r = moduleRect(mw);
 			hover(r.x + 4.f, r.y + r.h - 4.f);
@@ -906,7 +906,7 @@ void LoupeOverlay::selfTest() {
 			LOUPE_CHECK(APP->event->draggedWidget != nullptr && APP->event->draggedWidget != this);
 			APP->event->handleButton(scenePos(r.x + 4.f, r.y + r.h - 4.f), GLFW_MOUSE_BUTTON_RIGHT, GLFW_RELEASE, 0);
 			LOUPE_CHECK(shownId == -1);
-			// With no licence, the click goes through the module to the rack, and the rack opens the module browser.
+			// With no license, the click goes through the module to the rack, and the rack opens the module browser.
 			APP->scene->browser->hide();
 			loupeCloseMenus();
 		} break;

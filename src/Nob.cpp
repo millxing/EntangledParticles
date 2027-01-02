@@ -6,7 +6,7 @@
 // Nob: one large knob that gives a constant voltage.
 // A text switch selects the range: 0-5 V, 0-10 V, +/-5 V, +/-10 V.
 // The knob stores a position from 0 to 1. NobKnobQuantity shows the position as volts of the range in use.
-// The default is always 0 V: fully left for a unipolar range, the centre for a bipolar range.
+// The default is always 0 V: fully left for a unipolar range, the center for a bipolar range.
 // When the range changes, the knob goes back to 0 V.
 // Right-click menu: the number of channels at OUT (mono to 16). Each channel gives the same voltage.
 

@@ -64,7 +64,7 @@ static inline LoupeButton loupeButton(const LoupeRect& module, const LoupeRect& 
 	const float top = std::max(module.y + LOUPE_BUTTON_INSET, view.y + viewInset);
 	button.x = right - button.radius;
 	button.y = top + button.radius;
-	// A module that is narrower than the button gets the button in its centre.
+	// A module that is narrower than the button gets the button in its center.
 	if (module.w < 2.f * (button.radius + LOUPE_BUTTON_INSET))
 		button.x = module.x + module.w / 2.f;
 	const bool inModule = module.contains(button.x, button.y);
@@ -94,7 +94,7 @@ static inline float loupePlace(float start, float length, float viewStart, float
 // Size and position of the zoomed image.
 // `module` is the rectangle of the module on the screen at the rack zoom `zoom`.
 // `factor` is the magnification in relation to the module on the screen (2 = two times the size).
-// The image has its centre on the centre of the module. Then it moves, if necessary, to stay in
+// The image has its center on the center of the module. Then it moves, if necessary, to stay in
 // the view and to keep the mouse pointer inside. If the image is too large for the view, the
 // scale decreases until the full module fits.
 static inline LoupeImage loupeImage(const LoupeRect& module, float zoom, float factor,

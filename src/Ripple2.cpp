@@ -369,7 +369,7 @@ struct Ripple2 : EpVoiceModule {
 
 // Four formant strips flank the pitch and vowel controls.
 constexpr float columnStep = 45.f;
-constexpr float centreX = 315.f;
+constexpr float centerX = 315.f;
 constexpr float groupX[5] = {4, 148, 292, 436, 580};
 constexpr float groupWidth = 136.f;
 constexpr int group[4] = {0, 1, 3, 4};
@@ -472,7 +472,7 @@ struct Ripple2Panel : EpPanelArtwork {
 		float middle = y + h * 0.5f;
 		float scale = h * 0.5f - 1.f;
 		auto columnX = [&](int c) { return x + (c + 0.5f) * w / columns; };
-		// Decay envelope, above and below the centre line.
+		// Decay envelope, above and below the center line.
 		nvgStrokeColor(vg, external ? color : nvgRGBA(128, 136, 131, 150));
 		nvgStrokeWidth(vg, 0.8f);
 		for (float side : {-1.f, 1.f}) {
@@ -663,21 +663,21 @@ struct Ripple2Widget : EpModuleWidget {
 			addInput(createInputCentered<EpInputJack>(Vec(x0+2*columnStep, mixY), m, S::EXT+i));
 		}
 
-		knob(centreX, knobY, S::PITCH, "PITCH");
-		knob(centreX+columnStep, knobY, S::OCTAVE, "OCTAVE");
-		knob(centreX+2*columnStep, knobY, S::VOWEL, "VOWEL");
-		label(centreX, switchLabelY, "PITCH FM", 8);
-		textSwitch(centreX, S::PITCH_MODE, fmModes, 1);
-		cvStrip(centreX, S::PITCH_FM, S::PFM);
-		label(centreX+columnStep, switchLabelY, "GLOBAL FM", 8);
-		textSwitch(centreX+columnStep, S::GLOBAL_MODE, fmModes, 1);
-		cvStrip(centreX+columnStep, S::GLOBAL_FM, S::GFM);
-		label(centreX+2*columnStep, switchLabelY, "START", 8);
-		textSwitch(centreX+2*columnStep, S::TIMING, timing, 0);
-		cvStrip(centreX+2*columnStep, -1, S::VOWEL_CV);
-		knob(centreX, mixY, S::BALANCE, "BALANCE");
-		knob(centreX+columnStep, mixY, S::BLEND, "BLEND");
-		knob(centreX+2*columnStep, mixY, S::MASK, "MASK");
+		knob(centerX, knobY, S::PITCH, "PITCH");
+		knob(centerX+columnStep, knobY, S::OCTAVE, "OCTAVE");
+		knob(centerX+2*columnStep, knobY, S::VOWEL, "VOWEL");
+		label(centerX, switchLabelY, "PITCH FM", 8);
+		textSwitch(centerX, S::PITCH_MODE, fmModes, 1);
+		cvStrip(centerX, S::PITCH_FM, S::PFM);
+		label(centerX+columnStep, switchLabelY, "GLOBAL FM", 8);
+		textSwitch(centerX+columnStep, S::GLOBAL_MODE, fmModes, 1);
+		cvStrip(centerX+columnStep, S::GLOBAL_FM, S::GFM);
+		label(centerX+2*columnStep, switchLabelY, "START", 8);
+		textSwitch(centerX+2*columnStep, S::TIMING, timing, 0);
+		cvStrip(centerX+2*columnStep, -1, S::VOWEL_CV);
+		knob(centerX, mixY, S::BALANCE, "BALANCE");
+		knob(centerX+columnStep, mixY, S::BLEND, "BLEND");
+		knob(centerX+2*columnStep, mixY, S::MASK, "MASK");
 
 		auto input = [&](float x, int id, const char* name) {
 			label(x, outLabelY, name);
@@ -687,9 +687,9 @@ struct Ripple2Widget : EpModuleWidget {
 			label(x, outLabelY, name.c_str());
 			addOutput(createOutputCentered<EpOutputJack>(Vec(x,outY), m, id));
 		};
-		input(centreX, S::BAL_CV, "BAL CV");
-		input(centreX+columnStep, S::BLEND_CV, "BLEND CV");
-		input(centreX+2*columnStep, S::MASK_CV, "MASK CV");
+		input(centerX, S::BAL_CV, "BAL CV");
+		input(centerX+columnStep, S::BLEND_CV, "BLEND CV");
+		input(centerX+2*columnStep, S::MASK_CV, "MASK CV");
 		input(27, S::VOCT, "V/OCT");
 		input(72, S::GATE, "GATE");
 		input(117, S::RESET, "RESET");

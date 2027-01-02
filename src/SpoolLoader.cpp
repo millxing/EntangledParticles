@@ -59,7 +59,7 @@ void Loader::run() {
 			clip = Clip();
 			result.error = e.what();
 		}
-		if (cancelled(seen)) continue;
+		if (canceled(seen)) continue;
 		clip.generation = seen;
 		clips[back] = std::move(clip);
 		back = middle.exchange(back | DIRTY, std::memory_order_acq_rel) & 3;
@@ -91,7 +91,7 @@ void Loader::read(Result& result, Clip& clip) {
 		auto files = std::make_shared<Bank>();
 		fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied), end;
 		for (; it != end; ++it) {
-			if (cancelled(result.generation)) return;
+			if (canceled(result.generation)) return;
 			const auto& path = it->path();
 			bool hidden = path.filename().u8string()[0] == '.';
 			if (hidden || !sel.recursive) it.disable_recursion_pending();
@@ -142,7 +142,7 @@ void Loader::read(Result& result, Clip& clip) {
 	clip.frames = int(wav.totalPCMFrameCount);
 	clip.samples.resize(size_t(clip.frames) * clip.channels);
 	for (int start = 0; start < clip.frames;) {
-		if (cancelled(result.generation)) return;
+		if (canceled(result.generation)) return;
 		int count = std::min(16384, clip.frames - start);
 		auto* out = clip.samples.data() + start * clip.channels;
 		if (drwav_read_pcm_frames_f32(&wav, count, out) != uint64_t(count))

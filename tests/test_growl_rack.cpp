@@ -399,7 +399,7 @@ static void testToneFrequencyHasAnEffect() {
 }
 
 static void testSaveAndLoad() {
-	// Panel theme and display colour can be restored independently.
+	// Panel theme and display color can be restored independently.
 	Harness h;
 	h.m.color = 2;
 	CHECK(h.m.darkPanel);

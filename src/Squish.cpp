@@ -244,7 +244,7 @@ static const float SQUISH_JACK_Y = 339.f;
 struct SquishLabels : EpPanelArtwork {
 	void drawArtwork(const DrawArgs& args, const EpPanelColors& colors) override {
 		NVGcontext* vg = args.vg;
-		// Plugin rule: only outputs sit on the darker grey plate.
+		// Plugin rule: only outputs sit on the darker gray plate.
 		epDrawOutputPlate(vg, colors.outputPlate, SQUISH_JACK_X[2], SQUISH_JACK_X[2], SQUISH_JACK_LABEL_Y);
 
 		std::shared_ptr<window::Font> font = epFont();

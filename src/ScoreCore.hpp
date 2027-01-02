@@ -2658,7 +2658,7 @@ private:
 		settings.rules = event.rules;
 		settings.perBeat = event.perBeat;
 		settings.bar = bar;
-		settings.centre = 12 * (lane.octave + 1) + s.root;
+		settings.center = 12 * (lane.octave + 1) + s.root;
 		const std::vector<LineNote> made = generateCounter(lead, spans, s.scaleOf(), claim.a, claim.b, settings);
 		if (made.empty())
 			warn(line, "the lane \"" + leader.name + "\" has no notes in this place, so there is no counter-melody here");

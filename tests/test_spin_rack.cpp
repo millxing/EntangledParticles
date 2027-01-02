@@ -47,7 +47,7 @@ static int lastPosition(int knob) {
 			value = m.bytes[2];
 	return value;
 }
-static spin::Rgb lastColour(int knob) {
+static spin::Rgb lastColor(int knob) {
 	spin::Rgb c = {255, 255, 255};
 	for (const spin::Message& m : sent)
 		if (m.size == 12 && m.bytes[5] == 0x01 && m.bytes[6] == 0x01 && m.bytes[7] == knob) {
@@ -134,7 +134,7 @@ static void testOutputs() {
 	CHECK(h.m.outputs[Spin::POLY_OUTPUT].getChannels() == 16);
 	for (int i = 0; i < spin::KNOBS; ++i)
 		CHECK(closeTo(h.m.outputs[Spin::POLY_OUTPUT].getVoltage(i), h.cv(i)));
-	// The default of a bipolar knob is the centre.
+	// The default of a bipolar knob is the center.
 	CHECK(closeTo(h.m.paramQuantities[Spin::KNOB_PARAM + 2]->defaultValue, 0.5f));
 	CHECK(closeTo(h.m.paramQuantities[Spin::KNOB_PARAM + 3]->defaultValue, 0.f));
 	// The tooltip shows volts, and the name of the knob.
@@ -230,7 +230,7 @@ static void testTwisterInput() {
 	push(2, false);
 	h.run();
 	CHECK(h.gate(2) == 0.f);
-	// Reset: to 0 V. On a bipolar range that is the centre.
+	// Reset: to 0 V. On a bipolar range that is the center.
 	h.m.knobs[3].action = spin::PUSH_RESET;
 	h.m.setRange(3, 3);
 	h.set(3, 0.9f);
@@ -258,12 +258,12 @@ static void testTwisterOutput() {
 	Harness h;
 	connectTwister();
 	h.run(0.5f);
-	// All settings of the 16 knobs go to the Twister: ring, colour, input mode, position.
+	// All settings of the 16 knobs go to the Twister: ring, color, input mode, position.
 	CHECK(countSysex(0x00) >= 16);
 	CHECK(countSysex(0x01) >= 16);
 	CHECK(countSysex(0x02) >= 16);
 	CHECK(countPositions() >= 16);
-	CHECK(spin::sameColour(lastColour(0), spin::BANK_COLOURS[0]));
+	CHECK(spin::sameColor(lastColor(0), spin::BANK_COLORS[0]));
 	CHECK(lastPosition(7) == 0);
 	// "Native mode on" goes out each second.
 	sent.clear();
@@ -300,14 +300,14 @@ static void testTwisterOutput() {
 		if (m.size == 12 && m.bytes[6] == 0x00 && m.bytes[7] == 9 && m.bytes[8] == spin::DOT && m.bytes[9] == 1)
 			found = true;
 	CHECK(found);
-	// The colour while the knob is pushed.
+	// The color while the knob is pushed.
 	sent.clear();
 	push(0, true);
 	h.run(0.05f);
-	CHECK(spin::sameColour(lastColour(0), spin::COLOUR_WHITE));
+	CHECK(spin::sameColor(lastColor(0), spin::COLOR_WHITE));
 	push(0, false);
 	h.run(0.05f);
-	CHECK(spin::sameColour(lastColour(0), spin::BANK_COLOURS[0]));
+	CHECK(spin::sameColor(lastColor(0), spin::BANK_COLORS[0]));
 	// "Use the Twister" off: nothing goes out.
 	spinHub.enabled.store(false);
 	sent.clear();
@@ -323,8 +323,8 @@ static void testBanks() {
 	Harness* a = new Harness;
 	Harness* b = new Harness;
 	CHECK(a->m.bank == 0 && b->m.bank == 1);
-	// A new module has the colour of its bank.
-	CHECK(spin::sameColour(b->m.knobs[0].colour, spin::BANK_COLOURS[1]));
+	// A new module has the color of its bank.
+	CHECK(spin::sameColor(b->m.knobs[0].color, spin::BANK_COLORS[1]));
 	CHECK(a->m.isActive() && !b->m.isActive());
 	a->m.resolution = b->m.resolution = 0;
 	auto runBoth = [&](float seconds = 0.05f) {
@@ -346,7 +346,7 @@ static void testBanks() {
 	runBoth(0.3f);
 	CHECK(!a->m.isActive() && b->m.isActive());
 	CHECK(countSysex(0x01) >= 16);
-	CHECK(spin::sameColour(lastColour(0), spin::BANK_COLOURS[1]));
+	CHECK(spin::sameColor(lastColor(0), spin::BANK_COLORS[1]));
 	CHECK(lastPosition(0) == 0);
 	turn(0, 20);
 	runBoth();
@@ -443,8 +443,8 @@ static void testSaveLoad() {
 		CHECK(h.m.bank == 1);
 		h.m.knobs[5].setName("RESO");
 		spin::Rgb pink = {127, 20, 90};
-		h.m.knobs[5].colour = pink;
-		h.m.knobs[5].pushColour = spin::COLOUR_OFF;
+		h.m.knobs[5].color = pink;
+		h.m.knobs[5].pushColor = spin::COLOR_OFF;
 		h.m.knobs[5].style = spin::SPREAD_BAR;
 		h.m.setRange(5, 4);
 		h.m.knobs[5].action = spin::PUSH_TOGGLE;
@@ -460,30 +460,30 @@ static void testSaveLoad() {
 		saved = h.m.dataToJson();
 	}
 	{
-		// Load in an empty rack: the module gets its bank from the patch, and keeps its colours.
+		// Load in an empty rack: the module gets its bank from the patch, and keeps its colors.
 		Spin m;
 		m.dataFromJson(saved);
 		m.onAdd(Module::AddEvent());
 		CHECK(m.bank == 1);
 		CHECK(std::string(m.knobs[5].name) == "RESO");
-		CHECK(m.knobs[5].colour.r == 127 && m.knobs[5].colour.g == 20 && m.knobs[5].colour.b == 90);
-		CHECK(spin::sameColour(m.knobs[5].pushColour, spin::COLOUR_OFF));
+		CHECK(m.knobs[5].color.r == 127 && m.knobs[5].color.g == 20 && m.knobs[5].color.b == 90);
+		CHECK(spin::sameColor(m.knobs[5].pushColor, spin::COLOR_OFF));
 		CHECK(m.knobs[5].style == spin::SPREAD_BAR);
 		CHECK(m.knobs[5].range == 4);
 		CHECK(closeTo(m.paramQuantities[Spin::KNOB_PARAM + 5]->defaultValue, 0.5f));
 		CHECK(m.knobs[5].action == spin::PUSH_TOGGLE && m.toggled[5]);
 		CHECK(m.resolution == 3 && !m.speedSensitive && m.smoothing == 3);
-		CHECK(spin::sameColour(m.knobs[0].colour, spin::BANK_COLOURS[1]));
+		CHECK(spin::sameColor(m.knobs[0].color, spin::BANK_COLORS[1]));
 		// A copy of the module (the same patch data): the bank is in use, so it gets the next free bank.
 		Spin copy;
 		copy.dataFromJson(saved);
 		copy.onAdd(Module::AddEvent());
 		CHECK(copy.bank == 0);
-		// The knobs of the copy are the knobs of a new module: default settings, the colour of the new
+		// The knobs of the copy are the knobs of a new module: default settings, the color of the new
 		// bank, and the start position.
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			CHECK(copy.knobs[i].name[0] == 0);
-			CHECK(spin::sameColour(copy.knobs[i].colour, spin::BANK_COLOURS[0]));
+			CHECK(spin::sameColor(copy.knobs[i].color, spin::BANK_COLORS[0]));
 			CHECK(copy.knobs[i].style == spin::BAR && copy.knobs[i].range == 0 && copy.knobs[i].action == spin::PUSH_GATE);
 			CHECK(!copy.toggled[i]);
 			CHECK(closeTo(copy.params[Spin::KNOB_PARAM + i].getValue(), 0.f));
@@ -496,12 +496,12 @@ static void testSaveLoad() {
 		CHECK(!copy.knobNumbers);
 		// The original did not change.
 		CHECK(std::string(m.knobs[5].name) == "RESO" && m.knobs[5].range == 4 && !m.knobNumbers);
-		// Reset gives the defaults, with the colour of the bank.
+		// Reset gives the defaults, with the color of the bank.
 		// (The test calls resetSettings(), because onReset() also resets the knobs through the Rack engine.)
 		m.resetSettings();
 		CHECK(m.face == 0 && m.faceImage.empty() && m.faceKind() == 0 && m.knobNumbers);
 		CHECK(m.knobs[5].name[0] == 0 && m.knobs[5].range == 0 && m.knobs[5].style == spin::BAR);
-		CHECK(spin::sameColour(m.knobs[5].colour, spin::BANK_COLOURS[1]));
+		CHECK(spin::sameColor(m.knobs[5].color, spin::BANK_COLORS[1]));
 		CHECK(m.bank == 1);
 	}
 	json_decref(saved);

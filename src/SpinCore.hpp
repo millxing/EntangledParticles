@@ -45,7 +45,7 @@ static const char* const ACTION_NAMES[ACTION_COUNT] = {
 };
 static const float FINE_FACTOR = 0.125f;
 
-// Voltage ranges. A bipolar range gives the knob a centre detent on the ring.
+// Voltage ranges. A bipolar range gives the knob a center detent on the ring.
 struct Range {
 	const char* name;
 	float low;
@@ -78,7 +78,7 @@ static inline float fromVolts(float volts, int range) {
 	const Range& r = RANGES[clampInt(range, 0, RANGE_COUNT - 1)];
 	return clampFloat((volts - r.low) / (r.high - r.low), 0.f, 1.f);
 }
-// The position that a reset gives: the centre for a bipolar range, fully left for the others.
+// The position that a reset gives: the center for a bipolar range, fully left for the others.
 static inline float defaultPosition(int range) {
 	return RANGES[clampInt(range, 0, RANGE_COUNT - 1)].bipolar ? 0.5f : 0.f;
 }
@@ -103,24 +103,24 @@ static const int SMOOTHING_COUNT = 4;
 static const float SMOOTHING_TIMES[SMOOTHING_COUNT] = {0.f, 0.005f, 0.02f, 0.1f};
 static const char* const SMOOTHING_NAMES[SMOOTHING_COUNT] = {"Off", "5 ms", "20 ms", "100 ms"};
 
-// Colour of the bar below a knob. Each part is 0 to 127, as the Twister uses.
+// Color of the bar below a knob. Each part is 0 to 127, as the Twister uses.
 struct Rgb {
 	uint8_t r, g, b;
 };
-static inline bool sameColour(const Rgb& a, const Rgb& b) {
+static inline bool sameColor(const Rgb& a, const Rgb& b) {
 	return a.r == b.r && a.g == b.g && a.b == b.b;
 }
-static const Rgb COLOUR_OFF = {0, 0, 0};
-static const Rgb COLOUR_WHITE = {127, 127, 127};
-// Default colour of the knobs of each bank, so you can see on the Twister which bank is in use.
-static const Rgb BANK_COLOURS[BANKS] = {
+static const Rgb COLOR_OFF = {0, 0, 0};
+static const Rgb COLOR_WHITE = {127, 127, 127};
+// Default color of the knobs of each bank, so you can see on the Twister which bank is in use.
+static const Rgb BANK_COLORS[BANKS] = {
 	{0, 40, 127},   // blue
 	{0, 127, 30},   // green
 	{127, 50, 0},   // orange
 	{127, 0, 90},   // magenta
 };
 
-// Hue (0 to 1), saturation and brightness (0 to 1) to a colour.
+// Hue (0 to 1), saturation and brightness (0 to 1) to a color.
 static inline Rgb fromHsv(float hue, float saturation, float value) {
 	hue = hue - std::floor(hue);
 	float h = hue * 6.f;
@@ -145,7 +145,7 @@ static inline Rgb fromHsv(float hue, float saturation, float value) {
 	return c;
 }
 
-// Colours of the plate behind the knobs (the "face" of the Twister on the panel). Each part is 0 to 255.
+// Colors of the plate behind the knobs (the "face" of the Twister on the panel). Each part is 0 to 255.
 // This is only the look of the panel. It changes nothing on the hardware.
 struct Face {
 	const char* name;
@@ -181,16 +181,16 @@ static const int NAME_LENGTH = 8;
 
 // Settings of one knob. They are saved in the patch.
 struct KnobSettings {
-	Rgb colour;
-	Rgb pushColour;  // colour while the knob is pushed (or while a toggle is on)
+	Rgb color;
+	Rgb pushColor;  // color while the knob is pushed (or while a toggle is on)
 	int style;
 	int range;
 	int action;
 	char name[NAME_LENGTH + 1];
 
 	KnobSettings() {
-		colour = BANK_COLOURS[0];
-		pushColour = COLOUR_WHITE;
+		color = BANK_COLORS[0];
+		pushColor = COLOR_WHITE;
 		style = BAR;
 		range = 0;
 		action = PUSH_GATE;
@@ -218,7 +218,7 @@ struct Ring {
 // build_indicator_pattern() in the firmware (src/display_driver.c), so the panel and the hardware agree.
 // In the firmware each LED is one bit of a 16-bit mask: bit 15 is LED 0, bit 5 is LED 10.
 // Pattern B is fully on. Pattern A is the "blend": an LED that is partly on.
-static inline Ring ringPattern(int position, int style, bool detent, int detentColour) {
+static inline Ring ringPattern(int position, int style, bool detent, int detentColor) {
 	Ring ring;
 	for (int i = 0; i < RING_LEDS; ++i)
 		ring.led[i] = 0.f;
@@ -261,9 +261,9 @@ static inline Ring ringPattern(int position, int style, bool detent, int detentC
 		if (detent) {
 			if (position == 63 || position == 64) {
 				// In the detent: only the detent LED is on.
-				detentColour = clampInt(detentColour, 0, 127);
-				ring.detentBlue = detentColour / 127.f;
-				ring.detentRed = (127 - detentColour) / 127.f;
+				detentColor = clampInt(detentColor, 0, 127);
+				ring.detentBlue = detentColor / 127.f;
+				ring.detentRed = (127 - detentColor) / 127.f;
 				return ring;
 			}
 			mask = 0x0400;
@@ -273,9 +273,9 @@ static inline Ring ringPattern(int position, int style, bool detent, int detentC
 				fraction = (int) std::fabs(remainder * 10.f);
 			}
 			else {
-				int centre = position > 63 ? 63 : 64;
-				dots = (int) ((position - centre) / 15.9f);
-				remainder = std::fmod((float) (position - centre), 15.9f);
+				int center = position > 63 ? 63 : 64;
+				dots = (int) ((position - center) / 15.9f);
+				remainder = std::fmod((float) (position - center), 15.9f);
 				if (remainder < 0.f)
 					dots -= 1;
 				else
@@ -373,14 +373,14 @@ static inline Message sysex(uint8_t a, uint8_t b = 0xff, uint8_t c = 0xff, uint8
 static inline Message nativeModeMessage(bool on) {
 	return sysex(0x00, on ? 1 : 0);
 }
-// Ring style and detent of one knob. detentColour: 0 = red, 127 = blue.
-static inline Message ringConfigMessage(int knob, int style, bool detent, int detentColour) {
+// Ring style and detent of one knob. detentColor: 0 = red, 127 = blue.
+static inline Message ringConfigMessage(int knob, int style, bool detent, int detentColor) {
 	return sysex(0x01, 0x00, (uint8_t) clampInt(knob, 0, KNOBS - 1), (uint8_t) clampInt(style, 0, STYLE_COUNT - 1),
-		detent ? 1 : 0, (uint8_t) clampInt(detentColour, 0, 127));
+		detent ? 1 : 0, (uint8_t) clampInt(detentColor, 0, 127));
 }
-// Colour of the bar below one knob.
-static inline Message colourMessage(int knob, Rgb colour) {
-	return sysex(0x01, 0x01, (uint8_t) clampInt(knob, 0, KNOBS - 1), colour.r & 0x7f, colour.g & 0x7f, colour.b & 0x7f);
+// Color of the bar below one knob.
+static inline Message colorMessage(int knob, Rgb color) {
+	return sysex(0x01, 0x01, (uint8_t) clampInt(knob, 0, KNOBS - 1), color.r & 0x7f, color.g & 0x7f, color.b & 0x7f);
 }
 // How one knob sends its steps. speed = true: a fast turn sends larger steps (to maxStep, 1 to 17; 0 = 17).
 static inline Message inputModeMessage(int knob, bool speed, int maxStep) {
@@ -499,8 +499,8 @@ static inline int freeBank(const bool* present, int wanted) {
 struct Show {
 	uint8_t style;
 	uint8_t detent;
-	uint8_t detentColour;
-	Rgb colour;
+	uint8_t detentColor;
+	Rgb color;
 	uint8_t speed;     // 1: a fast turn sends larger steps
 	uint8_t maxStep;
 	uint8_t position;  // 0 to 127
@@ -528,21 +528,21 @@ struct Cache {
 	template <typename Send>
 	bool sync(int knob, const Show& want, int channel, Send send, int& budget) {
 		Show& have = sent[knob];
-		if (have.style != want.style || have.detent != want.detent || have.detentColour != want.detentColour) {
+		if (have.style != want.style || have.detent != want.detent || have.detentColor != want.detentColor) {
 			if (budget <= 0)
 				return false;
-			send(ringConfigMessage(knob, want.style, want.detent != 0, want.detentColour));
+			send(ringConfigMessage(knob, want.style, want.detent != 0, want.detentColor));
 			--budget;
 			have.style = want.style;
 			have.detent = want.detent;
-			have.detentColour = want.detentColour;
+			have.detentColor = want.detentColor;
 		}
-		if (!sameColour(have.colour, want.colour)) {
+		if (!sameColor(have.color, want.color)) {
 			if (budget <= 0)
 				return false;
-			send(colourMessage(knob, want.colour));
+			send(colorMessage(knob, want.color));
 			--budget;
-			have.colour = want.colour;
+			have.color = want.color;
 		}
 		if (have.speed != want.speed || have.maxStep != want.maxStep) {
 			if (budget <= 0)

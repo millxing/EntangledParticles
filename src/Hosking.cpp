@@ -591,7 +591,7 @@ static void hoskingControlChanged(engine::Module* module, int paramId, float bef
 static const float HOSKING_KNOB_X[2] = {343.f, 391.f};
 static const float HOSKING_KNOB_Y = 71.f;           // top row of knobs
 static const float HOSKING_KNOB_STEP = 52.f;        // from one row of knobs to the next
-static const float HOSKING_KNOB_LABEL_RISE = 24.f;  // from the centre of a knob up to its label
+static const float HOSKING_KNOB_LABEL_RISE = 24.f;  // from the center of a knob up to its label
 static const float HOSKING_JACK_X = 30.f;           // first jack of the row
 static const float HOSKING_JACK_STEP = 40.f;
 static const float HOSKING_JACK_Y = 345.f;
@@ -658,7 +658,7 @@ struct HoskingLabels : EpPanelArtwork {
 	}
 };
 
-// Knob of one track. The pointer has the colour of the track.
+// Knob of one track. The pointer has the color of the track.
 // While an expander input changes the value, or a Hosking Snap slot plays on the track, a blue
 // arc goes from the knob setting to the value in use, over a faint line of the full travel.
 struct HoskingKnob : EpColorKnob {
@@ -680,11 +680,11 @@ struct HoskingKnob : EpColorKnob {
 			static const float travel[Hosking::PARAMS_PER_TRACK] = {0.5f, 0.11f, 0.7f, 0.78f, 0.5f, 0.5f, 0.25f, 0.79f, 0.5f, 0.f};
 			float angle = math::rescale(travel[which], 0.f, 1.f, minAngle, maxAngle);
 			if (!previewTurned) {
-				Vec centre = sw->box.getCenter();
+				Vec center = sw->box.getCenter();
 				tw->identity();
-				tw->translate(centre);
+				tw->translate(center);
 				tw->rotate(angle);
-				tw->translate(centre.neg());
+				tw->translate(center.neg());
 				fb->setDirty();
 				previewTurned = true;
 			}
@@ -731,7 +731,7 @@ struct HoskingKnob : EpColorKnob {
 // Click a track column (the number or the values) to select the track that the knobs edit.
 // Click the M beside a track number to mute the track (see HoskingMuteSwitch).
 // Click the word TRACK to start or stop ALL mode: the knobs then change all four tracks.
-// Each track has its own colour. A value that an expander changes is white, and the display shows the value in use.
+// Each track has its own color. A value that an expander changes is white, and the display shows the value in use.
 // The values of a track that a Hosking Snap slot plays are violet.
 struct HoskingDisplay : Widget {
 	Hosking* module = nullptr;
@@ -751,8 +751,8 @@ struct HoskingDisplay : Widget {
 	// the gate dot, and the track number.
 	static constexpr float MUTE_LEFT = 3.f;
 	static constexpr float MUTE_WIDTH = 24.f;
-	static constexpr float MUTE_X = 17.f;       // centre of the M
-	static constexpr float GATE_X = 32.f;       // centre of the gate dot
+	static constexpr float MUTE_X = 17.f;       // center of the M
+	static constexpr float GATE_X = 32.f;       // center of the gate dot
 	static constexpr float VALUE_MARGIN = 8.f;  // from the right edge of a value to the right edge of the column
 
 	// Value in use, in knob units. With no module (module browser), show the defaults.
@@ -825,7 +825,7 @@ struct HoskingDisplay : Widget {
 		}
 #endif
 
-		// Highlight the selected track in its colour. In ALL mode, the other tracks have a weaker highlight.
+		// Highlight the selected track in its color. In ALL mode, the other tracks have a weaker highlight.
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 			if (t != selected && !all)
 				continue;
@@ -872,10 +872,10 @@ struct HoskingDisplay : Widget {
 			// The values of the track that the knobs edit are bright. The values of the other
 			// tracks are dim. In ALL mode the knobs edit all four tracks, so all are bright.
 			bool edited = t == selected || all;
-			// A muted track is grey.
+			// A muted track is gray.
 			bool muted = previewMute[t] || (module && module->params[Hosking::MUTE_PARAM + t].getValue() > 0.5f);
-			const NVGcolor grey = nvgRGB(98, 103, 100);
-			// Mute mark. Grey letter = the track plays. Red box = the track is muted.
+			const NVGcolor gray = nvgRGB(98, 103, 100);
+			// Mute mark. Gray letter = the track plays. Red box = the track is muted.
 			// The M is smaller than the other text, so that the track number stays the main mark.
 			nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 			nvgFontSize(args.vg, 10.5f);
@@ -887,12 +887,12 @@ struct HoskingDisplay : Widget {
 				nvgFillColor(args.vg, background);
 			}
 			else {
-				nvgFillColor(args.vg, grey);
+				nvgFillColor(args.vg, gray);
 			}
 			nvgText(args.vg, left + MUTE_X, HEADER_Y, "M", nullptr);
 			nvgFontSize(args.vg, FONT_SIZE);
 			nvgTextAlign(args.vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-			nvgFillColor(args.vg, muted ? grey : bright);
+			nvgFillColor(args.vg, muted ? gray : bright);
 			nvgText(args.vg, right, HEADER_Y, string::f("%d", t + 1).c_str(), nullptr);
 			// Dot between the M and the track number while the gate of the track is high.
 			if (previewGate[t] || (module && module->engine.outputs[t].gate)) {
@@ -904,7 +904,7 @@ struct HoskingDisplay : Widget {
 			// A Hosking Snap slot plays on this track: the values are from the slot, not from the knobs.
 			bool fromSlot = module && module->slotPlays[t];
 #ifdef HOSKING_PREVIEW_SLOT
-			// Build with -DHOSKING_PREVIEW_SLOT to see the slot colour in a Rack screenshot (no module).
+			// Build with -DHOSKING_PREVIEW_SLOT to see the slot color in a Rack screenshot (no module).
 			fromSlot = fromSlot || (!module && t < 2);
 #endif
 			for (int i = 0; i < Hosking::PARAMS_PER_TRACK; ++i) {
@@ -913,7 +913,7 @@ struct HoskingDisplay : Widget {
 				changed = changed || (!module && t == 0 && (i == Hosking::STEPS || i == Hosking::DIFFERENCE || i == Hosking::VARIATION));
 #endif
 				if (muted)
-					nvgFillColor(args.vg, grey);
+					nvgFillColor(args.vg, gray);
 				else if (fromSlot)
 					nvgFillColor(args.vg, hoskingShade(HOSKING_SLOT_ON_DISPLAY, edited ? 1.f : 0.62f));
 				else if (changed)
@@ -1155,7 +1155,7 @@ struct HoskingWidget : EpModuleWidget {
 		voiceLabels.push_back("Mono");
 		for (int channels = 2; channels <= hosking::MAX_VOICES; ++channels)
 			voiceLabels.push_back(string::f("%d channels", channels));
-		// Each track is mono while all tracks are on V1 and G1. Then this item is grey and shows
+		// Each track is mono while all tracks are on V1 and G1. Then this item is gray and shows
 		// the value in use, not the saved setting. The saved setting comes back with the other mode.
 		if (m->mergedOutput) {
 			menu->addChild(createMenuItem("Poly channels", "1 for each track", []() {}, true));

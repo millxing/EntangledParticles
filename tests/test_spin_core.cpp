@@ -55,9 +55,9 @@ static void testMessages() {
 	// Knob 1: dot, no detent.
 	CHECK(sameBytes(spin::ringConfigMessage(0, spin::DOT, false, 0), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf7}));
 	spin::Rgb red = {127, 0, 0};
-	CHECK(sameBytes(spin::colourMessage(0, red), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x01, 0x00, 0x7f, 0x00, 0x00, 0xf7}));
+	CHECK(sameBytes(spin::colorMessage(0, red), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x01, 0x00, 0x7f, 0x00, 0x00, 0xf7}));
 	spin::Rgb green = {0, 127, 0};
-	CHECK(sameBytes(spin::colourMessage(3, green), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x01, 0x03, 0x00, 0x7f, 0x00, 0xf7}));
+	CHECK(sameBytes(spin::colorMessage(3, green), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x01, 0x03, 0x00, 0x7f, 0x00, 0xf7}));
 	// From the firmware document: "Make top left knob velocity sensitive, capped at 3 steps".
 	CHECK(sameBytes(spin::inputModeMessage(0, true, 3), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x02, 0x00, 0x01, 0x00, 0x03, 0xf7}));
 	CHECK(sameBytes(spin::inputModeMessage(0, false, 0), {0xf0, 0x00, 0x01, 0x79, 0x06, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00, 0xf7}));
@@ -159,7 +159,7 @@ static void testRings() {
 		CHECK(l.count >= previous);
 		previous = l.count;
 	}
-	// Dot with detent: one LED, left of the top below the centre, right of the top above it.
+	// Dot with detent: one LED, left of the top below the center, right of the top above it.
 	l = lit(spin::ringPattern(20, spin::DOT, true, 0));
 	CHECK(l.count == 1 && l.first < 5);
 	l = lit(spin::ringPattern(110, spin::DOT, true, 0));
@@ -243,13 +243,13 @@ static void testCache() {
 	spin::Show want;
 	want.style = spin::BAR;
 	want.detent = 0;
-	want.detentColour = 127;
-	want.colour = spin::BANK_COLOURS[0];
+	want.detentColor = 127;
+	want.color = spin::BANK_COLORS[0];
 	want.speed = 1;
 	want.maxStep = 0;
 	want.position = 100;
 
-	// The first time: ring configuration, colour, input mode, position.
+	// The first time: ring configuration, color, input mode, position.
 	int budget = 10;
 	CHECK(cache.sync(2, want, 3, send, budget));
 	CHECK(sent.size() == 4 && budget == 6);
@@ -263,9 +263,9 @@ static void testCache() {
 	want.position = 101;
 	CHECK(cache.sync(2, want, 3, send, budget));
 	CHECK(sent.size() == 1 && sameBytes(sent[0], {0xb3, 0x42, 101}));
-	// Only the colour changes.
+	// Only the color changes.
 	sent.clear();
-	want.colour = spin::COLOUR_WHITE;
+	want.color = spin::COLOR_WHITE;
 	CHECK(cache.sync(2, want, 3, send, budget));
 	CHECK(sent.size() == 1 && sent[0].bytes[6] == 0x01);
 	// A budget that is too small: the remaining messages go in the next call.

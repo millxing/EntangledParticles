@@ -342,7 +342,7 @@ The gate of a note is `len` of its step. With a tie, the note continues through 
 
 ### Themes
 
-A song holds together when the listener keeps hearing the same idea in new forms. A theme gives you that. It is one short melody with a name. You write it one time, and then each section plays the theme or a form of it, so the song has one idea that the listener can recognise.
+A song holds together when the listener keeps hearing the same idea in new forms. A theme gives you that. It is one short melody with a name. You write it one time, and then each section plays the theme or a form of it, so the song has one idea that the listener can recognize.
 
 ```
 theme main = | 1 . 3 5 . 4 - 2 | 3 . 5 6 . 5 - - |
@@ -596,7 +596,7 @@ The report is where an arrangement gets better. Each block tells you one thing a
 | `LINE a + b` | The starts of `b` at the same moment as a start of `a`, for each section. A section that plays again is in the list only if its numbers are different. | Kick and bass that always start together make mud in the low end. |
 | `COUNTER a + b` | Contrary, oblique, similar and parallel motion; parallel fifths and octaves; consonant and dissonant moments; shared rhythm. | Two melodies that move in parallel all the time are one melody. Aim for contrary and oblique motion, and for different rhythms. |
 
-| `THEME name` | The notes of the theme, its range, its largest move, its first and last note, and each place where a form of it plays. `start` = the part of the notes that start at the same moment as a note of the plain theme. `same` = the part that also have the same pitch. | A form with `start 100%` has the rhythm of the theme, so a listener recognises it. A form with a low `start` and a low `same` is far from the theme: use it for one section, not for all of them. |
+| `THEME name` | The notes of the theme, its range, its largest move, its first and last note, and each place where a form of it plays. `start` = the part of the notes that start at the same moment as a note of the plain theme. `same` = the part that also have the same pitch. | A form with `start 100%` has the rhythm of the theme, so a listener recognizes it. A form with a low `start` and a low `same` is far from the theme: use it for one section, not for all of them. |
 | `THEME IN THE SONG` | The sections with no form of a theme, and the notes of each lane that are not a form of a theme. | A song with one theme has a form of it in most sections. |
 | `CHORDS` | The chord names for each bar of each section, and for each lane the part of its notes on a beat that are notes of the chord. | A melody with a low part can sound as if it is in a different song. `fit` moves its strong notes to the chords. A bass must be near 100 %. |
 

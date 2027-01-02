@@ -105,7 +105,7 @@ struct HoskingCVLabels : EpPanelArtwork {
 	}
 };
 
-// Small LCD: the selected track in the colour of that track, or a message if no Hosking is connected.
+// Small LCD: the selected track in the color of that track, or a message if no Hosking is connected.
 struct HoskingCVDisplay : TransparentWidget {
 	HoskingCV* module = nullptr;
 
@@ -140,7 +140,7 @@ struct HoskingCVDisplay : TransparentWidget {
 	}
 };
 
-// Below each input with a polyphonic cable: one dot in the colour of each track that the cable changes.
+// Below each input with a polyphonic cable: one dot in the color of each track that the cable changes.
 // CXXFLAGS=-DHOSKING_CV_PREVIEW_POLY make dist shows the dots in the headless screenshot.
 struct HoskingCVPolyDots : TransparentWidget {
 	HoskingCV* module = nullptr;
@@ -168,7 +168,7 @@ struct HoskingCVPolyDots : TransparentWidget {
 	}
 };
 
-// Track selector. The pointer has the colour of the selected track.
+// Track selector. The pointer has the color of the selected track.
 struct HoskingCVTrackKnob : EpColorKnob {
 	HoskingCVTrackKnob() {
 		snap = true;

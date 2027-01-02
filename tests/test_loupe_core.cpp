@@ -80,7 +80,7 @@ static void testButtonStaysInView() {
 	CHECK(!loupeButton(above, VIEW, 1.f).visible);
 }
 
-// A module that is narrower than the button: the button is in the centre of the module.
+// A module that is narrower than the button: the button is in the center of the module.
 static void testButtonOnNarrowModule() {
 	LoupeRect module = rect(500, 200, 15, 190);  // 2 HP at 50%
 	LoupeButton b = loupeButton(module, VIEW, 0.5f);
@@ -88,7 +88,7 @@ static void testButtonOnNarrowModule() {
 	CHECK(closeTo(b.x, 507.5f));
 }
 
-// Usual case: the image is two times the module, with the same centre.
+// Usual case: the image is two times the module, with the same center.
 static void testImageCentered() {
 	LoupeRect module = rect(700, 300, 120, 380);
 	LoupeButton b = loupeButton(module, VIEW, 1.f);
@@ -173,7 +173,7 @@ static void testRandomCases() {
 			continue;
 		visibleCount++;
 		CHECK(module.contains(b.x, b.y));
-		// The mouse pointer can be at each point of the button. Test the centre and four points on the edge.
+		// The mouse pointer can be at each point of the button. Test the center and four points on the edge.
 		const float points[5][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 		for (int k = 0; k < 5; ++k) {
 			float mx = b.x + points[k][0] * b.radius;

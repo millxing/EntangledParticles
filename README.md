@@ -140,7 +140,7 @@ A factory preset changes only the sound. The panel theme, the display color, the
 
 ### Panel theme and display color
 
-Right-click the panel of any module and choose **Panel theme → Dark** or **Light**. New modules start in **Dark**: a charcoal panel with off-white labels, a thin grey border around each dark LCD, and a solid grey outer ring on the jacks. Rack saves the theme for each module. Older patches that have no saved theme open in **Light**, so they look the way you left them.
+Right-click the panel of any module and choose **Panel theme → Dark** or **Light**. New modules start in **Dark**: a charcoal panel with off-white labels, a thin gray border around each dark LCD, and a solid gray outer ring on the jacks. Rack saves the theme for each module. Older patches that have no saved theme open in **Light**, so they look the way you left them.
 
 <p align="center"><img src="docs/screenshots/PanelThemes.png" alt="Squish in Dark and Light with the same green display" height="320"><br><em>Squish in Dark (left) and Light (right), with the same display color.</em></p>
 
@@ -150,7 +150,7 @@ Hosking, Hosking CV, Hosking MIDI and Hosking Snap use fixed colors for the four
 
 | Feature | Description |
 |---|---|
-| **Output plates** | Every output jack sits on a grey plate, and input jacks do not. In a crowded patch you can tell at once where the signals come out. |
+| **Output plates** | Every output jack sits on a gray plate, and input jacks do not. In a crowded patch you can tell at once where the signals come out. |
 | **Modulation marks** | On Hosking, SplineLab, Impulse, Onde Spectrale, Onde Formantique, Growl and Haas, a CV can change a knob. When it does, a ring shows the full travel of the knob. A blue arc runs from the knob setting to the value in use, and a blue dot marks that value. The knob itself does not move, so you always see both your setting and what the CV is doing to it. |
 | **CV depth knobs** | A small knob beside or above a CV input sets how much the voltage changes the value. It has the same polarity as the knob that it controls: 0 to 100 % for a knob that starts at one end, −100 % to +100 % for a knob with 0 in the center (below 0 %, the CV moves the knob in the opposite direction). Each one is at 0 % (no effect) in a new module, so turn it up after you connect a cable. These knobs are on Haas, Onde Spectrale and Onde Formantique. On the other modules, a CV adds to its knob at full depth. |
 | **Text switches** | A small display with a word and position marks is a switch. Click it to go to the next setting. The marks below the word show how many settings there are. |
@@ -187,7 +187,7 @@ The display shows the values of all four tracks side by side. Click a track colu
 
 - Each track has its own color: track 1 is green, track 2 is amber, track 3 is cyan, and track 4 is magenta. The pointers of the knobs take the color of the selected track, so you always know which track you are editing.
 - A dot beside a track number shows that the gate of that track is high.
-- **Click the `M` beside a track number to mute the track.** The `M` gets a red box, and the track turns grey and gives no gates. The track keeps counting steps, so it is in the correct place when you click the `M` again. You can map a mute to MIDI, and Rack saves it with the patch.
+- **Click the `M` beside a track number to mute the track.** The `M` gets a red box, and the track turns gray and gives no gates. The track keeps counting steps, so it is in the correct place when you click the `M` again. You can map a mute to MIDI, and Rack saves it with the patch.
 - **Click the word `TRACK` to change all four tracks at the same time** (see "ALL mode" below).
 - The values of the selected track are bright, and the values of the other tracks are dim. In ALL mode, the values of all four tracks are bright.
 - A white value is a value that a Hosking CV expander is changing (see below).
@@ -264,7 +264,7 @@ A change of `TEMPO` or `STEPS` moves the track to the step where it would be if 
   - **All tracks on V1 and G1**: `V1` and `G1` carry all four tracks on one polyphonic cable. Channel 1 is track 1, channel 2 is track 2, and so on. Connect the two cables to a polyphonic voice to play all four tracks. The labels of the two jacks change to `V1-4` and `G1-4`.
     - There are always four channels. A muted track, or a track with density 0, keeps its channel with the gate low.
     - `V2` to `V4` and `G2` to `G4` continue to carry one track each.
-    - Each track is mono in this mode. **Poly channels** is grey in the menu and shows `1 for each track`. Your setting comes back when you select **One track for each jack**.
+    - Each track is mono in this mode. **Poly channels** is gray in the menu and shows `1 for each track`. Your setting comes back when you select **One track for each jack**.
 - **Knobs change all tracks**: the same as a click on the word `TRACK` (ALL mode).
 - **Copy track N to**: copies the ten values of the selected track to a different track, or to all other tracks. Rack undo restores the old values.
 
@@ -336,7 +336,7 @@ Each track plays step 1 on the first clock of each bar. Send the reset pulse at 
 | Problem | Cause and solution |
 |---|---|
 | A track gives no gates. | Check that the track is unmuted and that `DENS` is above 0. |
-| A track gives no gates and its values are grey. | The track is muted. The `M` has a red box. Click the `M` again. |
+| A track gives no gates and its values are gray. | The track is muted. The `M` has a red box. Click the `M` again. |
 | Nothing plays. | `CLK` has no clock. A clock pulse must go above 2 V. Hosking also plays nothing until the first clock after a reset. |
 | A turn of a knob changes all four tracks. | ALL mode is on. The display shows `ALL`. Click `ALL`, or turn off **Knobs change all tracks**. |
 | The knobs do not change the track that I hear. | The knobs change the selected track only. Click the column of the track that you want. |
@@ -344,7 +344,7 @@ Each track plays step 1 on the first clock of each bar. Send the reset pulse at 
 | The values of a track are violet, and the knobs have no effect. | A Hosking Snap expander is playing a slot on this track. Set `PLAY` on the expander to `LIVE`, or turn off the `TRACKS` button of this track on the expander. |
 | The root note or the scale in the menu is not the one that I hear. | A Hosking Snap slot is supplying the root note and the scale. The menu shows a line with the values in use. |
 | My mono voice plays only track 1 from `V1`. | **All tracks on V1 and G1** is on. `V1` has four channels, and a mono voice reads channel 1. Use a polyphonic voice, or select **One track for each jack**. |
-| **Poly channels** is grey in the menu. | **All tracks on V1 and G1** is on. Each track is mono in this mode. Select **One track for each jack** to use polyphonic channels. |
+| **Poly channels** is gray in the menu. | **All tracks on V1 and G1** is on. Each track is mono in this mode. Select **One track for each jack** to use polyphonic channels. |
 | The notes are too low or too high. | The root note is at octave 3 (-1 V, with C4 at 0 V). Hosking has no octave setting. Use the octave control of the oscillator, or use `TRANS`. |
 | The notes end too early. | A gate lasts half a step, and you cannot change that. Use a slower clock, or set `TEMPO` to x1/2 on the track. |
 
@@ -498,7 +498,7 @@ The horizontal axis is time in clocks. Use this view to see which notes sound at
 
 ### Mouse
 
-- **Click a track number** at the top right to hide or show that track on the roll. The number of a hidden track is grey. The track keeps playing.
+- **Click a track number** at the top right to hide or show that track on the roll. The number of a hidden track is gray. The track keeps playing.
 - **Hold the mouse on a note** to see its track, step, and pitch, for example `Track 2, step 7, D#4`.
 
 ### Right-click menu
@@ -510,7 +510,7 @@ The horizontal axis is time in clocks. Use this view to see which notes sound at
 | Problem | Cause and solution |
 |---|---|
 | The display shows `NO HOSKING`. | Hosking is not to the left of this module. Only Hosking expanders can be between them. Hosking reads up to eight modules in a row. |
-| A track is not on the roll. | The track has density 0, or you hid it. A hidden track has a grey number. Click the number to show the track. |
+| A track is not on the roll. | The track has density 0, or you hid it. A hidden track has a gray number. Click the number to show the track. |
 | There is no playhead or white line. | The clock has not started, or a reset pulse stopped it. The playhead shows on the next clock. |
 | The notes of one track are dim. | The track is muted on Hosking. Click the `M` of that track on Hosking. |
 
@@ -2306,8 +2306,8 @@ Right-click a knob on the panel. The menu has these settings for that knob, and 
 | Setting | Function |
 |---|---|
 | **Rename knob...** | Type up to 8 characters and press Enter. The name shows below the knob. To remove it, delete the text and press Enter. |
-| **Colour** | The color of the bar below the knob. Click a color. The last row has white, off, and dim colors. |
-| **Colour while pushed** | The color while you push the knob, or while a toggle is on. |
+| **Color** | The color of the bar below the knob. Click a color. The last row has white, off, and dim colors. |
+| **Color while pushed** | The color while you push the knob, or while a toggle is on. |
 | **Ring style** | **Dot**: one LED. **Bar**: a row of LEDs from the start to the position. **Blended bar**: a bar where the last LED changes its brightness smoothly. **Spread bar**: opens from the top to the two sides. |
 | **Range** | The voltage range: 0 V to 10 V (default), 0 V to 5 V, 0 V to 1 V, -5 V to +5 V, -10 V to +10 V, or -1 V to +1 V. |
 | **Push action** | **Gate**: the gate is high while you push. **Toggle**: each push changes the gate between low and high. **Reset**: a push sets the knob to 0 V. **Fine**: while you push and turn, the steps are 8 times smaller. |
@@ -2336,7 +2336,7 @@ A copy keeps the name and the position of each destination knob. If the range ch
 |---|---|---|---|
 | Levels for a mixer or VCAs | 0 V to 10 V | **Reset** (push for silence) | **Bar** |
 | Pan, detune, or modulation depth | -5 V to +5 V | **Reset** (push for center) | **Dot** or **Spread bar** |
-| On/off switches (use the `GATE` jacks) | Any | **Toggle** | Any. Set **Colour while pushed** to show the on condition. |
+| On/off switches (use the `GATE` jacks) | Any | **Toggle** | Any. Set **Color while pushed** to show the on condition. |
 | Precise values, for example pitch or filter frequency | A small range | **Fine** | **Blended bar** |
 
 Give each row its own color and each knob a name. Then you can read the layout on the Twister and on the panel without thinking about it.
@@ -2345,7 +2345,7 @@ Give each row its own color and each knob a name. Then you can read the layout o
 
 - **Knobs:** the 16 knobs are in the same positions as on the Twister. The number of each knob is in the middle of the knob. If you gave a knob a name, the name is below the knob.
 - **`CV` jacks:** the voltage of each knob. The 16 jacks are in the same positions as the knobs, so the top left jack is knob 1.
-- All jacks of Spin are outputs, so each group of jacks is on a grey plate.
+- All jacks of Spin are outputs, so each group of jacks is on a gray plate.
 - **`GATE` jacks:** 10 V while you push the knob on the Twister. The push action of the knob can change this (see above).
 - **`BANK` display:** the bank of this module. It is bright when the Twister controls this module. Click it to make the Twister control this module. If Spin does not find a Twister, the display shows `NO TWISTER`. If **Use the Twister** is off in the menu, it shows `TWISTER OFF`. If the firmware of the Twister is too old, it shows `OLD FIRMWARE`. In these three conditions, the bank of the module is in the right-click menu. You can map a MIDI note to this display (see [Banks](#banks)).
 - **Dot in the `BANK` display:** the connection to the Twister. Green: connected. Orange: the firmware of the Twister is too old. Dark: no Twister.
@@ -2376,7 +2376,7 @@ One Spin is one bank of 16 knobs. Add a second Spin to get a second bank, up to 
 | **Smoothing of the CV outputs** | Off, 5 ms (default), 20 ms, or 100 ms. Smoothing removes the small steps in the voltage. |
 | **Highlight the active bank** | On: the Spin that the Twister controls stands out. Its `BANK` display gets a bright frame and its knob names turn white, while every other Spin goes dim, so with several banks side by side you see at a glance which one your hands are on. The dim panels still show their rings and values, and a click on a dim `BANK` display makes that bank active. Off (default): all panels look the same. This setting is for all Spin modules, and it is saved in the patch. It has no effect while Spin has no working Twister. |
 | **Knob numbers in the knobs** | On (default): the number of each knob is in the middle of the knob. Off: the number is below the knob, and a name replaces it there. |
-| **Face colour** | The color of the plate behind the knobs: black (default) and ten other colors. **Image file...** shows a PNG or JPEG picture on the plate. A square picture fits best; the parts of a different shape that do not fit are cut off. **Image brightness** dims the picture, so the LEDs stay easy to read (default 50 %). This setting changes only the panel, not the Twister. |
+| **Face color** | The color of the plate behind the knobs: black (default) and ten other colors. **Image file...** shows a PNG or JPEG picture on the plate. A square picture fits best; the parts of a different shape that do not fit are cut off. **Image brightness** dims the picture, so the LEDs stay easy to read (default 50 %). This setting changes only the panel, not the Twister. |
 | **All knobs** | Sets the ring style, the range, or the push action of all 16 knobs. |
 
 ### Notes

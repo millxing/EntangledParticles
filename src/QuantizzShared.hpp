@@ -163,7 +163,7 @@ static const float QUANTIZZ_KNOB_Y = 172.f;
 // Space between the left or right edge of an LCD and its contents.
 static const float QUANTIZZ_LCD_PAD_X = 7.f;
 
-// Name of a group of knobs on the panel: text in the centre, with a thin line at each side.
+// Name of a group of knobs on the panel: text in the center, with a thin line at each side.
 static inline void quantizzGroupName(NVGcontext* vg, float panelWidth, float y, const char* text) {
 	float bounds[4];
 	nvgTextBounds(vg, panelWidth / 2.f, y, text, nullptr, bounds);
@@ -211,8 +211,8 @@ struct QuantizzScaleDisplay : Widget {
 	float keyWidth() {
 		return (box.size.x - 2.f * QUANTIZZ_LCD_PAD_X) / 7.f;
 	}
-	// Centre of key `i` of the top row.
-	float blackCentre(int i) {
+	// Center of key `i` of the top row.
+	float blackCenter(int i) {
 		static const int afterWhite[5] = {0, 1, 3, 4, 5};
 		return QUANTIZZ_LCD_PAD_X + (afterWhite[i] + 1) * keyWidth() - 0.75f;
 	}
@@ -229,7 +229,7 @@ struct QuantizzScaleDisplay : Widget {
 		}
 		else if (pos.y >= QUANTIZZ_BLACK_TOP - 3.f && pos.y < border) {
 			for (int i = 0; i < 5; ++i)
-				if (std::fabs(pos.x - blackCentre(i)) <= keyWidth() / 2.f)
+				if (std::fabs(pos.x - blackCenter(i)) <= keyWidth() / 2.f)
 					return blackClass[i];
 		}
 		return -1;
@@ -284,7 +284,7 @@ struct QuantizzScaleDisplay : Widget {
 		else
 			nvgFillColor(vg, nvgRGB(50, 62, 56));
 		nvgFill(vg);
-		// A dark centre mark identifies the first note even with white keys.
+		// A dark center mark identifies the first note even with white keys.
 		if (pitchClass == firstClass) {
 			nvgBeginPath(vg);
 			nvgCircle(vg, x + w / 2.f, y + h - 3.f, 1.4f);
@@ -363,6 +363,6 @@ struct QuantizzScaleDisplay : Widget {
 		for (int i = 0; i < 7; ++i)
 			drawKey(ink, vg, QUANTIZZ_LCD_PAD_X + i * keyWidth(), QUANTIZZ_WHITE_TOP, keyWidth() - 1.5f, QUANTIZZ_WHITE_HEIGHT, whiteClass[i], inScale, firstClass);
 		for (int i = 0; i < 5; ++i)
-			drawKey(ink, vg, blackCentre(i) - QUANTIZZ_BLACK_WIDTH / 2.f, QUANTIZZ_BLACK_TOP, QUANTIZZ_BLACK_WIDTH, QUANTIZZ_BLACK_HEIGHT, blackClass[i], inScale, firstClass);
+			drawKey(ink, vg, blackCenter(i) - QUANTIZZ_BLACK_WIDTH / 2.f, QUANTIZZ_BLACK_TOP, QUANTIZZ_BLACK_WIDTH, QUANTIZZ_BLACK_HEIGHT, blackClass[i], inScale, firstClass);
 	}
 };

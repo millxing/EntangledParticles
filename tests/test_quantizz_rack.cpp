@@ -399,7 +399,7 @@ static void testKeyboardClicks() {
 	QuantizzDisplay display;
 	display.box.size = Vec(104, 80);
 	const float keyWidth = display.keyWidth();
-	// The centre of each key gives its note: seven keys in the bottom row, five keys in the top row.
+	// The center of each key gives its note: seven keys in the bottom row, five keys in the top row.
 	const int bottom[7] = {0, 2, 4, 5, 7, 9, 11};
 	const int top[5] = {1, 3, 6, 8, 10};
 	const float bottomY = QUANTIZZ_WHITE_TOP + QUANTIZZ_WHITE_HEIGHT / 2;
@@ -407,10 +407,10 @@ static void testKeyboardClicks() {
 	for (int i = 0; i < 7; ++i)
 		CHECK(display.keyAt(Vec(QUANTIZZ_LCD_PAD_X + (i + 0.5f) * keyWidth, bottomY)) == bottom[i]);
 	for (int i = 0; i < 5; ++i) {
-		CHECK(display.keyAt(Vec(display.blackCentre(i), topY)) == top[i]);
+		CHECK(display.keyAt(Vec(display.blackCenter(i), topY)) == top[i]);
 		// Each key of the top row is between two keys of the bottom row.
-		CHECK(top[i] - 1 == display.keyAt(Vec(display.blackCentre(i) - 4, bottomY)));
-		CHECK(top[i] + 1 == display.keyAt(Vec(display.blackCentre(i) + 4, bottomY)));
+		CHECK(top[i] - 1 == display.keyAt(Vec(display.blackCenter(i) - 4, bottomY)));
+		CHECK(top[i] + 1 == display.keyAt(Vec(display.blackCenter(i) + 4, bottomY)));
 	}
 	// Each position gives a note from 0 to 11, or -1.
 	bool found[12] = {};

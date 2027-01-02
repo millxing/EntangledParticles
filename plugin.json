@@ -37,7 +37,7 @@
     {
       "slug": "HoskingMidi",
       "name": "Hosking MIDI",
-      "description": "Expander for Hosking: a piano roll that shows the\nnotes of all four tracks as they play, with a colour\nfor each track. Put it to the right of Hosking.",
+      "description": "Expander for Hosking: a piano roll that shows the\nnotes of all four tracks as they play, with a color\nfor each track. Put it to the right of Hosking.",
       "manualUrl": "https://github.com/millxing/EntangledParticles#hosking-midi",
       "tags": [
         "Expander",
@@ -243,7 +243,7 @@
     {
       "slug": "Spin",
       "name": "Spin",
-      "description": "Sets up the DJ TechTools MIDI Fighter Twister from the\npatch: range, push action, ring style and colour of each\nknob. CV and gate outputs. One module for each bank.",
+      "description": "Sets up the DJ TechTools MIDI Fighter Twister from the\npatch: range, push action, ring style and color of each\nknob. CV and gate outputs. One module for each bank.",
       "manualUrl": "https://github.com/millxing/EntangledParticles#spin",
       "tags": [
         "Controller",

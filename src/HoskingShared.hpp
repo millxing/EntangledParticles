@@ -235,7 +235,7 @@ static inline HoskingHostBase* hoskingFindHost(Module* self) {
 	return NULL;
 }
 
-// Each track has its own colour on the display and on the knob pointers.
+// Each track has its own color on the display and on the knob pointers.
 struct HoskingColor {
 	const char* name;
 	int r, g, b;
@@ -244,7 +244,7 @@ static const HoskingColor HOSKING_TRACK_COLORS[hosking::TRACK_COUNT] = {
 	{"Green", 143, 227, 160}, {"Amber", 255, 176, 64}, {"Cyan", 96, 220, 255}, {"Magenta", 255, 110, 220}
 };
 
-// A colour at a fraction of its brightness.
+// A color at a fraction of its brightness.
 static inline NVGcolor hoskingShade(const HoskingColor& c, float k, int alpha = 255) {
 	return nvgRGBA((int) (c.r * k), (int) (c.g * k), (int) (c.b * k), alpha);
 }
@@ -253,11 +253,11 @@ static inline const HoskingColor& hoskingTrackColor(int track) {
 	return HOSKING_TRACK_COLORS[hosking::clampValue(track, 0, hosking::TRACK_COUNT - 1)];
 }
 
-// Colour for a value that an expander input changes at this moment (white, on the dark display).
+// Color for a value that an expander input changes at this moment (white, on the dark display).
 // The knob modulation marks use the panel theme.
 static const NVGcolor HOSKING_MOD_ON_DISPLAY = nvgRGB(240, 240, 240);
 
-// Colour for the values of a track that a Hosking Snap slot plays (violet, on the dark display).
+// Color for the values of a track that a Hosking Snap slot plays (violet, on the dark display).
 static const HoskingColor HOSKING_SLOT_ON_DISPLAY = {"Slot", 178, 164, 255};
 
 static inline std::shared_ptr<window::Font> hoskingFont() {

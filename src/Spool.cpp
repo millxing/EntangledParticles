@@ -30,7 +30,7 @@ struct Spool : EpDisplayModule {
 	std::vector<spool::Selection> sources{1};
 	int sourceId = 0;
 
-	// Keep the theme, colour and De-click parameter IDs stable for RackMCP.
+	// Keep the theme, color and De-click parameter IDs stable for RackMCP.
 	enum { DEFAULT_DECLICK = 2, DEFAULT_SLEW = 3, MAX_TIME = 4 };
 	std::atomic<int> declick{DEFAULT_DECLICK};
 	std::atomic<int> levelSlew{DEFAULT_SLEW};

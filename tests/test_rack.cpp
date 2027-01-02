@@ -551,7 +551,7 @@ static void testExpanderTrackSelect() {
 	CHECK(h.m.engine.tracks[0].dispersion == 1.0);
 }
 
-// A polyphonic cable: channel N goes to track N. The menu switch gives the earlier behaviour.
+// A polyphonic cable: channel N goes to track N. The menu switch gives the earlier behavior.
 static void testExpanderPolyphonicCable() {
 	ExpanderHarness h;
 	CHECK(h.cv.polyTracks == 1);  // a new module

@@ -10,7 +10,7 @@
 // Mono IN with a polyphonic CV and a depth above 0 %: each CV channel gets a copy of IN, so the outputs have the
 // channels of the CV. Each copy is at 1/N of the level (N = number of copies), so a mixer that adds the channels
 // gives the same level as one channel. The copies spread across both sides: channels 1, 3, 5... delay R, and
-// channels 2, 4, 6... delay L (R gets the dry copy). So the sound stays in the centre and gets wide, and does not
+// channels 2, 4, 6... delay L (R gets the dry copy). So the sound stays in the center and gets wide, and does not
 // move to the left as the plain Haas effect does. The copies partly cancel when they are added, so a level match
 // (haas::LevelMatch) raises the copies of each side until the sum of that side has the level of IN.
 // At 0 % the CV has no effect at all, also not on the number of channels.

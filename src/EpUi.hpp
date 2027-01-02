@@ -50,8 +50,8 @@ struct EpOutputJack : EpJack {};
 
 // Plate behind output jacks. Rule of the plugin: each output jack (with its label) is on a plate of
 // this shade, and no input jack is on this shade. Thus you can find the outputs of a module quickly.
-static const float EP_PLATE_SIDE = 18.f;    // from the centre of the first or last jack to the edge of the plate
-static const float EP_PLATE_TOP = 9.f;      // from the centre of the label up to the top of the plate
+static const float EP_PLATE_SIDE = 18.f;    // from the center of the first or last jack to the edge of the plate
+static const float EP_PLATE_TOP = 9.f;      // from the center of the label up to the top of the plate
 static const float EP_PLATE_HEIGHT = 47.f;  // one row: a label, and a jack 21 px below the label
 
 static inline void epDrawPlate(NVGcontext* vg, NVGcolor color, float left, float top, float width, float height) {
@@ -61,15 +61,15 @@ static inline void epDrawPlate(NVGcontext* vg, NVGcolor color, float left, float
 	nvgFill(vg);
 }
 
-// Plate for one row of output jacks. `firstX` and `lastX` are the centres of the first and last jack,
-// `labelY` is the centre of the labels above the jacks.
+// Plate for one row of output jacks. `firstX` and `lastX` are the centers of the first and last jack,
+// `labelY` is the center of the labels above the jacks.
 static inline void epDrawOutputPlate(NVGcontext* vg, NVGcolor color, float firstX, float lastX, float labelY, float height = EP_PLATE_HEIGHT) {
 	epDrawPlate(vg, color, firstX - EP_PLATE_SIDE, labelY - EP_PLATE_TOP, lastX - firstX + 2.f * EP_PLATE_SIDE, height);
 }
 
 
-// Stock black knob with a pointer in a colour of your choice.
-// The coloured bar covers the white pointer of the stock knob graphic.
+// Stock black knob with a pointer in a color of your choice.
+// The colored bar covers the white pointer of the stock knob graphic.
 struct EpColorKnob : RoundBlackKnob {
     virtual NVGcolor pointerColor() { return nvgRGB(237,237,237); }
     void draw(const DrawArgs& args) override {
@@ -92,7 +92,7 @@ struct EpColorKnob : RoundBlackKnob {
 };
 
 
-// Colours of the LCD displays.
+// Colors of the LCD displays.
 static const NVGcolor EP_LCD_GREEN = nvgRGB(143, 227, 160);
 static const NVGcolor EP_LCD_DIM = nvgRGB(128, 136, 131);
 static const NVGcolor EP_LCD_BACK = nvgRGB(15, 19, 17);
@@ -259,7 +259,7 @@ struct EpScrew : widget::Widget {
 // The two screws on a diagonal are an "entangled" pair: the same axis, but opposite directions.
 // Each pair gets a new random angle each time the panel is made (patch load, new module,
 // module browser). The angles are not saved in the patch.
-// A panel of 4 HP or less gets only one pair: on 3 HP or less, one screw in the centre at the top
+// A panel of 4 HP or less gets only one pair: on 3 HP or less, one screw in the center at the top
 // and one at the bottom; on 4 HP, top left and bottom right.
 static inline void epAddScrews(app::ModuleWidget* mw) {
 	const float pairA = 2.f * M_PI * random::uniform();
@@ -274,9 +274,9 @@ static inline void epAddScrews(app::ModuleWidget* mw) {
 		mw->addChild(screw);
 	};
 	if (mw->box.size.x <= 3 * RACK_GRID_WIDTH) {
-		const float centre = (mw->box.size.x - RACK_GRID_WIDTH) / 2.f;
-		add(centre, 0, pairA);
-		add(centre, bottom, pairA + M_PI);
+		const float center = (mw->box.size.x - RACK_GRID_WIDTH) / 2.f;
+		add(center, 0, pairA);
+		add(center, bottom, pairA + M_PI);
 		return;
 	}
 	add(left, 0, pairA);

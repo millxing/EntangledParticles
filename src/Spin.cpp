@@ -8,7 +8,7 @@
 #include <osdialog.h>
 
 // Spin: a panel that mirrors the DJ TechTools MIDI Fighter Twister, and gives a voltage for each knob.
-// 16 knobs with an LED ring and a colour bar, as on the hardware. Each knob has a CV output and a gate
+// 16 knobs with an LED ring and a color bar, as on the hardware. Each knob has a CV output and a gate
 // output (the push switch). One more output has all 16 CV voltages in one polyphonic cable.
 //
 // One module is one bank of 16 knobs. With more than one module, the middle side buttons of the Twister
@@ -16,7 +16,7 @@
 //
 // The module uses the "native mode" of the Twister firmware. In that mode the Twister sends steps and the
 // module holds the values, so the resolution is not limited to 128 steps, and the module sets the ring
-// style, the centre detent and the colour of each knob on the hardware. See SpinCore.hpp for the messages.
+// style, the center detent and the color of each knob on the hardware. See SpinCore.hpp for the messages.
 // Without a Twister, the module is a panel with 16 knobs that give voltages.
 
 struct Spin;
@@ -448,7 +448,7 @@ struct Spin : EpDisplayModule {
 	int resolution = 1;
 	bool speedSensitive = true;
 	int smoothing = 1;
-	// The look of the plate behind the knobs: a colour from spin::FACES, or an image file.
+	// The look of the plate behind the knobs: a color from spin::FACES, or an image file.
 	int face = 0;
 	std::string faceImage;  // path of the image file
 	int imageLevel = 2;     // brightness of the image: 50 %
@@ -456,7 +456,7 @@ struct Spin : EpDisplayModule {
 
 	bool toggled[spin::KNOBS];
 	bool wasPushed[spin::KNOBS];
-	std::atomic<bool> gate[spin::KNOBS];  // the gate output is high. The panel reads it for the colour.
+	std::atomic<bool> gate[spin::KNOBS];  // the gate output is high. The panel reads it for the color.
 	// The smoothed voltages are `double`. With `float`, the last small steps to a new value are lost in the
 	// rounding, and the output stops before it gets there (a knob at fully right gave 9.99989 V, not 10 V).
 	double smooth[spin::KNOBS];
@@ -540,13 +540,13 @@ struct Spin : EpDisplayModule {
 		if (bank < 0)
 			return;
 		if (!loaded) {
-			// A new module gets the colour of its bank.
+			// A new module gets the color of its bank.
 			for (int i = 0; i < spin::KNOBS; ++i)
-				knobs[i].colour = spin::BANK_COLOURS[bank];
+				knobs[i].color = spin::BANK_COLORS[bank];
 		}
 		else if (wantedBank >= 0 && wantedBank != bank) {
 			// A copy of a module (Duplicate) gets a different bank than the bank in its data. Its knobs
-			// are the knobs of a new module: default settings, the colour of the new bank, and all at
+			// are the knobs of a new module: default settings, the color of the new bank, and all at
 			// the start position. The settings of the module (face, resolution, smoothing) are copied.
 			resetKnobs();
 			for (int i = 0; i < spin::KNOBS; ++i)
@@ -597,13 +597,13 @@ struct Spin : EpDisplayModule {
 			paramQuantities[KNOB_PARAM + knob]->defaultValue = spin::defaultPosition(knobs[knob].range);
 	}
 
-	// The settings of the knobs go back to the defaults, with the colour of the bank. The positions of
+	// The settings of the knobs go back to the defaults, with the color of the bank. The positions of
 	// the knobs do not change here.
 	void resetKnobs() {
 		for (int i = 0; i < spin::KNOBS; ++i) {
 			knobs[i] = spin::KnobSettings();
 			if (bank >= 0)
-				knobs[i].colour = spin::BANK_COLOURS[bank];
+				knobs[i].color = spin::BANK_COLORS[bank];
 			setRange(i, 0);
 			toggled[i] = false;
 		}
@@ -642,8 +642,8 @@ struct Spin : EpDisplayModule {
 		spin::Show s;
 		s.style = (uint8_t) k.style;
 		s.detent = spin::RANGES[k.range].bipolar ? 1 : 0;
-		s.detentColour = 127;
-		s.colour = gate[knob].load() ? k.pushColour : k.colour;
+		s.detentColor = 127;
+		s.color = gate[knob].load() ? k.pushColor : k.color;
 		s.speed = speedSensitive ? 1 : 0;
 		s.maxStep = 0;
 		s.position = (uint8_t) spin::ringPosition(params[KNOB_PARAM + knob].getValue());
@@ -753,14 +753,14 @@ struct Spin : EpDisplayModule {
 		Module::processBypass(args);
 	}
 
-	static json_t* colourToJson(spin::Rgb c) {
+	static json_t* colorToJson(spin::Rgb c) {
 		json_t* a = json_array();
 		json_array_append_new(a, json_integer(c.r));
 		json_array_append_new(a, json_integer(c.g));
 		json_array_append_new(a, json_integer(c.b));
 		return a;
 	}
-	static void colourFromJson(json_t* a, spin::Rgb& c) {
+	static void colorFromJson(json_t* a, spin::Rgb& c) {
 		if (!a || !json_is_array(a) || json_array_size(a) != 3)
 			return;
 		c.r = (uint8_t) spin::clampInt((int) json_integer_value(json_array_get(a, 0)), 0, 127);
@@ -784,8 +784,8 @@ struct Spin : EpDisplayModule {
 			const spin::KnobSettings& k = knobs[i];
 			json_t* item = json_object();
 			json_object_set_new(item, "name", json_string(k.name));
-			json_object_set_new(item, "colour", colourToJson(k.colour));
-			json_object_set_new(item, "pushColour", colourToJson(k.pushColour));
+			json_object_set_new(item, "colour", colorToJson(k.color));
+			json_object_set_new(item, "pushColour", colorToJson(k.pushColor));
 			json_object_set_new(item, "style", json_integer(k.style));
 			json_object_set_new(item, "range", json_integer(k.range));
 			json_object_set_new(item, "action", json_integer(k.action));
@@ -835,8 +835,8 @@ struct Spin : EpDisplayModule {
 			spin::KnobSettings& k = knobs[i];
 			if ((j = json_object_get(item, "name")) && json_is_string(j))
 				k.setName(json_string_value(j));
-			colourFromJson(json_object_get(item, "colour"), k.colour);
-			colourFromJson(json_object_get(item, "pushColour"), k.pushColour);
+			colorFromJson(json_object_get(item, "colour"), k.color);
+			colorFromJson(json_object_get(item, "pushColour"), k.pushColor);
 			if ((j = json_object_get(item, "style")))
 				k.style = spin::clampInt((int) json_integer_value(j), 0, spin::STYLE_COUNT - 1);
 			if ((j = json_object_get(item, "range")))
@@ -859,15 +859,15 @@ static const float SPIN_PLATE_X = 10.f, SPIN_PLATE_Y = 42.f, SPIN_PLATE_W = 288.
 static const float SPIN_TITLE_Y = 21.f;  // in the middle between the top of the panel and the top of the plate
 static const float SPIN_KNOB_X = 46.f, SPIN_KNOB_DX = 72.f;
 static const float SPIN_KNOB_Y = 79.f, SPIN_KNOB_DY = 78.f;
-static const float SPIN_NAME_DY = 40.f;  // from the centre of a knob down to its name
+static const float SPIN_NAME_DY = 40.f;  // from the center of a knob down to its name
 // The jacks: two 4 x 4 blocks in the same order as the knobs.
 static const float SPIN_JACK_X = 320.f, SPIN_JACK_DX = 26.f;
 // All jacks are outputs, so each group (CV, gate, polyphonic) is on an output plate (plugin rule).
 // The column of output plates starts and ends level with the face of the Twister (y 42 to 362):
 // CV plate 42 to 164, gate plate 167 to 289, bank display 294 to 310, polyphonic plate 315 to 362.
 static const float SPIN_CV_Y = 69.f, SPIN_GATE_Y = 194.f, SPIN_JACK_DY = 26.f;
-static const float SPIN_BLOCK_LABEL_DY = 18.f;  // from the centre of the first jack row up to the label of the block
-static const float SPIN_COLUMN_X = 359.f;  // centre of the jack column
+static const float SPIN_BLOCK_LABEL_DY = 18.f;  // from the center of the first jack row up to the label of the block
+static const float SPIN_COLUMN_X = 359.f;  // center of the jack column
 static const float SPIN_POLY_CV_X = 333.f, SPIN_POLY_GATE_X = 385.f;  // the two polyphonic jacks
 static const float SPIN_BANK_Y = 294.f;  // the bank display, which also has the dot for the connection to the Twister
 // The polyphonic jacks: label above the jack. The plate ends level with the bottom of the face.
@@ -877,14 +877,14 @@ static const float SPIN_DIM = 0.55f;  // "Highlight the active bank": how dark t
 
 // The look of the plate behind the knobs, for the two widgets that draw on it.
 struct SpinLook {
-	int kind;           // 0: dark colour. 1: light colour. 2: image.
+	int kind;           // 0: dark color. 1: light color. 2: image.
 	int face;           // number in spin::FACES (for kind 0 and 1)
 	std::string image;  // path of the image file (for kind 2)
 	float level;        // brightness of the image
 };
 // In the module browser and in a Rack screenshot there is no module. Build with
 // CXXFLAGS='-DSPIN_PREVIEW_FACE=3' make dist   or   CXXFLAGS='-DSPIN_PREVIEW_IMAGE="\"/path/file.png\""' make dist
-// to see a face colour or an image in a Rack screenshot.
+// to see a face color or an image in a Rack screenshot.
 static SpinLook spinLook(Spin* m) {
 	SpinLook look = {0, 0, "", 1.f};
 	if (!m) {
@@ -909,12 +909,12 @@ static SpinLook spinLook(Spin* m) {
 	return look;
 }
 
-static inline NVGcolor spinLedColour(spin::Rgb c, float alpha = 1.f) {
+static inline NVGcolor spinLedColor(spin::Rgb c, float alpha = 1.f) {
 	return nvgRGBAf(c.r / 127.f, c.g / 127.f, c.b / 127.f, alpha);
 }
 
 // A knob as on the Twister: an endless knob with no pointer, a ring of 11 white LEDs, a detent LED at the
-// top, and a colour bar at the bottom. The ring is the same calculation as in the Twister firmware.
+// top, and a color bar at the bottom. The ring is the same calculation as in the Twister firmware.
 struct SpinKnob : app::Knob {
 	static constexpr float RING_RADIUS = 26.f;
 	static constexpr float LED_RADIUS = 2.6f;
@@ -928,22 +928,22 @@ struct SpinKnob : app::Knob {
 		return math::clamp(paramId - Spin::KNOB_PARAM, 0, spin::KNOBS - 1);
 	}
 
-	static Vec ledPosition(Vec centre, int led) {
+	static Vec ledPosition(Vec center, int led) {
 		// LED 0 is at 135 degrees left of the top, LED 10 at 135 degrees right of the top.
 		float angle = (-135.f + 27.f * led - 90.f) * M_PI / 180.f;
-		return Vec(centre.x + RING_RADIUS * std::cos(angle), centre.y + RING_RADIUS * std::sin(angle));
+		return Vec(center.x + RING_RADIUS * std::cos(angle), center.y + RING_RADIUS * std::sin(angle));
 	}
 
-	static void barPath(NVGcontext* vg, Vec centre) {
+	static void barPath(NVGcontext* vg, Vec center) {
 		nvgBeginPath(vg);
-		nvgArc(vg, centre.x, centre.y, RING_RADIUS, 62.f * M_PI / 180.f, 118.f * M_PI / 180.f, NVG_CW);
+		nvgArc(vg, center.x, center.y, RING_RADIUS, 62.f * M_PI / 180.f, 118.f * M_PI / 180.f, NVG_CW);
 		nvgLineCap(vg, NVG_ROUND);
 	}
 
 	void draw(const DrawArgs& args) override {
 		NVGcontext* vg = args.vg;
 		Vec c = box.size.div(2);
-		// LEDs and colour bar, off. Their colour is a little lighter than a dark face, and darker than a
+		// LEDs and color bar, off. Their color is a little lighter than a dark face, and darker than a
 		// light face. On an image they are dark and partly transparent.
 		SpinLook look = spinLook(dynamic_cast<Spin*>(module));
 		int kind = look.kind;
@@ -1045,24 +1045,24 @@ struct SpinKnob : app::Knob {
 		if (ring.detentRed > 0.f || ring.detentBlue > 0.f) {
 			// The detent LED is at the top, where LED 5 is.
 			Vec p = ledPosition(c, 5);
-			NVGcolor colour = nvgRGBAf(ring.detentRed, 0.25f * ring.detentBlue, ring.detentBlue, level);
+			NVGcolor color = nvgRGBAf(ring.detentRed, 0.25f * ring.detentBlue, ring.detentBlue, level);
 			nvgBeginPath(vg);
 			nvgCircle(vg, p.x, p.y, LED_RADIUS * 1.7f);
-			nvgFillColor(vg, nvgTransRGBAf(colour, 0.2f * level));
+			nvgFillColor(vg, nvgTransRGBAf(color, 0.2f * level));
 			nvgFill(vg);
 			nvgBeginPath(vg);
 			nvgCircle(vg, p.x, p.y, LED_RADIUS);
-			nvgFillColor(vg, colour);
+			nvgFillColor(vg, color);
 			nvgFill(vg);
 		}
-		spin::Rgb colour = lit ? k.pushColour : k.colour;
-		if (!spin::sameColour(colour, spin::COLOUR_OFF)) {
+		spin::Rgb color = lit ? k.pushColor : k.color;
+		if (!spin::sameColor(color, spin::COLOR_OFF)) {
 			barPath(vg, c);
-			nvgStrokeColor(vg, spinLedColour(colour, 0.22f * level));
+			nvgStrokeColor(vg, spinLedColor(color, 0.22f * level));
 			nvgStrokeWidth(vg, 11.f);
 			nvgStroke(vg);
 			barPath(vg, c);
-			nvgStrokeColor(vg, spinLedColour(colour, level));
+			nvgStrokeColor(vg, spinLedColor(color, level));
 			nvgStrokeWidth(vg, 6.f);
 			nvgStroke(vg);
 		}
@@ -1075,7 +1075,7 @@ constexpr float SpinKnob::RING_RADIUS;
 constexpr float SpinKnob::LED_RADIUS;
 constexpr float SpinKnob::CAP_RADIUS;
 
-// Colour selection in a menu: three rows of colours. Click a colour to use it. The menu stays open.
+// Color selection in a menu: three rows of colors. Click a color to use it. The menu stays open.
 struct SpinSwatches : widget::OpaqueWidget {
 	static const int COLUMNS = 12;
 	static const int ROWS = 3;
@@ -1083,41 +1083,41 @@ struct SpinSwatches : widget::OpaqueWidget {
 	static constexpr float MARGIN = 6.f;
 	Spin* module = nullptr;
 	int knob = 0;
-	bool push = false;  // true: the colour while the knob is pushed
+	bool push = false;  // true: the color while the knob is pushed
 
 	SpinSwatches() {
 		box.size = Vec(COLUMNS * CELL + 2.f * MARGIN, ROWS * CELL + 2.f * MARGIN);
 	}
 
-	static spin::Rgb colourAt(int row, int column) {
+	static spin::Rgb colorAt(int row, int column) {
 		if (row == 0)
-			return spin::fromHsv(column / (float) COLUMNS, 1.f, 1.f);  // strong colours
+			return spin::fromHsv(column / (float) COLUMNS, 1.f, 1.f);  // strong colors
 		if (row == 1)
-			return spin::fromHsv(column / (float) COLUMNS, 0.55f, 1.f);  // light colours
+			return spin::fromHsv(column / (float) COLUMNS, 0.55f, 1.f);  // light colors
 		if (column == 0)
-			return spin::COLOUR_WHITE;
+			return spin::COLOR_WHITE;
 		if (column == 1)
-			return spin::COLOUR_OFF;
-		return spin::fromHsv((column - 2) / 10.f, 1.f, 0.3f);  // dim colours
+			return spin::COLOR_OFF;
+		return spin::fromHsv((column - 2) / 10.f, 1.f, 0.3f);  // dim colors
 	}
 
 	spin::Rgb& target() {
-		return push ? module->knobs[knob].pushColour : module->knobs[knob].colour;
+		return push ? module->knobs[knob].pushColor : module->knobs[knob].color;
 	}
 
 	void draw(const DrawArgs& args) override {
 		NVGcontext* vg = args.vg;
 		for (int row = 0; row < ROWS; ++row) {
 			for (int column = 0; column < COLUMNS; ++column) {
-				spin::Rgb colour = colourAt(row, column);
+				spin::Rgb color = colorAt(row, column);
 				float x = MARGIN + column * CELL + 1.5f;
 				float y = MARGIN + row * CELL + 1.5f;
 				float size = CELL - 3.f;
 				nvgBeginPath(vg);
 				nvgRoundedRect(vg, x, y, size, size, 3.f);
-				nvgFillColor(vg, spinLedColour(colour));
+				nvgFillColor(vg, spinLedColor(color));
 				nvgFill(vg);
-				if (spin::sameColour(colour, spin::COLOUR_OFF)) {
+				if (spin::sameColor(color, spin::COLOR_OFF)) {
 					// "Off": a dark square with a diagonal line.
 					nvgStrokeColor(vg, nvgRGB(120, 120, 120));
 					nvgStrokeWidth(vg, 1.f);
@@ -1127,7 +1127,7 @@ struct SpinSwatches : widget::OpaqueWidget {
 					nvgLineTo(vg, x + size - 3.f, y + 3.f);
 					nvgStroke(vg);
 				}
-				if (module && spin::sameColour(colour, target())) {
+				if (module && spin::sameColor(color, target())) {
 					nvgBeginPath(vg);
 					nvgRoundedRect(vg, x - 1.5f, y - 1.5f, size + 3.f, size + 3.f, 4.f);
 					nvgStrokeColor(vg, nvgRGB(255, 255, 255));
@@ -1143,7 +1143,7 @@ struct SpinSwatches : widget::OpaqueWidget {
 			int column = (int) std::floor((e.pos.x - MARGIN) / CELL);
 			int row = (int) std::floor((e.pos.y - MARGIN) / CELL);
 			if (column >= 0 && column < COLUMNS && row >= 0 && row < ROWS)
-				target() = colourAt(row, column);
+				target() = colorAt(row, column);
 		}
 		e.consume(this);
 	}
@@ -1216,19 +1216,19 @@ static std::vector<std::string> spinNames(const char* const* names, int count) {
 static std::vector<std::string> spinRangeNames() {
 	std::vector<std::string> list;
 	for (int i = 0; i < spin::RANGE_COUNT; ++i)
-		list.push_back(std::string(spin::RANGES[i].name) + (spin::RANGES[i].bipolar ? "  (centre detent)" : ""));
+		list.push_back(std::string(spin::RANGES[i].name) + (spin::RANGES[i].bipolar ? "  (center detent)" : ""));
 	return list;
 }
 
-// Share the order of the on-screen swatches. The four default bank colours
-// are also selectable. Leave unrecognised colours from older patches intact.
+// Share the order of the on-screen swatches. The four default bank colors
+// are also selectable. Leave unrecognized colors from older patches intact.
 static const std::vector<spin::Rgb>& spinPalette() {
 	static const auto colors = []() {
 		std::vector<spin::Rgb> result;
 		for (int r = 0; r < SpinSwatches::ROWS; ++r)
 			for (int c = 0; c < SpinSwatches::COLUMNS; ++c)
-				result.push_back(SpinSwatches::colourAt(r, c));
-		for (auto c : spin::BANK_COLOURS) result.push_back(c);
+				result.push_back(SpinSwatches::colorAt(r, c));
+		for (auto c : spin::BANK_COLORS) result.push_back(c);
 		return result;
 	}();
 	return colors;
@@ -1247,7 +1247,7 @@ void Spin::configureMenus() {
 	Labels faces;
 	for (auto& f : spin::FACES) faces.emplace_back(f.name);
 	faces.push_back("Current image");
-	menuSetting("Face colour", 0, spin::FACE_IMAGE, [this]() { return face; },
+	menuSetting("Face color", 0, spin::FACE_IMAGE, [this]() { return face; },
 		[this](int v) { if (v != spin::FACE_IMAGE || !faceImage.empty()) face = v; }, faces);
 	menuEdit("Open image file chooser", {"Choose file"}, [this](int) { chooseImage(); });
 	menuChoice("Image brightness", imageLevel, spinNames(spin::IMAGE_LEVEL_NAMES, spin::IMAGE_LEVEL_COUNT));
@@ -1267,13 +1267,13 @@ void Spin::configureMenus() {
 			[this, i](int v) { setRange(i, v); }, ranges);
 		menuChoice(prefix + "push action", knobs[i].action, actions);
 		for (int push = 0; push < 2; ++push) {
-			auto& rgb = push ? knobs[i].pushColour : knobs[i].colour;
-			menuSetting(prefix + (push ? "colour while pushed" : "colour"), 0, int(spinPalette().size()),
+			auto& rgb = push ? knobs[i].pushColor : knobs[i].color;
+			menuSetting(prefix + (push ? "color while pushed" : "color"), 0, int(spinPalette().size()),
 				[&rgb]() {
 					int j = 0;
 					for (auto c : spinPalette()) {
 						++j;
-						if (spin::sameColour(c, rgb)) return j;
+						if (spin::sameColor(c, rgb)) return j;
 					}
 					return 0;
 				}, [&rgb](int v) { if (v) rgb = spinPalette()[v - 1]; }, colors);
@@ -1326,13 +1326,13 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 	rename->knob = knob;
 	menu->addChild(rename);
 
-	menu->addChild(createSubmenuItem("Colour", "", [=](ui::Menu* sub) {
+	menu->addChild(createSubmenuItem("Color", "", [=](ui::Menu* sub) {
 		SpinSwatches* swatches = new SpinSwatches;
 		swatches->module = m;
 		swatches->knob = knob;
 		sub->addChild(swatches);
 	}));
-	menu->addChild(createSubmenuItem("Colour while pushed", "", [=](ui::Menu* sub) {
+	menu->addChild(createSubmenuItem("Color while pushed", "", [=](ui::Menu* sub) {
 		SpinSwatches* swatches = new SpinSwatches;
 		swatches->module = m;
 		swatches->knob = knob;
@@ -1358,7 +1358,7 @@ void SpinKnob::appendContextMenu(ui::Menu* menu) {
 
 // The parts of the panel that are not controls: title, the dark plate, labels, and the names of the knobs.
 // Below each knob: its name. If the numbers do not show in the knobs, a knob with no name has its
-// number here. `lit`: the names in the colour of a lit display, for the panel of the active bank.
+// number here. `lit`: the names in the color of a lit display, for the panel of the active bank.
 static void spinDrawNames(NVGcontext* vg, Spin* module, int kind, bool lit) {
 	std::shared_ptr<window::Font> font = epFont();
 	if (!font)
@@ -1419,7 +1419,7 @@ struct SpinFace : EpPanelArtwork {
 			nvgFill(vg);
 		}
 		else {
-			// A colour. (Also if the image file is not found: black.)
+			// A color. (Also if the image file is not found: black.)
 			const spin::Face& f = spin::FACES[look.face];
 			nvgFillColor(vg, nvgRGB(f.r, f.g, f.b));
 			nvgFill(vg);
@@ -1719,7 +1719,7 @@ struct SpinWidget : EpModuleWidget {
 			[]() { spinHub.highlight.store(!spinHub.highlight.load()); }));
 		menu->addChild(createBoolPtrMenuItem("Knob numbers in the knobs", "", &m->knobNumbers));
 		std::string faceName = m->face == spin::FACE_IMAGE ? "Image" : spin::FACES[spin::clampInt(m->face, 0, spin::FACE_COUNT - 1)].name;
-		menu->addChild(createSubmenuItem("Face colour", faceName, [=](ui::Menu* sub) {
+		menu->addChild(createSubmenuItem("Face color", faceName, [=](ui::Menu* sub) {
 			for (int f = 0; f < spin::FACE_COUNT; ++f)
 				sub->addChild(createCheckMenuItem(spin::FACES[f].name, "",
 					[=]() { return m->face == f; },

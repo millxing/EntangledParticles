@@ -81,7 +81,7 @@ The panel is 28 HP wide. It has a display at the top, three rows of knobs below 
 | Knob row 1 | `COARSE`, `FINE`, `PARTIALS`, `TILT`, `STRETCH`, `DECAY`, `MODEL` |
 | Knob row 2 | `DETUNE`, `UNISON`, `NOTCHES`, `SKEW`, `RES`, `DAMP`, `DRIFT` |
 | Knob row 3 | `EXP FM`, `LIN FM`, `NOTCH CV`, `SKEW CV` (four small knobs), `SPLIT`, `MULT`, `SEED` |
-| Jack row 1 | `V/OCT`, `EXP`, `LIN`, `CHORD`, `SYNC`, `DETUNE`, `TRIG`, then the outputs `OUT A`, `OUT B`, `FUND` on a grey plate |
+| Jack row 1 | `V/OCT`, `EXP`, `LIN`, `CHORD`, `SYNC`, `DETUNE`, `TRIG`, then the outputs `OUT A`, `OUT B`, `FUND` on a gray plate |
 | Jack row 2 | `PART`, `TILT`, `STRETCH`, `SPLIT`, `MULT`, `NOTCHES`, `SKEW`, `RES`, `BANDS`, `DECAY` |
 
 Some labels appear twice, once on a knob and once on a jack. `DETUNE`, for example, is a knob in row 2 and a jack in jack row 1. Where the two could be confused, this manual says "jack" with the name.
@@ -439,7 +439,7 @@ In the voltage column, "10 V = full" means that 10 V moves the value through the
 | `DETUNE` | CV for the `DETUNE` knob | 10 V = full | One per note | No depth knob. A mono cable controls all notes. |
 | `TRIG` | Strike | Rising edge at 1 V. Falls at 0.1 V. | Sets the number of notes in Direct mode | With no cable, you get a drone. |
 
-### Outputs, jack row 1 (grey plate)
+### Outputs, jack row 1 (gray plate)
 
 | Jack | Signal | Range | Polyphony |
 |---|---|---|---|

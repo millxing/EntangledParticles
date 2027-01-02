@@ -226,7 +226,7 @@ The screens are there so you can see a burst while you shape it. Onde Formantiqu
 
 ### Burst screens (A, B, C, D)
 
-Each burst screen shows one burst, from its start to the start of the next burst. It shows the burst at the pitch set by the knobs and `V/OCT`, without FM. The grey lines show the fade, with `RISE` included. The screen changes when you turn a knob of the formant, click its switch, or change the vowel.
+Each burst screen shows one burst, from its start to the start of the next burst. It shows the burst at the pitch set by the knobs and `V/OCT`, without FM. The gray lines show the fade, with `RISE` included. The screen changes when you turn a knob of the formant, click its switch, or change the vowel.
 
 At the top left, the screen shows `FORMANT A` (or B, C, D). At the top right, it shows the nominal frequency of the formant, after `FREQ`, the vowel and tracking. `CHIRP` does not change this number. The unit changes with the size of the number.
 

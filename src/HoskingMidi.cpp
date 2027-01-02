@@ -5,11 +5,11 @@
 #include <atomic>
 
 // Hosking MIDI: expander for Hosking. Put it to the right of Hosking.
-// It shows the notes of all four tracks on a piano roll. Each track has its own colour.
+// It shows the notes of all four tracks on a piano roll. Each track has its own color.
 // Pitch goes from bottom to top. There are two views (right-click menu):
 //
 // - Steps (default): the horizontal axis is the step number. The pattern of each track
-//   does not move. Each track has a playhead in its colour, and the playheads move at the
+//   does not move. Each track has a playhead in its color, and the playheads move at the
 //   speed of their tracks.
 // - Time: the horizontal axis is time in clocks. One white line shows the position.
 //   The page is as long as the longest loop.
@@ -209,7 +209,7 @@ struct HoskingMidiDisplay : Widget {
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t)
 			shown[t] = !isHidden(t) && engine->tracks[t].density > 0.0;
 
-		// Track numbers. Grey = hidden. Dim = the track is silent (density 0).
+		// Track numbers. Gray = hidden. Dim = the track is silent (density 0).
 		nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 		for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 			if (isHidden(t))
@@ -355,7 +355,7 @@ struct HoskingMidiDisplay : Widget {
 					drawNote(t, i, midi, (double) i, hosking::GATE_FRACTION, i == playingStep);
 				}
 			}
-			// One playhead for each track, in the colour of the track. Each is 1 pixel to the
+			// One playhead for each track, in the color of the track. Each is 1 pixel to the
 			// right of the one before, so playheads at the same place are all visible.
 			for (int t = 0; t < hosking::TRACK_COUNT; ++t) {
 				if (!shown[t])

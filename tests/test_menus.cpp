@@ -167,7 +167,7 @@ static void checkLabel() {
 
 static void checkSpin() {
 	auto m = makeModule(modelSpin);
-	writeParam(*m, "Menu: Knob 1 colour", 2);
+	writeParam(*m, "Menu: Knob 1 color", 2);
 	writeParam(*m, "Menu: Knob 1 range", 3);
 	writeParam(*m, "Menu: Name character 1 (ASCII)", 'a');
 	writeParam(*m, "Menu: Name character 2 (ASCII)", 'b');
@@ -212,7 +212,7 @@ static void checkSettings(EpMenuModule& m) {
 				|| q->name == "Menu: Use the Twister" || q->name == "Menu: Twister controls this bank" || q->name == "Menu: Start bar"
 				|| q->name == "Menu: Play (own clock)" || q->name == "Menu: Loop the section that plays" || q->name == "Menu: Solo output" || q->name == "Menu: Mute output") continue;
 		int v = q->minValue == m.params[i].getValue() ? int(q->minValue) + 1 : int(q->minValue);
-		if (q->name.find("colour") != std::string::npos) v = 2;
+		if (q->name.find("color") != std::string::npos) v = 2;
 		if (q->name.find("Menu: Node ") == 0 && v == 1) continue; // No node in the default curve.
 		m.params[i].setValue(v);
 		m.stepMenus(nullptr);

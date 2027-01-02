@@ -50,13 +50,13 @@ inline float partialsFromKnob(float v) {
 	return std::pow(512.f, clampf(v, 0.f, 1.f));
 }
 
-// TILT knob (0..1) to exponent gamma of k^-gamma: 3 (dull) .. 1 at the centre (sawtooth) .. 0 (flat, bright).
+// TILT knob (0..1) to exponent gamma of k^-gamma: 3 (dull) .. 1 at the center (sawtooth) .. 0 (flat, bright).
 inline float tiltFromKnob(float v) {
 	v = clampf(v, 0.f, 1.f);
 	return v < 0.5f ? 3.f - 4.f * v : 2.f * (1.f - v);
 }
 
-// STRETCH knob (-1..1). A small dead zone at the centre makes it easy to set exact harmonics.
+// STRETCH knob (-1..1). A small dead zone at the center makes it easy to set exact harmonics.
 static const float STRETCH_DEAD_ZONE = 0.04f;
 inline float stretchFromKnob(float v) {
 	v = clampf(v, -1.f, 1.f);
@@ -125,7 +125,7 @@ inline float combGain(int k, float notches, float skew, float resonance) {
 	float xw = q < 1.f ? std::pow(x, q) : x;
 	float theta = 3.14159265f * notches / (float) MAX_PARTIALS * (float) (MAX_PARTIALS - 1) * xw;
 	float c = std::fabs(std::cos(theta));
-	float power = std::exp2(8.f * clampf(resonance, 0.f, 1.f) - 4.f);  // 1/16 .. 16, 1 at the centre
+	float power = std::exp2(8.f * clampf(resonance, 0.f, 1.f) - 4.f);  // 1/16 .. 16, 1 at the center
 	return std::pow(c, power);
 }
 

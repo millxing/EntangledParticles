@@ -633,7 +633,7 @@ static const float SCORE_COLUMN_STEP = 36.f;
 static const float SCORE_ROW_LABEL_Y = 172.f;
 static const float SCORE_ROW_STEP = 47.f;
 static const float SCORE_BOTTOM_LABEL_Y = 321.f;
-static const float SCORE_JACK_DROP = 21.f;  // from the centre of a label down to the centre of its jack
+static const float SCORE_JACK_DROP = 21.f;  // from the center of a label down to the center of its jack
 
 static inline Vec scoreLanePos(int j) {
 	return Vec(SCORE_COLUMN_X + SCORE_COLUMN_STEP * (j % SCORE_COLUMNS), SCORE_ROW_LABEL_Y + SCORE_ROW_STEP * (j / SCORE_COLUMNS) + SCORE_JACK_DROP);

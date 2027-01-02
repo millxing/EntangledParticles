@@ -15,12 +15,12 @@ Plugin* pluginInstance;
 namespace {
 // Keeps the module at the side of the module in the picture. It is a child of the panel, so Rack
 // deletes it together with the panel.
-struct ShotNeighbour : widget::Widget {
-	engine::Module* neighbour = nullptr;
-	~ShotNeighbour() {
-		if (neighbour)
-			neighbour->onRemove(engine::Module::RemoveEvent());
-		delete neighbour;
+struct ShotNeighbor : widget::Widget {
+	engine::Module* neighbor = nullptr;
+	~ShotNeighbor() {
+		if (neighbor)
+			neighbor->onRemove(engine::Module::RemoveEvent());
+		delete neighbor;
 	}
 };
 
@@ -64,7 +64,7 @@ struct ShotModel : plugin::Model {
 		m->id = 1;
 		if (slug == "SquishLight")
 			static_cast<EpDisplayModule*>(m)->darkPanel = false;
-		// The second gallery shows the display colour option.
+		// The second gallery shows the display color option.
 		if (std::getenv("EP_SCREENSHOT_CYAN")) {
 			if (auto* display = dynamic_cast<EpDisplayModule*>(m))
 				display->color = 2;  // Cyan in the Display color menu.
@@ -149,8 +149,8 @@ struct ShotModel : plugin::Model {
 		for (engine::Module* side : sides) {
 			if (!side)
 				continue;
-			ShotNeighbour* keeper = new ShotNeighbour;
-			keeper->neighbour = side;
+			ShotNeighbor* keeper = new ShotNeighbor;
+			keeper->neighbor = side;
 			mw->addChild(keeper);
 		}
 		return mw;
